@@ -175,27 +175,13 @@
         { "type": "signLabel", "name": "signLabel" }
       ]
     },
-    // python_cpython：PythonBench 13 项共享基准经此插件执行（Front 导出期
-    // 免编译部署 <libDir>\pysrc\Entry_N.py，运行期 CPython 内嵌 import +
-    // run()，块内 perf_counter_ns 计时经出通道以 us 回传）。块产物 pysrc\
-    // 与 SLCpp.dll / java classes 同款共享部署位（后编译覆盖）——运行
-    // BenchMark 前须最后编译本工程。运行时依赖本机 CPython 3.10+
-    //（python3xx.dll 在 PATH / SL_PY_DLL 覆盖），无则块运行期报 -102
-    //（onUnavailable=warn 不阻断）。
-    "python_cpython": {
-      "name": "python_runtime_use_cpython_engine",
-      "version": "0.1.0",
-      "path": "plugin/python_cpython",
-      "enabled": true,
-      "abi": 1,
-      "prefix": "sl_python_cpython_",
-      "lib": "../../../../plugin/python_cpython/package/windows/cvm_python_cpython.dll",
-      "platform": { "os": "windows", "arch": "x86_64" },
-      "onUnavailable": "warn",
-      "capabilities": [
-        { "type": "signLabel", "name": "signLabel" }
-      ]
-    },
+    // python_cpython 已内置化（2026-11-29）：@python_cpython(){} 由 Front 内置
+    // BuiltinPythonCpythonHandler 处理（任意工程零声明可用），无需此 plugins
+    // 声明；PythonBench 13 项共享基准 Front 导出期免编译部署 <libDir>\pysrc\
+    // Entry_N.py，运行期 CPython 内嵌 import + run()，块内 perf_counter_ns 计时
+    // 经出通道以 us 回传）。块产物 pysrc\ 与 SLCpp.dll / java classes 同款共享
+    // 部署位（后编译覆盖）——运行 BenchMark 前须最后编译本工程。vendored
+    // CPython 3.14 embeddable 随插件包发布（裸机零依赖可跑）。
     // php_embed：PhpBench 13 项共享基准经此插件执行（Front 导出期免编译
     // 部署 <libDir>\phpsrc\Entry_N.php，运行期 PHP embed SAPI 驻留解释器
     // zend_eval_string + zend_call_function，块内 hrtime(true) 计时经出

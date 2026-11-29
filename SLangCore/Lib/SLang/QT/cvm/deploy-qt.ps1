@@ -22,6 +22,8 @@
 #   publish : <QTTest>\publish\release\modules\SLangQT (+ qt.conf beside QTTest.exe)
 #   snakepub: <SnakeGame>\publish\release\lib\windows (+ qt.conf beside SnakeGame.exe)
 #   snakeexp: <repo>\SlangAllInOne\out\export\SnakeGame (dev module slot, no qt.conf)
+#   imageqt : <repo>\SlangCore\test\Other\ImageQtTest\modules\SLangQT (ImageQtTest project spm slot; runtime ref
+#             chain resolves the source-project slot first, so it needs the Qt runtime too)
 #
 # The script CLEANS previously deployed Qt files in each target first
 # (Qt6*.dll / opengl32sw.dll / d3dcompiler_47.dll / plugins\), so switching
@@ -133,13 +135,14 @@ $slotMap = @{
     publish  = @{ dir = Join-Path $pubRoot "modules\SLangQT"; conf = $pubRoot; entry = "modules/SLangQT/plugins" }
     snakepub = @{ dir = Join-Path $snakeDir "publish\release\lib\windows"; conf = Join-Path $snakeDir "publish\release"; entry = "lib/windows/plugins" }
     snakeexp = @{ dir = Join-Path $repo "SlangAllInOne\out\export\SnakeGame"; conf = ""; entry = "" }
+    imageqt  = @{ dir = Join-Path $repo "SlangCore\test\Other\ImageQtTest\modules\SLangQT"; conf = ""; entry = "" }
 }
 
 # --- deploy ------------------------------------------------------------------
 $totalDlls = 0
 foreach ($t in $Targets) {
     if (-not $slotMap.ContainsKey($t)) {
-        throw "unknown target '$t' (expected modules|package|publish|snakepub|snakeexp)"
+        throw "unknown target '$t' (expected modules|package|publish|snakepub|snakeexp|imageqt)"
     }
     $slot = $slotMap[$t]
     $dir = $slot.dir

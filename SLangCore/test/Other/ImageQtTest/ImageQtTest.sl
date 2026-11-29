@@ -10,15 +10,19 @@ import SLangImage;
 #   经 ImageBuffer.toNativeRgba() 导出原生 RGBA8 top-down 像素块
 #   （Memory.alloc 分配，w*h*4 字节），QT 侧 QLabel.setPixmapRgba
 #   ( ptr, w, h ) 直接上屏 —— Qt 实现 QImage 零拷贝 wrap ->
-#   QPixmap::fromImage 深拷贝 -> setScaledContents，显示后调用方
-#   Memory.free( ptr ) 随时安全。
+#   QPixmap::fromImage 深拷贝 -> setScaledContents。
+#
+#   上载节奏：toNativeRgba 的 SL 逐字节搬运约 3.7s/张（307200B），
+#   故开窗前对 8 张图各上载一次并缓存 ptr（uploadGallery），窗口内
+#   tick 只剩 setPixmapRgba 单次 FFI 直调；QPixmap 深拷贝后 ptr 跨帧
+#   复用安全，exec 结束 freeGalleryPtrs 统一释放。
 #
 # 双后端协议（仿 RenderTestQt）：
 #   stub（CSimpleVMTest -test 默认链）：画廊生成断言照跑 [PASS]/[FAIL]，
 #     窗口部分 backendKind() != "qt" -> [SKIP] 行（不计入 PASS/FAIL）
 #   qt（deploy-qt.ps1 部署 Qt runtime 后 slang.exe 跑 slb）：
-#     真实窗口 60s 自动轮播 8 张（900ms/张），按钮 <- / -> 手动翻页，
-#     _pixOk >= 30 才 PASS
+#     预上载 8 张（约 30s）+ 真实窗口 60s 自动轮播（900ms/张），
+#     按钮 <- / -> 手动翻页，_pixOk >= 30 才 PASS
 # =========================================================================
 
 public class ImageQtTest
@@ -38,6 +42,18 @@ public class ImageQtTest
     static Image.ImageBuffer _g5 = null
     static Image.ImageBuffer _g6 = null
     static Image.ImageBuffer _g7 = null
+    # 原生块缓存（每张画廊图只 toNativeRgba 上载一次）——SL 逐字节
+    # _copyIn 上载 320x240x4=307200B 约 3.7s/次，若每帧重上载则 60s
+    # 窗口只够 ~16 帧；开窗前预上载 8 次并缓存，tick 只剩单次 FFI
+    # setPixmapRgba 直调（QPixmap::fromImage 深拷贝，复用 ptr 安全）
+    static Int64 _p0 = 0
+    static Int64 _p1 = 0
+    static Int64 _p2 = 0
+    static Int64 _p3 = 0
+    static Int64 _p4 = 0
+    static Int64 _p5 = 0
+    static Int64 _p6 = 0
+    static Int64 _p7 = 0
     static Int32 _count = 0
     public static Int32 _pixOk = 0        # setPixmapRgba 成功计数
     public static Int32 _shown = 0        # 当前帧索引
@@ -320,8 +336,66 @@ public class ImageQtTest
         ImageQtTest.check( "gallery all 8 non-null", allThere )
     }
 
-    # ── QT 显示核心：toNativeRgba -> setPixmapRgba -> free ──────
-    # （QPixmap::fromImage 已深拷贝，显示返回后原生块立即可释放）
+    # ── QT 显示核心：缓存 ptr -> setPixmapRgba ─────────────────
+    # （上载见 uploadGallery；QPixmap::fromImage 已深拷贝，ptr 可跨帧复用，
+    #   exec 结束后 freeGalleryPtrs 统一释放）
+    static Int64 galleryPtr( Int32 idx )
+    {
+        if idx == 0 { ret _p0 }
+        if idx == 1 { ret _p1 }
+        if idx == 2 { ret _p2 }
+        if idx == 3 { ret _p3 }
+        if idx == 4 { ret _p4 }
+        if idx == 5 { ret _p5 }
+        if idx == 6 { ret _p6 }
+        ret _p7
+    }
+
+    # 开窗前一次性上载 8 张画廊图（每张 toNativeRgba 一次并缓存）；
+    # 返回失败张数（0 = 全部就绪）
+    static Int32 uploadGallery()
+    {
+        Int32 bad = 0
+        if _g0 != null { _p0 = _g0.toNativeRgba() }
+        if _p0 == 0 { bad = bad + 1 }
+        if _g1 != null { _p1 = _g1.toNativeRgba() }
+        if _p1 == 0 { bad = bad + 1 }
+        if _g2 != null { _p2 = _g2.toNativeRgba() }
+        if _p2 == 0 { bad = bad + 1 }
+        if _g3 != null { _p3 = _g3.toNativeRgba() }
+        if _p3 == 0 { bad = bad + 1 }
+        if _g4 != null { _p4 = _g4.toNativeRgba() }
+        if _p4 == 0 { bad = bad + 1 }
+        if _g5 != null { _p5 = _g5.toNativeRgba() }
+        if _p5 == 0 { bad = bad + 1 }
+        if _g6 != null { _p6 = _g6.toNativeRgba() }
+        if _p6 == 0 { bad = bad + 1 }
+        if _g7 != null { _p7 = _g7.toNativeRgba() }
+        if _p7 == 0 { bad = bad + 1 }
+        ret bad
+    }
+
+    # 释放缓存原生块（exec 结束后调用；0 ptr free 是安全 no-op）
+    static void freeGalleryPtrs()
+    {
+        if _p0 != 0 { Memory.free( _p0 ) }
+        if _p1 != 0 { Memory.free( _p1 ) }
+        if _p2 != 0 { Memory.free( _p2 ) }
+        if _p3 != 0 { Memory.free( _p3 ) }
+        if _p4 != 0 { Memory.free( _p4 ) }
+        if _p5 != 0 { Memory.free( _p5 ) }
+        if _p6 != 0 { Memory.free( _p6 ) }
+        if _p7 != 0 { Memory.free( _p7 ) }
+        _p0 = 0
+        _p1 = 0
+        _p2 = 0
+        _p3 = 0
+        _p4 = 0
+        _p5 = 0
+        _p6 = 0
+        _p7 = 0
+    }
+
     public static void showCurrent()
     {
         if _label == null
@@ -337,51 +411,23 @@ public class ImageQtTest
         {
             ret
         }
-        Image.ImageBuffer img = null
-        if idx == 0
-        {
-            img = _g0
-        }
-        if idx == 1
-        {
-            img = _g1
-        }
-        if idx == 2
-        {
-            img = _g2
-        }
-        if idx == 3
-        {
-            img = _g3
-        }
-        if idx == 4
-        {
-            img = _g4
-        }
-        if idx == 5
-        {
-            img = _g5
-        }
-        if idx == 6
-        {
-            img = _g6
-        }
-        if idx == 7
-        {
-            img = _g7
-        }
-        if img == null
-        {
-            ret
-        }
-        Int64 ptr = img.toNativeRgba()
+        Int64 ptr = ImageQtTest.galleryPtr( idx )
         if ptr == 0
         {
             Console.println( "[qt] toNativeRgba FAILED on gallery #" + idx.toString() )
             ret
         }
-        bool ok = _label.setPixmapRgba( ptr, img.width, img.height )
-        Memory.free( ptr )
+        Int32 w = 0
+        Int32 h = 0
+        if idx == 0 { w = _g0.width; h = _g0.height }
+        if idx == 1 { w = _g1.width; h = _g1.height }
+        if idx == 2 { w = _g2.width; h = _g2.height }
+        if idx == 3 { w = _g3.width; h = _g3.height }
+        if idx == 4 { w = _g4.width; h = _g4.height }
+        if idx == 5 { w = _g5.width; h = _g5.height }
+        if idx == 6 { w = _g6.width; h = _g6.height }
+        if idx == 7 { w = _g7.width; h = _g7.height }
+        bool ok = _label.setPixmapRgba( ptr, w, h )
         if ok
         {
             _pixOk = _pixOk + 1
@@ -440,6 +486,17 @@ public class ImageQtTest
         }
         if _count < 1
         {
+            ret 0
+        }
+        # 预上载：8 张图各 toNativeRgba 一次并缓存 ptr（每张 SL 逐字节
+        # 搬运约 3.7s，总计约 30s，全部发生在开窗前 —— 窗口内 tick 只剩
+        # setPixmapRgba 单次 FFI 直调，900ms 节奏可真实达成）
+        Int32 upBad = ImageQtTest.uploadGallery()
+        Console.println( "[qt] gallery uploaded: " + ( _count - upBad ).toString() + "/" + _count.toString() + " native blocks ready" )
+        if upBad > 0
+        {
+            Console.println( "[qt] FAIL: toNativeRgba failed on " + upBad.toString() + " gallery images" )
+            ImageQtTest.freeGalleryPtrs()
             ret 0
         }
         _app = SLang.QT.newApp()
@@ -506,6 +563,7 @@ public class ImageQtTest
         _label = null
         _btnPrev = null
         _btnNext = null
+        ImageQtTest.freeGalleryPtrs()
         if _pixOk < 30
         {
             Console.println( "[qt] FAIL: pixOk=" + _pixOk.toString() + " < 30" )

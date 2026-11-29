@@ -253,9 +253,28 @@
       <SlangPluginManifests Include="$(MSBuildThisFileDirectory)..\plugin\csharp_mono\plugin.jsonc" Condition="Exists('$(MSBuildThisFileDirectory)..\plugin\csharp_mono\plugin.jsonc')"><PluginId>csharp_mono</PluginId></SlangPluginManifests>
       <SlangPluginManifests Include="$(MSBuildThisFileDirectory)..\plugin\java_hotspot\plugin.jsonc" Condition="Exists('$(MSBuildThisFileDirectory)..\plugin\java_hotspot\plugin.jsonc')"><PluginId>java_hotspot</PluginId></SlangPluginManifests>
       <SlangPluginManifests Include="$(MSBuildThisFileDirectory)..\plugin\echo\plugin.jsonc" Condition="Exists('$(MSBuildThisFileDirectory)..\plugin\echo\plugin.jsonc')"><PluginId>echo</PluginId></SlangPluginManifests>
+      <SlangPluginManifests Include="$(MSBuildThisFileDirectory)..\plugin\php_embed\plugin.jsonc" Condition="Exists('$(MSBuildThisFileDirectory)..\plugin\php_embed\plugin.jsonc')"><PluginId>php_embed</PluginId></SlangPluginManifests>
       <SlangPluginLibs Include="$(MSBuildThisFileDirectory)..\plugin\csharp_mono\package\**\*" Exclude="$(PluginLibJunkExclude)"><PluginId>csharp_mono</PluginId></SlangPluginLibs>
       <SlangPluginLibs Include="$(MSBuildThisFileDirectory)..\plugin\java_hotspot\package\**\*" Exclude="$(PluginLibJunkExclude)"><PluginId>java_hotspot</PluginId></SlangPluginLibs>
       <SlangPluginLibs Include="$(MSBuildThisFileDirectory)..\plugin\echo\package\**\*" Exclude="$(PluginLibJunkExclude)"><PluginId>echo</PluginId></SlangPluginLibs>
+      <!-- php_embed（2026-11-29 PHP 环境入库绑定）：与 python_cpython 不同，php
+           仍保留 frontend（sl_php_embed_frontend.dll 随包，Front 编译期
+           NativeLibrary 装载解析 @php_embed 块——发布包里的 Front 编译新工程
+           时需要它）。PHP 环境（vendored php8ts.dll ~12MB）权威源 = 插件仓库
+           cvm\phpruntime\（build-php-embed.ps1 部署进 package\windows\，镜像
+           python cvm\pyruntime\），全量随包绑定 plugin\php_embed\windows\，
+           裸机零 PHP 依赖（不走机器 PHP 安装环境）。phpsrc\ 是 Front 编译期
+           Entry_N.php 部署缓存（per-project 产物），不随包分发：用户工程首次
+           编译时按解析出的 libDir 重建。 -->
+      <SlangPluginLibs Include="$(MSBuildThisFileDirectory)..\plugin\php_embed\package\**\*" Exclude="$(PluginLibJunkExclude);$(MSBuildThisFileDirectory)..\plugin\php_embed\package\windows\phpsrc\**"><PluginId>php_embed</PluginId></SlangPluginLibs>
+      <!-- python_cpython（2026-11-29 内置化）：frontend 已内置进 Front（无
+           sl_python_cpython_frontend.dll），无 plugin.jsonc manifest 行——
+           内置能力不随包携带声明文件，Front 的 BuiltinPythonCpythonHandler
+           在编译期合成 plugins 段。package\windows\pysrc\ 是 Front 编译期的
+           Entry_N.py 部署缓存（per-project 产物），不随包分发：用户工程首次
+           编译时按解析出的 libDir 重建。vendored CPython 运行时（~15MB）
+           与 cvm dll 全量随包。 -->
+      <SlangPluginLibs Include="$(MSBuildThisFileDirectory)..\plugin\python_cpython\package\**\*" Exclude="$(PluginLibJunkExclude);$(MSBuildThisFileDirectory)..\plugin\python_cpython\package\windows\pysrc\**"><PluginId>python_cpython</PluginId></SlangPluginLibs>
       <!-- plugin.jsonc 的 refModule.path = "slang"：发布包原本只把 .slb 平铺在
            插件根，Front 的 LoadReferences 找不到 <plugin>\slang\ 目录 →
            systemCall 声明（SLang.Plugin.CSharpMono.*）不注册、@tag 通道原语
@@ -263,6 +282,15 @@
            ResolveReferenceModulePath 的目录扫描首分支即可命中）。 -->
       <SlangPluginRefModules Include="$(MSBuildThisFileDirectory)..\plugin\csharp_mono\package\CSharpMono.slb" Condition="Exists('$(MSBuildThisFileDirectory)..\plugin\csharp_mono\package\CSharpMono.slb')"><PluginId>csharp_mono</PluginId></SlangPluginRefModules>
       <SlangPluginRefModules Include="$(MSBuildThisFileDirectory)..\plugin\java_hotspot\package\JavaHotspot.slb" Condition="Exists('$(MSBuildThisFileDirectory)..\plugin\java_hotspot\package\JavaHotspot.slb')"><PluginId>java_hotspot</PluginId></SlangPluginRefModules>
+      <!-- php_embed refModule 投 slang\ 子目录（csharp_mono/java_hotspot 同款
+           扁平 .slb 名；通道原语 SLang.Plugin.PhpEmbed 注册走
+           ResolveReferenceModulePath 目录扫描首分支）。 -->
+      <SlangPluginRefModules Include="$(MSBuildThisFileDirectory)..\plugin\php_embed\package\PhpEmbed.slb" Condition="Exists('$(MSBuildThisFileDirectory)..\plugin\php_embed\package\PhpEmbed.slb')"><PluginId>php_embed</PluginId></SlangPluginRefModules>
+      <!-- python_cpython 内置（2026-11-29）：refModule 投 slang\ 子目录且必须为
+           双名 PythonCpython.module.slb——moduleReferences 归一 ".module" 基名
+           在 C VM 装载链展开 .module.json → SLB 优先重定向 .module.slb，裸
+           .slb 扁平名装载链不命中（BuiltinPythonCpythonHandler 候选链 ② -->
+      <SlangPluginRefModules Include="$(MSBuildThisFileDirectory)..\plugin\python_cpython\package\PythonCpython.module.slb" Condition="Exists('$(MSBuildThisFileDirectory)..\plugin\python_cpython\package\PythonCpython.module.slb')"><PluginId>python_cpython</PluginId></SlangPluginRefModules>
     </ItemGroup>
     <Copy SourceFiles="@(SlangPluginManifests)" DestinationFiles="@(SlangPluginManifests->'$(PublishDir)plugin\%(PluginId)\plugin.jsonc')" SkipUnchangedFiles="true" Condition="'@(SlangPluginManifests)' != ''" />
     <Copy SourceFiles="@(SlangPluginLibs)" DestinationFiles="@(SlangPluginLibs->'$(PublishDir)plugin\%(PluginId)\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" Condition="'@(SlangPluginLibs)' != ''" />

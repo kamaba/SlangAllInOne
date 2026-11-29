@@ -4,6 +4,32 @@
 > **模板基础**：插件机制已验证两轮（csharp_mono / java_hotspot 均为原生 C DLL 三导出 ABI `sl_frontend_*`，标准模板 `md/plugins/PLUGIN_TEMPLATE.md`，插件包布局 2026-10-25 已定稿）。
 > **依赖**：P0（回调 trampoline——CPython 的 C 方法表是函数指针数组）。**建议节奏**：3~4 周。
 
+## 落地记录（2026-11-29 内置化 + vendored 定稿）
+
+计划口径为"外置插件三工程"；实际落地已完成并进一步**内置化**：
+
+- **P0 signLabel 端到端** ✅：`@python_cpython(){}` 内联块 → `<libDir>\pysrc\Entry_N.py`
+  免编译部署 → CVM `cvm_python_cpython.dll` 驻留解释器 import + run()；入通道
+  int/float/string/bool/object、出通道 int/float/string/object/NULL，GIL Ensure/Release
+  配对，mtime 热更；错误码 -101..-105。SpecialTest PythonTest 13 断言全 PASS。
+- **PythonBench 13 项共享基准** ✅：同算法同参数对齐 CppBench 跨语言对拍，
+  perf_counter_ns 计时经出通道 us 回传。
+- **内置化（Front 默认能力）** ✅：Front 层纯 C# 化——`BuiltinPythonCpythonHandler`
+  （蓝本 = 原 frontend C 源）+ 六挂点（AtSignLabelBlockDispatch / PluginFrontendParser /
+  PluginManager EnsurePluginSections + 兜底 / ProjectReferenceModuleLoader 追加载荷）。
+  **任意工程零 jsonc plugins 声明、不在 plugin\ 目录旁即可用**；frontend\ 目录与
+  plugin.jsonc 已删除。
+- **vendored CPython 3.14 embeddable** ✅：入库 `cvm\pyruntime\` 随包发布（~15MB），
+  裸机（摘 PATH python）13/13 冒烟 PASS；编译机零依赖（Python 免编译）。
+- **refModule 双名形态（关键约定）**：moduleReferences 归一 `.module` 基名，CVM 装载链
+  只命中 `<X>.module.slb` 双名（SLB 重定向探测）；裸 `.slb` 扁平名软跳过 → 通道原语
+  缺失 → -86 致命。包内 `package\PythonCpython.module.slb` + 发布包
+  `slang\PythonCpython.module.slb`（`ResolveRefModulePath` 候选链①②）。
+- **T3 值转换矩阵**：MVP 口径落地 int/float/string/bool/object(dict 树)；
+  Tensor↔ndarray 零拷贝仍挂 P6-B。**T5 多 isolate 并发 / 异常转 SL Error 链路 /
+  PyTorch Demo 未进本批**，后续补。
+
+
 ---
 
 ## 一、目标

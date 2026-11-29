@@ -1,4 +1,9 @@
-_main_()
+import Std;
+
+Project
 {
-    ImageQtTest.fun()
+    _main_()
+    {
+        ImageQtTest.fun();
+    }
 }

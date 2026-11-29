@@ -1,0 +1,69 @@
+{
+  "project":
+  {
+    "name": "PyBenchOnly",
+    "desc": "PyBenchOnly project - PythonBench single-group run (python_cpython builtin, zero plugins declaration)",
+    "mainVersion": 0,
+    "subVersion": 0,
+    "buildVersion": 1,
+    "buildSubVersion": 0
+  },
+  "source": {
+    "root": "."
+  },
+  "compile": {
+    "optimize": true,
+    "target": "x64",
+    "debug": false,
+    "isUseForceSemiColonInLineEnd": true,
+    "isForceUseClassKey": false,
+    "isSupportDoublePlus": false,
+    "requireSameNumericTypes": false
+  },
+  "compileFiles": {
+    "files": [
+      { "path": "PythonBench.sl", "group": "core", "tag": "bench", "ignore": false, "priority": 0 },
+      { "path": "BenchCollector.sl", "group": "core", "tag": "bench", "ignore": false, "priority": 0 }
+    ]
+  },
+  "compileFilter": {
+    "isAllGroup": true,
+    "isAllTag": true
+  },
+  "global": {
+    "imports": [
+      "Std"
+    ]
+  },
+  // @<tag>(){} 内联块哨兵（调用方工程须可见，Meta 层 SystemMethodCallDeclarationRegistry
+  // 只装载当前工程 systemCalls；Core.jsonc 那份供 Core 模块自编译时使用）。
+  // IRCall.TryParseAtSignLabelCall 拦截改写为 CallAtSignLabel(124)：首参 entryIndex
+  // 常量不发射，CVM 经模块 atSignLabel[] 绑定 entryIndex 走插件 labelExec capability。
+  "systemCalls": [
+    { "name": "AtSignLabelCall",     "returnType": "Int32", "params": ["Int32"], "isVariadic": true,  "cvmFunction": "atsign:label" },
+    { "name": "AtSignLabelCallVoid", "returnType": "Void",  "params": ["Int32"], "isVariadic": true,  "cvmFunction": "atsign:label" }
+  ],
+  "references": [
+    { "path": "./lib/Core.module.slb" },
+    { "path": "./lib/Std.module.slb" }
+  ],
+  "struct": [
+  ],
+  "export": {
+    "moduleName": "PyBenchOnly",
+    "outputDir": "..\\..\\..\\..\\out\\export",
+    "versionMain": 0,
+    "versionSub": 0,
+    "versionPatch": 1,
+    "includeMetadata": true,
+    "debugText": {
+      "outputDir": "",
+      "code": true,
+      "token": true,
+      "node": true,
+      "file": true,
+      "meta": true,
+      "ir": true
+    }
+  }
+}

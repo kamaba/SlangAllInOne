@@ -1,6 +1,7 @@
 import Std;
 import Core;
 import SimGameEngine;
+import SLangRender;
 
 # RDataWeb - web wasm 主循环（GameTest/web）：单视图全屏 blit +
 # 滚轮/左右方向键切视图。视图构造复用 RDataGallery.view0()..view5()
@@ -53,6 +54,7 @@ public class RDataWeb
         }
         if RDataWeb.curC != null
         {
+            SLang.RenderPipeline.clearCustomMeshSlots()
             Memory.free( RDataWeb.curC )
         }
         RDataWeb.curC = c

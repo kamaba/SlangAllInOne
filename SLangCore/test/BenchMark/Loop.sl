@@ -93,4 +93,22 @@ Loop
 
         Console.println("========== Loop (end) ==========")
     }
+
+    # 可选长跑用例：20 亿次 for 累加，默认不跑；由 BenchMark.sp 根据
+    # SL_BENCH_2B_LOOP 环境变量决定是否调用。sum 用 Int64 防溢出
+    #（0..2e9-1 求和约 2e18，Int32 会溢出）。
+    static fun2B()
+    {
+        Console.println("========== Loop2B (start) ==========")
+        nowMs = Environment.sys.nowMillis()
+        sum = 0L
+        for i = 0, i < 2000000000, i++
+        {
+            sum += i
+        }
+        nowMs = Environment.sys.nowMillis() - nowMs
+        Console.println("for sum 2e9 = " + sum.toString() + "  [$nowMs.toString() ms]")
+        BenchCollector.recordSL("Loop2B", "for sum 2e9", nowMs)
+        Console.println("========== Loop2B (end) ==========")
+    }
 }

@@ -1,6 +1,7 @@
 import Std;
 import Core;
 import SimGameEngine;
+import SLangRender;
 
 # RExamplesWeb - web wasm 主循环（GameTest/web）：单视图全屏 blit +
 # 滚轮/左右方向键切视图。视图构造复用 RExamples.exPlot() 等 12 个工厂
@@ -52,6 +53,7 @@ public class RExamplesWeb
         }
         if RExamplesWeb.curC != null
         {
+            SLang.RenderPipeline.clearCustomMeshSlots()
             Memory.free( RExamplesWeb.curC )
         }
         RExamplesWeb.curC = c

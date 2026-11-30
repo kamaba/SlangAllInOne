@@ -24,12 +24,30 @@ Project
             Console.println("[BenchMark] JIT round (SL_JIT unset/1), SL entries -> SL column (set SL_JIT=0 for non-JIT round)")
         }
 
+        # ── 可选 20 亿次循环开关（启动传参 SL_BENCH_2B_LOOP）──
+        # 默认关闭，避免常规基准被超长用例拖慢；设置 1/true/yes/on 时
+        # 在 Loop.fun() 之后追加 Loop.fun2B()（2e9 次 for 累加，Int64 求和）。
+        string bigLoopEnv = Environment.env.getValue("SL_BENCH_2B_LOOP")
+        bool bigLoopOn = bigLoopEnv == "1" || bigLoopEnv == "true" || bigLoopEnv == "yes" || bigLoopEnv == "on"
+        if bigLoopOn
+        {
+            Console.println("[BenchMark] SL_BENCH_2B_LOOP=" + bigLoopEnv + " -> 20亿次循环用例已开启")
+        }
+        else
+        {
+            Console.println("[BenchMark] 20亿次循环用例默认关闭（设 SL_BENCH_2B_LOOP=1 开启）")
+        }
+
         nowMs = Environment.sys.nowMillis()
 
         HelloWorld.fun()
         Fibonacci.fun()
         EqBench.fun()
         Loop.fun()
+        if bigLoopOn
+        {
+            Loop.fun2B()
+        }
         Levenshtein.fun()
         DataTypes.fun()
         StringBench.fun()

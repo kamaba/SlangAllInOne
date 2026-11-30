@@ -51,7 +51,8 @@ internal static class ZipInstall
     /// sync 装包统一记 md5，供 spm install 重复安装时比对 zip 是否已更新）。</summary>
     public static InstallResult? InstallPackageZip(byte[] zipBytes, string modulesDir, string? expectedName, string version, string source, bool replaceExisting = false, string md5 = "", string zipPath = "")
     {
-        return InstallCore(zipBytes, dir => DetectPackageLayout(dir, expectedName, ""), layout =>
+        return InstallCore(zipBytes, dir => DetectPackageLayout(dir, expectedName, ""),
+            ValidatePackageLayout, layout =>
         {
             string dest = Path.Combine(modulesDir, layout.Name);
             bool placed = Place(layout, modulesDir, dest, replaceExisting);
@@ -82,7 +83,8 @@ internal static class ZipInstall
     /// <summary>已下载的 zip 字节按插件布局归一装进 pluginsDir（spm sync 用，免二次下载）。</summary>
     public static InstallResult? InstallPluginZip(byte[] zipBytes, string pluginsDir, string expectedId, bool replaceExisting = false)
     {
-        return InstallCore(zipBytes, dir => DetectPluginLayout(dir, expectedId, ""), layout =>
+        return InstallCore(zipBytes, dir => DetectPluginLayout(dir, expectedId, ""),
+            ValidatePluginLayout, layout =>
         {
             string dest = Path.Combine(pluginsDir, layout.Name);
             bool placed = Place(layout, pluginsDir, dest, replaceExisting);
@@ -99,10 +101,11 @@ internal static class ZipInstall
     }
 
     /// <summary>
-    /// 解压 zip 字节 → 探测 → place 回调（移动/拷贝必须在 temp 生命周期内
+    /// 解压 zip 字节 → 探测 → 布局预检 → place 回调（移动/拷贝必须在 temp 生命周期内
     /// 完成——finally 清理 tempRoot，故不能把 SrcDir 带出本函数再用）。
+    /// validate 返回 null = 通过；返回字符串 = 预检失败原因（拒绝安装）。
     /// </summary>
-    static InstallResult? InstallCore(byte[] zipBytes, Func<string, Layout> detect, Func<Layout, InstallResult> place)
+    static InstallResult? InstallCore(byte[] zipBytes, Func<string, Layout> detect, Func<Layout, string?> validate, Func<Layout, InstallResult> place)
     {
         string tempRoot = Path.Combine(Path.GetTempPath(), "slang-spm-" + Guid.NewGuid().ToString("N"));
         string tempZip = tempRoot + ".zip";
@@ -114,6 +117,12 @@ internal static class ZipInstall
             if (!IsValidName(layout.Name))
             {
                 Console.WriteLine($"[FAIL] 推断的包名无效: \"{layout.Name}\"（zip 布局异常；包目录/产物名应为 ^[A-Za-z_][A-Za-z0-9_]*$）");
+                return null;
+            }
+            var problem = validate(layout);
+            if (problem != null)
+            {
+                Console.WriteLine($"[FAIL] 布局预检不通过: {problem}");
                 return null;
             }
             return place(layout);
@@ -279,6 +288,81 @@ internal static class ZipInstall
             }
         }
         catch { }
+        return null;
+    }
+
+    // ==== 布局预检（2026-11-29：把"装上了但宿主不识别"的坏 zip 拦在安装期） ====
+
+    /// <summary>
+    /// 插件布局预检：plugin.jsonc 必含（权威清单）；slang\ 存在时其 .slb 必须
+    /// 双名 &lt;Module&gt;.module.slb（裸名 .slb 老宿主不装载，是历史上最常见的
+    /// "安装成功却 import 失败"根因）。返回 null = 通过。
+    /// </summary>
+    static string? ValidatePluginLayout(Layout layout)
+    {
+        if (!File.Exists(Path.Combine(layout.SrcDir, "plugin.jsonc")))
+        {
+            return "缺少 plugin.jsonc（插件清单是宿主识别的权威入口；请检查 zip 是否打错目录层级）";
+        }
+        var slangDir = Path.Combine(layout.SrcDir, "slang");
+        if (Directory.Exists(slangDir))
+        {
+            var slbs = Directory.GetFiles(slangDir, "*.slb");
+            if (slbs.Length == 0)
+            {
+                return "slang\\ 目录下没有任何 .slb 产物（refModule 镜像缺失，宿主无法解析引用）";
+            }
+            if (!slbs.Any(f => f.EndsWith(".module.slb", StringComparison.OrdinalIgnoreCase)))
+            {
+                return "slang\\ 下的 .slb 必须双名 <Module>.module.slb（裸名 .slb 宿主不装载）: "
+                    + string.Join(", ", slbs.Select(Path.GetFileName));
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 包布局预检：SrcDir 根级模块产物（*.slb / *.module.json，非递归）剥后缀后
+    /// 模块名必须唯一（多模块平铺混装会让落位错乱——spm 只把探测命中的目录
+    /// 当作整包）。兼容两种历史命名：裸名 <名>.slb 与规范 <名>.module.slb；
+    /// 嵌套 modules\<名>\ 是依赖镜像（如 SLangRender 携带 SLangImage），不算混装。
+    /// 返回 null = 通过。
+    /// </summary>
+    static string? ValidatePackageLayout(Layout layout)
+    {
+        var modules = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in Directory.GetFiles(layout.SrcDir))
+        {
+            var mod = ModuleNameOf(Path.GetFileName(f));
+            if (mod != null)
+            {
+                modules.Add(mod);
+            }
+        }
+        if (modules.Count == 0)
+        {
+            return "包目录下没有根级 *.slb|*.module.json 产物（空包或上传了错误文件？）";
+        }
+        if (modules.Count > 1)
+        {
+            return $"包 zip 必须单模块，根级发现 {modules.Count} 个混装: {string.Join(", ", modules)}（请逐模块单独打包上传）";
+        }
+        return null;
+    }
+
+    /// <summary>根级产物文件名 → 模块名（裸名 X.slb / 规范 X.module.slb / X.module.json）；
+    /// 其他文件返回 null（lib 子目录、spm.json、README 等忽略）。</summary>
+    static string? ModuleNameOf(string fileName)
+    {
+        if (fileName.EndsWith(".module.slb", StringComparison.OrdinalIgnoreCase)
+            || fileName.EndsWith(".module.json", StringComparison.OrdinalIgnoreCase))
+        {
+            return fileName.Substring(0, fileName.LastIndexOf(".module.", StringComparison.OrdinalIgnoreCase));
+        }
+        if (fileName.EndsWith(".slb", StringComparison.OrdinalIgnoreCase))
+        {
+            return fileName.Substring(0, fileName.Length - ".slb".Length);
+        }
         return null;
     }
 

@@ -97,11 +97,11 @@ Mandelbrot）逐项同算法同参数，跨语言校验和可对拍。各语言�
 
 ```powershell
 # JIT 轮（默认，Release VM JIT 开）：SL 条目记入 SL 列
-slang run out/export/BenchMark/BenchMark.module.slb
+slang run out/export/BenchMark/BenchMark.slb
 
 # 非 JIT 轮（VM 字节码解释执行）：SL 条目记入 SL-NoJIT 列
 $env:SL_JIT = "0"
-slang run out/export/BenchMark/BenchMark.module.slb
+slang run out/export/BenchMark/BenchMark.slb
 Remove-Item Env:SL_JIT
 ```
 
@@ -111,3 +111,21 @@ Remove-Item Env:SL_JIT
   合并并打日志）。
 - JIT 是 run 前的进程级开关（`jit_config_apply`），单进程内不可切换、已
   编译热点方法不可撤销——因此双轮对比必须分两次运行。
+
+## 可选 20 亿次循环用例
+
+`Loop.fun2B()` 是 20 亿次 `for` 累加（求和用 `Int64`，避免 32 位溢出），
+默认不跑，以免拖慢常规基准。用启动环境变量 `SL_BENCH_2B_LOOP` 开关：
+
+```powershell
+# 关闭（默认）：只跑常规 Loop 子项
+slang run out/export/BenchMark/BenchMark.slb
+
+# 开启：常规 Loop 之后追加 20 亿次循环，结果记入 Loop2B 行
+$env:SL_BENCH_2B_LOOP = "1"
+slang run out/export/BenchMark/BenchMark.slb
+Remove-Item Env:SL_BENCH_2B_LOOP
+```
+
+接受的值：`1` / `true` / `yes` / `on`（按小写原值精确匹配）。其它值或空值
+均视为关闭。该开关可与 `SL_JIT` 叠加使用。

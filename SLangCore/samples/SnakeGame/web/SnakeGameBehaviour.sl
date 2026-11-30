@@ -324,15 +324,17 @@ public class SnakeGameBehaviour extends Behaviour
         }
         if act == 5
         {
+            # HUD 右上「返回」：与桌面版一致，直接回主菜单（不再先进排行榜）
             if state == STATE_PLAY || state == STATE_PAUSED
             {
-                state = STATE_RANK
-                SnakeFairy.setState( STATE_RANK )
+                state = STATE_MENU
+                SnakeFairy.setState( STATE_MENU )
             }
         }
         if act == 6
         {
-            if state == STATE_RANK
+            # 排行榜/游戏结束页的「返回」都回主菜单
+            if state == STATE_RANK || state == STATE_OVER
             {
                 state = STATE_MENU
                 SnakeFairy.setState( STATE_MENU )

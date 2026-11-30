@@ -175,6 +175,18 @@
       appendStatus('[key] ' + e.code + ' -> ' + k + ' up');
     }
   });
+  // 官网 /games 页面把父窗口按键转发进 iframe（iframe 默认无焦点）。
+  // 直接打开本页时 window.parent === window，不会收到这些消息。
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.source !== 'slang-games-page' || d.type !== 'game-key') return;
+    if (e.source !== window.parent) return;
+    var k = QT_KEY[d.code];
+    if (k === undefined) return;
+    sendKey(k, !!d.down);
+    ensureAudioResume();
+    appendStatus('[key] ' + d.code + ' -> ' + k + (d.down ? ' down (forwarded)' : ' up'));
+  });
   canvas.addEventListener('mousemove', function (e) {
     var r = canvas.getBoundingClientRect();
     sendMousePos(Math.round((e.clientX - r.left) * canvas.width / r.width),
@@ -249,7 +261,9 @@
     fairyNames.forEach(function (n) { loads.push(fetchBin('fairyui/' + n)); });
   }
 
-  Promise.all(loads).then(function (res) {
+  // 旧实现等所有 slb/音效下载完才请求 12MB wasm，首屏 = 资源 + JS + wasm 串行相加。
+  // 现在资源与 wasm 运行时并行拉取，最后汇合，网络慢时收益最明显。
+  var assetPromise = Promise.all(loads).then(function (res) {
     rootSlb = new Uint8Array(res[0]);
     var idx = 1;
     var mods = {};
@@ -259,41 +273,45 @@
     });
     sfxFiles = sfxNames.map(function () { return new Uint8Array(res[idx++]); });
     fairyFiles = NO_UI ? null : fairyNames.map(function () { return new Uint8Array(res[idx++]); });
+    return mods;
+  });
 
+  var bootPromise = new Promise(function (resolve, reject) {
     var script = document.createElement('script');
     script.src = 'wasm/csimple_lang_game.js';
     script.onload = function () {
-      setStatus('VM 装配中（引擎初始化 + 模块装载）…');
       window.createModule({
         canvas: canvas,
         print: function (t) { appendStatus(String(t)); },
         printErr: function (t) { appendStatus(String(t)); },
         noInitialRun: true
-      }).then(function (Module) {
-        mod = Module;
-        window.__mod = Module; // 调试通道：浏览器控制台可达 wasm 导出（FS 探针等）
-        Module.__snakeOnBlit = onBlit;
-        Module.__snakeCanvasWidth = function () { return canvas.width; };
-        Module.__snakeCanvasHeight = function () { return canvas.height; };
-        if (!initPresent()) return;
-        stageAssets(Module, mods);
-        setStatus('运行中（引擎泵帧 @16ms，点击画布任意处恢复声音）');
-        try {
-          Module.callMain(['run', '--no-banner', ROOT_SLB]);
-        } catch (e) {
-          if (!(e && e.name === 'ExitStatus')) {
-            setStatus('VM 异常: ' + (e && e.message ? e.message : e), true);
-          }
-        }
-      }).catch(function (e) {
-        setStatus('wasm 实例创建失败: ' + (e && e.message ? e.message : e), true);
-      });
+      }).then(resolve, reject);
     };
     script.onerror = function () {
-      setStatus('csimple_lang_game.js 加载失败（先构建 game wasm 目标）', true);
+      reject(new Error('csimple_lang_game.js 加载失败（先构建 game wasm 目标）'));
     };
     document.head.appendChild(script);
+  });
+
+  setStatus('并行装载游戏资源与 WASM 运行时…');
+  Promise.all([assetPromise, bootPromise]).then(function (both) {
+    var Module = both[1];
+    mod = Module;
+    window.__mod = Module; // 调试通道：浏览器控制台可达 wasm 导出（FS 探针等）
+    Module.__snakeOnBlit = onBlit;
+    Module.__snakeCanvasWidth = function () { return canvas.width; };
+    Module.__snakeCanvasHeight = function () { return canvas.height; };
+    if (!initPresent()) return;
+    stageAssets(Module, both[0]);
+    setStatus('运行中（引擎泵帧 @16ms，点击画布任意处恢复声音）');
+    try {
+      Module.callMain(['run', '--no-banner', ROOT_SLB]);
+    } catch (e) {
+      if (!(e && e.name === 'ExitStatus')) {
+        setStatus('VM 异常: ' + (e && e.message ? e.message : e), true);
+      }
+    }
   }).catch(function (e) {
-    setStatus('资源加载失败: ' + (e && e.message ? e.message : e), true);
+    setStatus('加载失败: ' + (e && e.message ? e.message : e), true);
   });
 })();

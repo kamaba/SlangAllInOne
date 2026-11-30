@@ -58,7 +58,7 @@ namespace Spm
 
         static int PrintVersion()
         {
-            Console.WriteLine("spm 0.3.1 (SLang package & plugin manager)");
+            Console.WriteLine("spm 0.3.2 (SLang package & plugin manager)");
             Console.WriteLine($"lang dir: {SpmContext.LangDir}");
             return 0;
         }

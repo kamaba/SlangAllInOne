@@ -49,9 +49,11 @@
     { "path": "../../../../SLangCore/Lib/Core", "name": "Core" },
     { "path": "../../../../SLangCore/Lib/Std", "name": "Std" },
     { "path": "../../../../SLangCore/Lib/Math", "name": "Math" },
-    { "path": "../../../../SLangCore/Lib/SLang/SimGameEngine", "name": "SimGameEngine" },
-    { "path": "../../../../SLangCore/Lib/SLang/Render/SLangRender", "name": "SLangRender" },
-    { "path": "../../../../SLangCore/Lib/SLang/Audio", "name": "SLangAudio" }
+    // 2026-11-27 起引擎/渲染改纯模块（outputDir="./"），源码目录引用只剩 struct 壳；
+    // 显式指向已编译 .module.slb，保证 web 编译拿到完整类成员。
+    { "path": "../../../../out/export/SimGameEngine", "name": "SimGameEngine.module.slb" },
+    { "path": "../../../../out/export/SLangRender", "name": "SLangRender.module.slb" },
+    { "path": "../../../../out/export/SLangAudio", "name": "SLangAudio.module.slb" }
   ],
   "struct": [
     { "class": "WebHost" }

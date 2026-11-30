@@ -41,8 +41,11 @@
     { "path": "../../../../SLangCore/Lib/Core", "name": "Core" },
     { "path": "../../../../SLangCore/Lib/Std", "name": "Std" },
     { "path": "../../../../SLangCore/Lib/Math", "name": "Math" },
-    { "path": "../../../../SLangCore/Lib/SLang/SimGameEngine", "name": "SimGameEngine" },
-    { "path": "../../../../SLangCore/Lib/SLang/Render/SLangRender", "name": "SLangRender" }
+    // 11/27 引擎改纯模块（export.outputDir="./"）后，源码目录引用只加载 struct 壳
+    // （无成员/方法）；显式指向已编译 .module.slb，保证拿完整类元数据。
+    { "path": "../../../../out/export/SimGameEngine", "name": "SimGameEngine.module.slb" },
+    // 显式 .module.slb：同目录的 SLangRender.slb 是旧 publish 产物，不带新接口。
+    { "path": "../../../../out/export/SLangRender", "name": "SLangRender.module.slb" }
   ],
   "struct": [
     { "class": "QTHost" },

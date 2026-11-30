@@ -418,6 +418,32 @@ namespace SLang
             ret RenderObject( this._handle, id )
         }
 
+        # clearCustomMeshSlots() —— MESH_CUSTOM 0..3 是全局槽（ffiMeshUpload
+        # 不按管线隔离）。画布切换时旧图元会留在未被新画布覆盖的槽里，下一张
+        # 图于是叠着上一张的线（wasm 图库切格实证）。用零面积三角形把四个槽
+        # 全部复位；不动调色板/材质，避免影响仍在显示的画布。
+        public static void clearCustomMeshSlots()
+        {
+            Int64 p = Memory.alloc( 48 )
+            if p == 0
+            {
+                ret
+            }
+            Int32 i = 0
+            while i < 48
+            {
+                Memory.writeI8( p, i, 0 )
+                i += 1
+            }
+            Int32 slot = 0
+            while slot < RenderPipeline.MESH_CUSTOM_MAX
+            {
+                RenderPipeline.ffiMeshUpload( slot, p, 3 )
+                slot += 1
+            }
+            Memory.free( p )
+        }
+
         # uploadMesh(slot, vertsPtr, vertCount) —— 上传动态网格（3D/程序化
         # 几何通道）：vertsPtr 指向三角形列表（pos2+uv2 交错，stride 16B，
         # SL 侧 Memory.writeF32 填充）。对象 meshKind = MESH_CUSTOM + slot

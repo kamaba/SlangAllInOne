@@ -1,6 +1,7 @@
 import Std;
 import Core;
 import SimGameEngine;
+import SLangRender;
 
 # StatsGalleryWeb - web wasm 主循环（GameTest/web）：单视图全屏 blit +
 # 滚轮/左右方向键切视图。视图构造复用 StatsGallery.view0()..view15()
@@ -69,6 +70,7 @@ public class StatsGalleryWeb
     {
         if StatsGalleryWeb.curC != null
         {
+            SLang.RenderPipeline.clearCustomMeshSlots()
             Memory.free( StatsGalleryWeb.curC )
             StatsGalleryWeb.curC = null
         }

@@ -81,11 +81,57 @@ FileTest
         File.delete(mv)
     }
 
+    # 测试协程异步形态（*Async 返回 Task，await 取回；Task 非泛型需 as）
+    static testAsync()
+    {
+        Console.println("===== FileTest testAsync =====")
+        string path = "test_async.txt"
+        string content = "Hello, async File I/O!"
+
+        # writeAllTextAsync -> await as bool
+        Task tw = File.writeAllTextAsync(path, content)
+        bool wok = await tw as bool
+        Console.println("writeAllTextAsync ret = " + wok.toString())
+
+        # readAllTextAsync -> await as string
+        Task tRead = File.readAllTextAsync(path)
+        Console.println("task status before await = " + tRead.status.toString())
+        string read = await tRead as string
+        Console.println("readAllTextAsync = " + read)
+        Console.println("task isDead after await = " + tRead.isDead.toString())
+
+        # appendTextAsync
+        Task ta = File.appendTextAsync(path, "\nappended")
+        bool aok = await ta as bool
+        Console.println("appendTextAsync ret = " + aok.toString())
+
+        # readAllBytesAsync / writeAllBytesAsync
+        Task tb = File.readAllBytesAsync(path)
+        UInt8Array bytes = await tb as UInt8Array
+        Console.println("readAllBytesAsync length = " + bytes.length.toString())
+        Task twb = File.writeAllBytesAsync(path, bytes)
+        bool wbok = await twb as bool
+        Console.println("writeAllBytesAsync ret = " + wbok.toString())
+
+        # 并发：两个 Task waitAll2 后分别取回
+        Task ta1 = File.readAllTextAsync(path)
+        Task ta2 = File.readAllTextAsync(path)
+        Coroutine.waitAll2(ta1, ta2)
+        string s1 = await ta1 as string
+        string s2 = await ta2 as string
+        Console.println("waitAll2 same = " + (s1 == s2).toString())
+
+        # 清理
+        File.delete(path)
+        Console.println("exists after delete = " + File.exists(path).toString())
+    }
+
     static fun()
     {
         Console.println("===== FileTest =====")
         testWriteRead()
         testAppend()
         testCopyMove()
+        testAsync()
     }
 }

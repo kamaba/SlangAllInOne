@@ -100,4 +100,75 @@ public class File
         fs.close()
         ret true
     }
+
+    # ── 协程异步形态（直接返回 Task，调用方 await 取回结果）──
+    # 语义:
+    #   - 与同步方法一一对应，命名加 Async 后缀（对齐 C# File.ReadAllTextAsync 等）
+    #   - 调用处立即返回 Task，不等待；实际 IO 在协程体内执行，await 时取回结果
+    #   - Task 非泛型，await 结果需 as 到目标类型（见下方用法）
+    #   - 异常向 await 该 Task 的等待者重抛，故这些方法无需 throws 声明
+    #   - 并发读多个文件：var ta = File.readAllTextAsync("a.txt"); var tb = ...;
+    #     Coroutine.waitAll2( ta, tb ) 之后分别 await
+    #
+    # 用法:
+    #   var t   = File.readAllTextAsync( "a.txt" )
+    #   var txt = await t as string
+    #
+    #   var tb  = File.readAllBytesAsync( "b.bin" )
+    #   var bin = await tb as UInt8Array
+    #
+    # 注意: SystemFile* 为阻塞式系统调用，协程体执行期间调度器仍会被占用；
+    #       本组方法提供的是"调用处不等待 + 可 waitAll/waitAny 聚合 + 异常延后到 await"
+    #       的协程语义，而非真正的后台线程 IO。
+
+    # 异步读取文件全部文本
+    # 类似 C# File.ReadAllTextAsync(string path)
+    static Task readAllTextAsync( string path )
+    {
+        ret spawn File.readAllText( path )
+    }
+
+    # 异步读取文件全部字节
+    # 类似 C# File.ReadAllBytesAsync(string path)
+    static Task readAllBytesAsync( string path )
+    {
+        function fn = function( string p )
+        {
+            ret File.readAllBytes( p )
+        }
+        ret Coroutine.spawnClosure1( fn, path )
+    }
+
+    # 异步写入文件全部文本（覆盖）
+    # 类似 C# File.WriteAllTextAsync(string path, string content)
+    static Task writeAllTextAsync( string path, string content )
+    {
+        function fn = function( string p, string c )
+        {
+            ret File.writeAllText( p, c )
+        }
+        ret Coroutine.spawnClosure2( fn, path, content )
+    }
+
+    # 异步写入字节到文件（覆盖）
+    # 类似 C# File.WriteAllBytesAsync(string path, byte[] bytes)
+    static Task writeAllBytesAsync( string path, UInt8Array bytes )
+    {
+        function fn = function( string p, UInt8Array b )
+        {
+            ret File.writeAllBytes( p, b )
+        }
+        ret Coroutine.spawnClosure2( fn, path, bytes )
+    }
+
+    # 异步追加文本到文件末尾
+    # 类似 C# File.AppendAllTextAsync(string path, string content)
+    static Task appendTextAsync( string path, string content )
+    {
+        function fn = function( string p, string c )
+        {
+            ret File.appendText( p, c )
+        }
+        ret Coroutine.spawnClosure2( fn, path, content )
+    }
 }

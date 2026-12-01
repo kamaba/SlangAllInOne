@@ -5,7 +5,7 @@
     "desc": "Standard library module",
     "mainVersion": 0,
     "subVersion": 1,
-    "buildVersion": 1,
+    "buildVersion": 3,
     "buildSubVersion": 0
   },
   "source": {
@@ -85,7 +85,11 @@
       { "path": "RData/RFactor.sl", "group": "std", "tag": "data", "ignore": false, "priority": 0 },
       { "path": "RData/RTimeSeries.sl", "group": "std", "tag": "data", "ignore": false, "priority": 0 },
       { "path": "RData/RForecast.sl", "group": "std", "tag": "data", "ignore": false, "priority": 0 },
-      { "path": "RData/RTable.sl", "group": "std", "tag": "data", "ignore": false, "priority": 0 }
+      { "path": "RData/RTable.sl", "group": "std", "tag": "data", "ignore": false, "priority": 0 },
+      // ---- 事件系统（Node.js EventEmitter 风格发布/订阅；根级注册同 Component）----
+      // EventEmitter = 实例发射器；Event = 全局静态门面（共享单例）
+      { "path": "Event/EventEmitter.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
+      { "path": "Event/Event.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 }
     ]
   },
   "compileFilter": {
@@ -211,6 +215,9 @@
       { "class": "Component" },
       { "class": "InstanceAttr" },
       { "class": "Node" },
+      // ---- Std/Event：事件系统根级注册（EventEmitter 实例类 + Event 全局门面）----
+      { "class": "EventEmitter" },
+      { "class": "Event" },
       // ---- Std 根级颜色类：Color（Float32 [0,1]）/ ColorInt（8bit 0..255，Int32 存储）----
       // 无 namespace 声明、注册到模块根，引用方裸名可见（同 Component/Base64 先例）
       { "class": "Color" },
@@ -296,6 +303,7 @@
     { "name": "SystemListClearValueThis",       "returnType": "void",  "params": ["object"], "isVariadic": false, "cvmFunction": "" },
     { "name": "SystemMapIndexOfKey",           "returnType": "Int32", "params": ["object", "object", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_map_index_of_key" },
     { "name": "SystemSleep",                   "returnType": "void",  "params": ["Int32"], "isVariadic": false, "cvmFunction": "vm_sys_sleep" },
+    { "name": "SystemTimerClockMicros",         "returnType": "Int64", "params": [], "isVariadic": false, "cvmFunction": "vm_sys_timer_clock_micros" },
     { "name": "SystemFileExists",              "returnType": "bool",  "params": ["string"], "isVariadic": false, "cvmFunction": "libstd_file_exists" },
     { "name": "SystemFileDelete",              "returnType": "bool",  "params": ["string"], "isVariadic": false, "cvmFunction": "libstd_file_delete" },
     { "name": "SystemFileCopy",                "returnType": "bool",  "params": ["string", "string"], "isVariadic": false, "cvmFunction": "libstd_file_copy" },
@@ -486,6 +494,10 @@
     { "name": "SystemEncodingEncode",          "returnType": "Int64", "params": ["Int32", "Int64"], "isVariadic": false, "cvmFunction": "vm_sys_encoding_encode" },
     { "name": "SystemEncodingDecode",          "returnType": "Int64", "params": ["Int32", "Int64"], "isVariadic": false, "cvmFunction": "vm_sys_encoding_decode" },
     { "name": "SystemEncodingPreamble",        "returnType": "Int64", "params": ["Int32"], "isVariadic": false, "cvmFunction": "vm_sys_encoding_preamble" },
+    // ---- Closure invoke (Std/Event/EventEmitter.sl：以实参数组同步调用 Function 值) ----
+    // 四种闭包形态全覆盖（匿名闭包/静态引用/实例引用/late-instance/原生 FFI 闭包），
+    // 实参按目标方法声明参数槽对齐（不足补 null、超出丢弃）。返回被调闭包的返回值。
+    { "name": "SystemClosureInvoke",            "returnType": "object", "params": ["object", "Array<object>"], "isVariadic": false, "cvmFunction": "vm_sys_closure_invoke" },
     // ---- Net calls (Std/Net/*.sl, design: csimple_lang/md/design/NETSTREAM_DESIGN.md §7) ----
     // 挂起语义：ConnectWait/Accept/Recv/Send/UdpRecvFrom 在 C VM 侧经 CORO_BLOCK_IO
     // 挂起当前协程（Option A 指令重执行），失败 = 哨兵值 + last_error 可查，SL 层负责 throw。

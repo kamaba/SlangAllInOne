@@ -222,4 +222,4 @@ Read each module's `README.md` first (responsibilities & dependency order); per-
 
 ## License
 
-[Apache-2.0](LICENSE). Full license texts for third-party components statically linked into the C VM live in the repo at [`csimple_lang/third_party/LICENSES/`](../csimple_lang/third_party/LICENSES/); `sl_mysql_lib` (GPL-2.0 static link) is not distributed in official release packages.
+[Apache-2.0](LICENSE). See [OPENSOURCE_NOTICE.md](OPENSOURCE_NOTICE.md) for the consolidated open-source notice, third-party component declarations and disclaimer. Full license texts for third-party components statically linked into the C VM live in the repo at [`csimple_lang/third_party/LICENSES/`](../csimple_lang/third_party/LICENSES/); `sl_mysql_lib` (GPL-2.0 static link) is not distributed in official release packages.

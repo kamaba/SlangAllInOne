@@ -35,6 +35,8 @@ Project
         AttributeRuntimeTest.fun()
         InstanceAttrTest.fun()
         MqttTest.fun()
+        # Std/Event 事件系统（EventEmitter + 全局 Event 门面）
+        EventTest.fun()
         # SLangServer P1~P4.5 验收已迁出（2026-10-25）：Server/* 六件 →
         # test/Other/ServerTest/ 独立用例集（宿主选择器 ServerTest）
     }

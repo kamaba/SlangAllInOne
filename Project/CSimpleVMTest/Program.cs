@@ -51,6 +51,7 @@ internal static class Program
         ("RenderTest",  Path.Combine("SLangCore", "test", "RenderTest", "RenderTest")),
         // 命名用例（原 CSimpleVMTest）
         ("NullFast",                   Path.Combine("SLangCore", "test", "Other", "NullFastTest", "ProjectTest")),
+        ("TimerCallbackTest",          Path.Combine("SLangCore", "test", "Other", "TimerCallbackTest", "ProjectTest")),
         ("JsonTest",                   Path.Combine("SLangCore", "test", "Other", "JsonTest", "JsonTest")),
         ("CommentSpaceNegTest",        Path.Combine("SLangCore", "test", "Other", "CommentSpaceNegTest", "CommentSpaceNegTest")),
         ("DollarSubscriptTest",        Path.Combine("SLangCore", "test", "Other", "DollarSubscriptTest", "DollarSubscriptTest")),
@@ -342,12 +343,11 @@ internal static class Program
         }
     }
 
-    /// <summary>把 out\export\&lt;Dir&gt;\ 的运行产物（*.module.json / *.module.slb +
+    /// <summary>把 out\export\&lt;Dir&gt;\ 的运行产物（slb 主产物 + json 调试副本 +
     /// plugin\ 载荷，不含 Logs\DebugCode 调试快照）拷入发布包 &lt;pkgDir&gt;\&lt;Dir&gt;\，
-    /// 返回包内模块文件路径（优先与传入 json 同名的 .slb 主产物，无则 .json）；失败返回 null。
-    /// 产物文件名以 jsonc project.name 为准（≠ export.moduleName 时目录名与文件名不同，
-    /// 如 NullFast：目录 NullFastTest\ 文件 ProjectTest.module.slb），故按实际文件名定位，
-    /// 不能按目录名推导。</summary>
+    /// 返回包内模块文件路径（优先与传入文件同名的 .slb 主产物，无则传入文件本身）；失败返回 null。
+    /// 产物文件名以 export.moduleName 为准（2026-11-25 简化命名 &lt;名&gt;.slb/.json，
+    /// 旧 &lt;名&gt;.module.slb|json 并存兼容——拷贝按 *.slb / *.json 双通配全量搬运）。</summary>
     static string? CopyModuleIntoPackage(string moduleJsonPath, string pkgDir, string repoRoot)
     {
         try
@@ -360,8 +360,11 @@ internal static class Program
             string destDir = Path.Combine(pkgDir, dirName);
             Directory.CreateDirectory(destDir);
 
-            foreach (string f in Directory.GetFiles(moduleDir, "*.module.*"))
-                File.Copy(f, Path.Combine(destDir, Path.GetFileName(f)), overwrite: true);
+            // 2026-11-25 命名双兼容：*.slb 命中新旧两种 slb（<名>.slb / <名>.module.slb），
+            // *.json 命中两种 json 副本；导出目录顶层除模块产物外无其它 .json。
+            foreach (string pat in new[] { "*.slb", "*.json" })
+                foreach (string f in Directory.GetFiles(moduleDir, pat))
+                    File.Copy(f, Path.Combine(destDir, Path.GetFileName(f)), overwrite: true);
 
             // 插件载荷子树（如 echo 插件 lib 由 Front 拷入 out\export\<Module>\plugin\）
             string pluginsSrc = Path.Combine(moduleDir, "plugin");
@@ -401,7 +404,25 @@ internal static class Program
     {
         try
         {
-            using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(moduleJsonPath));
+            // 传入可能是 slb 主产物（Resolve 优先 slb）——引用清单解析需要 json 副本：
+            // 取同 stem 的兄弟 json（<名>.json / 旧 <名>.module.json），找不到则放弃联动。
+            string manifestJson = moduleJsonPath;
+            if (!manifestJson.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                string dir = Path.GetDirectoryName(Path.GetFullPath(manifestJson)) ?? ".";
+                string stem = Path.GetFileNameWithoutExtension(Path.GetFileName(manifestJson));
+                string? sibling = new[]
+                    {
+                        stem + ".json",
+                        Path.GetFileNameWithoutExtension(stem) + ".json"
+                    }
+                    .Select(n => Path.Combine(dir, n))
+                    .FirstOrDefault(File.Exists);
+                if (sibling == null)
+                    return;
+                manifestJson = sibling;
+            }
+            using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(manifestJson));
             if (!doc.RootElement.TryGetProperty("moduleReferences", out JsonElement refsEl))
                 return;
             foreach (JsonElement r in refsEl.EnumerateArray())
@@ -435,10 +456,14 @@ internal static class Program
                 string refDest = Path.Combine(pkgDir, "modules", name);
                 Directory.CreateDirectory(refDest);
                 bool any = false;
-                foreach (string f in Directory.GetFiles(srcDir, "*.module.*"))
+                // 2026-11-25 命名双兼容：*.slb / *.json 同时命中新旧两套产物
+                foreach (string pat in new[] { "*.slb", "*.json" })
                 {
-                    File.Copy(f, Path.Combine(refDest, Path.GetFileName(f)), overwrite: true);
-                    any = true;
+                    foreach (string f in Directory.GetFiles(srcDir, pat))
+                    {
+                        File.Copy(f, Path.Combine(refDest, Path.GetFileName(f)), overwrite: true);
+                        any = true;
+                    }
                 }
                 string refPlugins = Path.Combine(srcDir, "plugin");
                 if (Directory.Exists(refPlugins))
@@ -479,10 +504,15 @@ internal static class Program
     /// </summary>
     static void StageNativeDlls(string name, string srcDir, string refDest)
     {
-        string? manifest = Path.Combine(refDest, name + ".module.json");
-        if (!File.Exists(manifest))
-            manifest = Path.Combine(srcDir, name + ".module.json");
-        if (!File.Exists(manifest))
+        string? manifest = null;
+        foreach (string suffix in new[] { ".json", ".module.json" })
+        {
+            string cand = Path.Combine(refDest, name + suffix);
+            if (File.Exists(cand)) { manifest = cand; break; }
+            cand = Path.Combine(srcDir, name + suffix);
+            if (File.Exists(cand)) { manifest = cand; break; }
+        }
+        if (manifest == null)
             return;
         try
         {
@@ -809,11 +839,17 @@ internal static class Program
             var d = Path.GetFullPath(exportDir.Trim());
             if (Directory.Exists(d))
             {
-                var found = Directory.GetFiles(d, "*.module.json");
-                if (found.Length == 1)
-                    return found[0];
-                if (found.Length > 1)
-                    return found.OrderByDescending(File.GetLastWriteTimeUtc).First();
+                // 2026-11-25 简化命名：产物为 <名>.slb / <名>.json（旧 <名>.module.slb|json
+                // 读取侧继续兼容）。*.slb / *.json 通配同时命中新旧两套文件，取最新——
+                // 旧名残留文件是改名前的陈旧产物，必须让位给本次编译的新产物。
+                foreach (string pat in new[] { "*.slb", "*.json" })
+                {
+                    var found = Directory.GetFiles(d, pat);
+                    if (found.Length == 1)
+                        return found[0];
+                    if (found.Length > 1)
+                        return found.OrderByDescending(File.GetLastWriteTimeUtc).First();
+                }
             }
         }
 
@@ -821,17 +857,23 @@ internal static class Program
         var moduleName = !string.IsNullOrWhiteSpace(projectPath)
             ? Path.GetFileName(projectPath.TrimEnd('\\', '/'))
             : "Core";
-        var fallback = Path.Combine(repoRoot, "out", "export", moduleName, moduleName + ".module.json");
-        if (File.Exists(fallback))
-            return fallback;
+        foreach (string suffix in new[] { ".slb", ".json", ".module.json" })
+        {
+            var fallback = Path.Combine(repoRoot, "out", "export", moduleName, moduleName + suffix);
+            if (File.Exists(fallback))
+                return fallback;
+        }
 
-        // Final fallback: search export dir for any module.json
+        // Final fallback: search export dir for any module product (new naming first)
         var exportRoot = Path.Combine(repoRoot, "out", "export");
         if (Directory.Exists(exportRoot))
         {
-            var found = Directory.GetFiles(exportRoot, "*.module.json", SearchOption.AllDirectories);
-            if (found.Length >= 1)
-                return found.OrderByDescending(File.GetLastWriteTimeUtc).First();
+            foreach (string pat in new[] { "*.slb", "*.module.json" })
+            {
+                var found = Directory.GetFiles(exportRoot, pat, SearchOption.AllDirectories);
+                if (found.Length >= 1)
+                    return found.OrderByDescending(File.GetLastWriteTimeUtc).First();
+            }
         }
 
         return Path.Combine(repoRoot, "out", "export", "Core", "Core.module.json");

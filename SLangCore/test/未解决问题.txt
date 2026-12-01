@@ -26,34 +26,40 @@ Unity的机制
 2. 机制重构，需要使用data->逻辑的做法
 3. 可以调试
 
-
+https://www.runoob.com/pandas/pandas-matplotlib.html 增加这个的 基础数据结构，还有在GameEngine层，增加这些基础数据的对应 处理。
 做Unity3d的附属语言
+文件读取，增加await 相关的操作 也就是说增加Task相关的方法在File里边
+
+D:\project\lang\SlangAllInOne\SLangCore\Lib\Std\IO\Directory.sl 这个里边再增加一些扫描文件夹一类的方法，你可以参考C#或者是python里边 文件夹的操作的方法，还有可以增加一些 协程等待任务的方法
+
+D:\project\lang\SlangAllInOne\SLangCore\Lib\Std\GPU\GPU.sl 这个里边现在好像少_enter_ _exit_ 这样的操作，你增加下吧，把相关逻辑尽量移动到这里边，如果移动不了的，那封装成方法，在GPU里边调用。
+
+https://www.runoob.com/nodejs/nodejs-event-loop.html 增加一套Event系统 ，基本就是创建一个Event然后 使用这个变量进行 on 的事件关键注册， 第一个参数 是string的key, 第二个 传入一个匿名函数，也可以是成员函数， 还在注册一个全局的  Event.on 直接注册，如果使用这个的话，就是使用全局的  eventEmitter.emit('connection');  emit 后边还可以跟好多参数，  你看下nodejs里边的这种方式学习参考吧
 像现在我的SLangCore/Lib/SLang 下边的全是module 也就是类似于dll, 所以 在导出的 配置文件里边增加，是否要导出可执行文件 ，如果可执行文件的话，则需要导出 window下的exe 和linux下的可执行文件 
 ##############################################################################################
+
+制作一个window安装流程
+把tensora图形化
+
+https://www.runoob.com/matplotlib/matplotlib-marker.html  把这里边的挨个实现一遍吧
 跑完整的 官网，下载，安装流程
 写更多的使用用例，测试cvm的功能点。
 增加像R语言一样的，快速构建2维表格的处理。并且与CSV格式的联动，还有插入cell属于等功能，与excel功能联动。
 把现在的游戏在网页上跑起来
 然后做一个菜单选择 可以制作各式的游戏  2048，贪吃蛇，类马里奥跳的游戏，cell 吞食天地
 优化runtime
+检查runtime内存泄露
 jsonc整体，增加 AOT, Mix, PureCVM,
-
+慢慢让frontend移植到go语言中，并且里边大面积使用c99的逻辑。
 整一个完整的demo 加载所有的module然后 可以跑任意内容 
 网页没有icp备案
-
+然后使用http server 写一个若依平台   
+改使用go去写frontend层
 ##############################################################################################
 
 接完nodejs后，看看能不能贴合到nodejs里边 然后他们的服务
 我的虚拟机跑在nodejs里边 只针对nodejs但编译的时候，我这边用我自己的代码，写一个逻辑
 
 frontend然后再进行优化。
-
-
-制作http server相关的逻辑  
-然后做一个网站  包括，首页，下载，运行，关于  插件管理中心    主版本/插件/包 要在后管平台分开管理  前端页显示，需要使用数据库的数据显示内容， 跑起来wasm  增加贡献的功能，显示捐助
-然后使用http server 写一个若依平台   
-制作自己的渲染底层
 在有了渲染底层后，制作浏览器解析 制作一个小的浏览器解析框架。  在WebUI上画 strach的内容，然后可以执行
-SLangTorch 的制作
-
 在esp32-p4的机器上跑起来 然后做一个sdk 

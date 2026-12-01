@@ -222,4 +222,4 @@ Project
 
 ## 许可证
 
-[Apache-2.0](LICENSE)。C VM 静态链接的第三方组件协议全文见仓库 [`csimple_lang/third_party/LICENSES/`](../csimple_lang/third_party/LICENSES/)；`sl_mysql_lib`（GPL-2.0 静链）不随官方发布包分发。
+[Apache-2.0](LICENSE)。开源说明、第三方组件声明与免责声明的集中入口见 [OPENSOURCE_NOTICE.md](OPENSOURCE_NOTICE.md)。C VM 静态链接的第三方组件协议全文见仓库 [`csimple_lang/third_party/LICENSES/`](../csimple_lang/third_party/LICENSES/)；`sl_mysql_lib`（GPL-2.0 静链）不随官方发布包分发。

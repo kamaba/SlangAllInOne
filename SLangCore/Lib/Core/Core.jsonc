@@ -6,7 +6,7 @@
     "desc": "Sample project",
     "mainVersion": 0,
     "subVersion": 1,
-    "buildVersion": 1,
+    "buildVersion": 2,
     "buildSubVersion": 0
   },
   "source": {
@@ -552,6 +552,7 @@
     { "name": "SystemCoroutineSpawnClosure2", "returnType": "object", "params": ["object", "object", "object"], "isVariadic": false, "cvmFunction": "vm_sys_coroutine_spawn_closure2" },
     { "name": "SystemCoroutineSpawnClosure3", "returnType": "object", "params": ["object", "object", "object", "object"], "isVariadic": false, "cvmFunction": "vm_sys_coroutine_spawn_closure3" },
     { "name": "SystemCoroutineSpawnClosureN", "returnType": "object", "params": ["object", "Array<object>"], "isVariadic": false, "cvmFunction": "vm_sys_coroutine_spawn_closure_n" },
+    { "name": "SystemCoroutineSpawnDelayed",  "returnType": "object", "params": ["object", "Float32"], "isVariadic": false, "cvmFunction": "vm_sys_coroutine_spawn_delayed" },
     { "name": "SystemCoroutineYield",         "returnType": "void",   "params": [], "isVariadic": false, "cvmFunction": "vm_sys_coroutine_yield" },
     { "name": "SystemCoroutineDelay",         "returnType": "void",   "params": ["Int64"], "isVariadic": false, "cvmFunction": "vm_sys_coroutine_delay" },
     { "name": "SystemCoroutineCurrent",       "returnType": "object", "params": [], "isVariadic": false, "cvmFunction": "vm_sys_coroutine_current" },

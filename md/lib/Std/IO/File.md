@@ -20,3 +20,8 @@
 | 方法 | `FileStream openWrite(string path)` | 打开写文件流（存在则截断） 类似 C# File.OpenWrite(string path) |
 | 方法 | `UInt8Array readAllBytes(string path)` | 读取文件全部字节 类似 C# File.ReadAllBytes(string path) |
 | 方法 | `bool writeAllBytes(string path, UInt8Array bytes)` | 写入字节到文件（覆盖） 类似 C# File.WriteAllBytes(string path, byte[] bytes) |
+| 方法 | `Task readAllTextAsync(string path)` | 协程异步形态：读取文件全部文本，返回 Task，`await t as string` 取回 类似 C# File.ReadAllTextAsync(string path) |
+| 方法 | `Task readAllBytesAsync(string path)` | 协程异步形态：读取文件全部字节，`await t as UInt8Array` 取回 类似 C# File.ReadAllBytesAsync(string path) |
+| 方法 | `Task writeAllTextAsync(string path, string content)` | 协程异步形态：写入文件全部文本（覆盖），`await t as bool` 取回 类似 C# File.WriteAllTextAsync(string path, string content) |
+| 方法 | `Task writeAllBytesAsync(string path, UInt8Array bytes)` | 协程异步形态：写入字节到文件（覆盖），`await t as bool` 取回 类似 C# File.WriteAllBytesAsync(string path, byte[] bytes) |
+| 方法 | `Task appendTextAsync(string path, string content)` | 协程异步形态：追加文本到文件末尾，`await t as bool` 取回 类似 C# File.AppendAllTextAsync(string path, string content) |

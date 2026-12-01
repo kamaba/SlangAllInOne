@@ -6,7 +6,9 @@
 #   hist(values,bins,p) 直方图 · barplot(values,labels,p) 条形图
 #   boxplot(flat,sizes,labels,p) 箱线图 · pie(values,labels,p) 饼图
 # 叠加：abline(canvas,slope,intercept,p) 参考线 · legend(canvas,labels,colors,p) 图例
-# 参数：par() / PlotParams；统计辅助 min/max/mean/median/quantile 随类提供。
+# 参数：par() / PlotParams；统计辅助 min/max/mean/median/quantile 随类提供，
+# 算法本体在 StatsCore（与 StatsPlot.Stats 共用），坐标/格式在 DrawMath，
+# 饼图/箱线几何在 ChartGeometry。
 # 图元全部委托 DrawCanvas → SLangRender.BasicDraw（GDI 原生 / RHI 三角化双后端）；
 # 画布可直接上屏（QLabel）或转纹理（toTexture）。
 # ============================================================================
@@ -17,115 +19,46 @@ import Math;
 
 public class DrawChart
 {
-    static Float32 _PI = 3.14159265f
-
     # ── par() 别名 ──
     public static PlotParams par()
     {
         ret PlotParams.par()
     }
 
-    # ── 描述统计（R 同名函数语义）──
+    # ── 描述统计：算法统一在 StatsCore，本类只保留 R 风格绘图口径 ──
     public static Float32 sum( List<Float32> v )
     {
-        if v == null { ret 0.0f }
-        Float32 s = 0.0f
-        Int32 i = 0
-        while i < v.length
-        {
-            s = s + v._getItem_( i )
-            i = i + 1
-        }
-        ret s
+        ret StatsCore.sum( v )
     }
 
     public static Float32 minValue( List<Float32> v )
     {
-        if v == null || v.length == 0 { ret 0.0f }
-        Float32 m = v._getItem_( 0 )
-        Int32 i = 1
-        while i < v.length
-        {
-            Float32 x = v._getItem_( i )
-            if x < m { m = x }
-            i = i + 1
-        }
-        ret m
+        ret StatsCore.minValue( v )
     }
 
     public static Float32 maxValue( List<Float32> v )
     {
-        if v == null || v.length == 0 { ret 0.0f }
-        Float32 m = v._getItem_( 0 )
-        Int32 i = 1
-        while i < v.length
-        {
-            Float32 x = v._getItem_( i )
-            if x > m { m = x }
-            i = i + 1
-        }
-        ret m
+        ret StatsCore.maxValue( v )
     }
 
     public static Float32 mean( List<Float32> v )
     {
-        if v == null || v.length == 0 { ret 0.0f }
-        ret DrawChart.sum( v ) / SystemConvertFloat32( v.length )
+        ret StatsCore.mean( v )
     }
 
     public static List<Float32> sorted( List<Float32> v )
     {
-        List<Float32> r = List<Float32>()
-        if v == null { ret r }
-        Int32 i = 0
-        while i < v.length
-        {
-            r.add( v._getItem_( i ) )
-            i = i + 1
-        }
-        Int32 n = r.length
-        i = 0
-        while i < n
-        {
-            Int32 j = 0
-            while j < n - i - 1
-            {
-                Float32 a = r._getItem_( j )
-                Float32 b = r._getItem_( j + 1 )
-                if a > b
-                {
-                    r._setItem_( j, b )
-                    r._setItem_( j + 1, a )
-                }
-                j = j + 1
-            }
-            i = i + 1
-        }
-        ret r
+        ret StatsCore.sorted( v )
     }
 
     public static Float32 quantile( List<Float32> v, Float32 p )
     {
-        List<Float32> s = DrawChart.sorted( v )
-        Int32 n = s.length
-        if n == 0 { ret 0.0f }
-        if n == 1 { ret s._getItem_( 0 ) }
-        Float32 q = p
-        if q < 0.0f { q = 0.0f }
-        if q > 1.0f { q = 1.0f }
-        Float32 h = SystemConvertFloat32( n - 1 ) * q
-        Int32 lo = h as Int32
-        Float32 frac = h - SystemConvertFloat32( lo )
-        Int32 hi = lo + 1
-        if hi >= n { hi = n - 1 }
-        Float32 a = s._getItem_( lo )
-        Float32 b = s._getItem_( hi )
-        ret a + ( b - a ) * frac
+        ret StatsCore.quantile( v, p, true )
     }
 
     public static Float32 median( List<Float32> v )
     {
-        ret DrawChart.quantile( v, 0.5f )
+        ret StatsCore.quantile( v, 0.5f, true )
     }
 
     # ── 内部工具 ──
@@ -140,34 +73,17 @@ public class DrawChart
 
     static string fmt( Float32 v )
     {
-        if v == 0.0f { ret "0" }
-        Int32 vi = v as Int32
-        Float32 vf = SystemConvertFloat32( vi )
-        if v == vf { ret SystemConvertString( vi ) }
-        bool neg = v < 0.0f
-        Float32 a = v
-        if neg { a = 0.0f - a }
-        Int32 hundred = ( ( a * 100.0f ) + 0.5f ) as Int32
-        string s = ""
-        if neg { s = "-" }
-        s = s + SystemConvertString( hundred / 100 )
-        s = s + "."
-        Int32 frac = hundred % 100
-        if frac < 10 { s = s + "0" }
-        s = s + SystemConvertString( frac )
-        ret s
+        ret DrawMath.format( v )
     }
 
     static Float32 sx( Float32 v, Float32 lo, Float32 hi, Int32 left, Int32 pw )
     {
-        if hi <= lo { hi = lo + 1.0f }
-        ret SystemConvertFloat32( left ) + ( v - lo ) / ( hi - lo ) * SystemConvertFloat32( pw )
+        ret DrawMath.mapX( v, lo, hi, left, pw )
     }
 
     static Float32 sy( Float32 v, Float32 lo, Float32 hi, Int32 top, Int32 ph )
     {
-        if hi <= lo { hi = lo + 1.0f }
-        ret SystemConvertFloat32( top + ph ) - ( v - lo ) / ( hi - lo ) * SystemConvertFloat32( ph )
+        ret DrawMath.mapY( v, lo, hi, top, ph )
     }
 
     static void point( DrawCanvas c, Int32 px, Int32 py, Int32 symbol, Int32 scale, Int32 color )
@@ -360,60 +276,12 @@ public class DrawChart
     # ── hist()：直方图（bins<=0 自动 Sturges）──
     public static List<Float32> histBreaks( List<Float32> v, Int32 bins )
     {
-        List<Float32> br = List<Float32>()
-        if v == null || v.length == 0 { ret br }
-        Float32 lo = DrawChart.minValue( v )
-        Float32 hi = DrawChart.maxValue( v )
-        if hi <= lo { hi = lo + 1.0f }
-        Int32 k = bins
-        if k <= 0
-        {
-            k = 2 + DrawTypes.log2Floor( v.length )
-        }
-        if k < 1 { k = 1 }
-        if k > 64 { k = 64 }
-        Float32 step = ( hi - lo ) / SystemConvertFloat32( k )
-        Int32 i = 0
-        while i <= k
-        {
-            br.add( lo + step * SystemConvertFloat32( i ) )
-            i = i + 1
-        }
-        ret br
+        ret StatsCore.histBreaksEx( v, bins, 64, 2 )
     }
 
     public static List<Int32> histCounts( List<Float32> v, Int32 bins )
     {
-        List<Float32> br = DrawChart.histBreaks( v, bins )
-        List<Int32> cnt = List<Int32>()
-        Int32 k = br.length - 1
-        Int32 j = 0
-        while j < k
-        {
-            cnt.add( 0 )
-            j = j + 1
-        }
-        if v == null || k <= 0 { ret cnt }
-        Int32 i = 0
-        while i < v.length
-        {
-            Float32 x = v._getItem_( i )
-            Int32 b = 0
-            while b < k
-            {
-                Float32 a = br._getItem_( b )
-                Float32 z = br._getItem_( b + 1 )
-                if x >= a && ( x < z || ( b == k - 1 && x <= z ) )
-                {
-                    Int32 old = cnt._getItem_( b )
-                    cnt._setItem_( b, old + 1 )
-                    break
-                }
-                b = b + 1
-            }
-            i = i + 1
-        }
-        ret cnt
+        ret StatsCore.histCountsEx( v, bins, 64, 2 )
     }
 
     public static DrawCanvas hist( List<Float32> values, Int32 bins, PlotParams p )
@@ -516,15 +384,16 @@ public class DrawChart
                 j = j + 1
             }
             off = off + sz
-            if vals.length > 0
+            List<Float32> q = ChartGeometry.boxSummary( vals )
+            if q.length >= 5
             {
                 Int32 cx = ( SystemConvertFloat32( left ) + SystemConvertFloat32( g ) * slot + slot * 0.5f ) as Int32
                 Int32 halfW = ( bw * 0.5f ) as Int32
-                Int32 yMin = DrawChart.sy( DrawChart.minValue( vals ), lo, hi, top, ph ) as Int32
-                Int32 yMax = DrawChart.sy( DrawChart.maxValue( vals ), lo, hi, top, ph ) as Int32
-                Int32 yQ1 = DrawChart.sy( DrawChart.quantile( vals, 0.25f ), lo, hi, top, ph ) as Int32
-                Int32 yQ3 = DrawChart.sy( DrawChart.quantile( vals, 0.75f ), lo, hi, top, ph ) as Int32
-                Int32 yMd = DrawChart.sy( DrawChart.median( vals ), lo, hi, top, ph ) as Int32
+                Int32 yMin = DrawChart.sy( q._getItem_( 0 ), lo, hi, top, ph ) as Int32
+                Int32 yMax = DrawChart.sy( q._getItem_( 4 ), lo, hi, top, ph ) as Int32
+                Int32 yQ1 = DrawChart.sy( q._getItem_( 1 ), lo, hi, top, ph ) as Int32
+                Int32 yQ3 = DrawChart.sy( q._getItem_( 3 ), lo, hi, top, ph ) as Int32
+                Int32 yMd = DrawChart.sy( q._getItem_( 2 ), lo, hi, top, ph ) as Int32
                 Int32 fg = pp.foreground
                 c.line( cx, yMin, cx, yMax, fg )
                 c.line( cx - 4, yMin, cx + 4, yMin, fg )
@@ -564,14 +433,14 @@ public class DrawChart
         Int32 r = ph * 40 / 100
         if r > cx - left - 4 { r = cx - left - 4 }
         if r < 4 { r = 4 }
-        Float32 a = -0.5f * DrawChart._PI
+        Float32 a = -0.5f * DrawTypes.PI
         Int32 i = 0
         while i < n
         {
             Float32 frac = values._getItem_( i ) / total
             if frac > 0.0005f
             {
-                Float32 end = a - frac * 2.0f * DrawChart._PI
+                Float32 end = a - frac * 2.0f * DrawTypes.PI
                 Int32 col = DrawTypes.palette( i )
                 c.pieSlice( cx, cy, r, a, end, col )
                 Float32 rf = SystemConvertFloat32( r )

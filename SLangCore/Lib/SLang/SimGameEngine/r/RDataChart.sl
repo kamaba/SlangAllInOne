@@ -24,25 +24,20 @@ public class RDataChart
         ret p
     }
 
+    # 坐标映射 / 数值格式与 DrawChart、StatsPlot.Plot 共用同一实现
     static Int32 mapX( Float32 v, Float32 lo, Float32 hi, Int32 left, Int32 pw )
     {
-        if hi <= lo { hi = lo + 1.0f }
-        Float32 f = ( v - lo ) / ( hi - lo )
-        Float32 xf = SystemConvertFloat32( left ) + f * SystemConvertFloat32( pw )
-        ret xf as Int32
+        ret DrawMath.mapX( v, lo, hi, left, pw ) as Int32
     }
 
     static Int32 mapY( Float32 v, Float32 lo, Float32 hi, Int32 top, Int32 ph )
     {
-        if hi <= lo { hi = lo + 1.0f }
-        Float32 f = ( v - lo ) / ( hi - lo )
-        Float32 yf = SystemConvertFloat32( top + ph ) - f * SystemConvertFloat32( ph )
-        ret yf as Int32
+        ret DrawMath.mapY( v, lo, hi, top, ph ) as Int32
     }
 
     static string fmt( Float32 v )
     {
-        ret StatsPlot.Plot.fmtNum( v )
+        ret DrawMath.format( v )
     }
 
     # ── RVector.values() → 折线/点图 ──

@@ -6,8 +6,9 @@
 # 本类职责只剩三件事：
 #   1. 颜色契约转换：DrawTypes 0x00RRGGBB → BasicDraw 0xAARRGGBB（补 alpha 255）
 #   2. 几何签名适配：DrawCanvas 的 cx/cy/r、x/y/w/h → BasicDraw 的 bbox 端点
-#   3. 3x5 位图字体（BasicDraw 无文字原语；字形点亮走 BasicDraw.point）
-# 回读：pixelAt/pixelPtr/nonWhiteCount 经 BasicDraw.toRgba 惰性快照到本地缓存。
+#   3. 3x5 位图字体（BasicDraw 无文字原语；字形栅格化走公共 DrawFont）
+# 回读：pixelAt/pixelPtr/nonWhiteCount 经 BasicDraw.toRgba 惰性快照到本地缓存，
+#       读像素与区域统计委托公共 DrawPixels；与 StatsPlot.PlotCanvas 同一语义。
 # 输出：toTexture() 转发 BasicDraw.createTexture()（GDI 直传 / RHI 回读上传）。
 # 后端选择：create() 默认 BACKEND_GDI（Windows，像素语义与原软光栅测试对齐）；
 #          createBackend() 可显式指定 RHI（跨平台 / GPU 路径）。
@@ -36,10 +37,6 @@ public class DrawCanvas
     Float32 _xhi = 1.0f
     Float32 _ylo = 0.0f
     Float32 _yhi = 1.0f
-
-    # 字形表（惰性构建）：顺序对应 _chars，每字形 5 行 × 3 列拼成 15 字符串
-    static List<string> _font = null
-    static string _chars = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.%:+/,()=#"
 
     _init_()
     {
@@ -128,7 +125,7 @@ public class DrawCanvas
     # 颜色契约：DrawTypes 0x00RRGGBB → BasicDraw 0xAARRGGBB（alpha 恒 255）
     static Int32 col( Int32 c )
     {
-        ret ( c & 0xFFFFFF ) | ( 255 << 24 )
+        ret DrawMath.toRgba( c )
     }
 
     public bool isReady()
@@ -219,28 +216,12 @@ public class DrawCanvas
 
     public Int32 pixelAt( Int32 x, Int32 y )
     {
-        if this._bd == null
-        {
-            ret -1
-        }
-        if x < 0 || y < 0
-        {
-            ret -1
-        }
-        if x >= this._w || y >= this._h
-        {
-            ret -1
-        }
         this._ensurePixels()
         if this._px == 0
         {
             ret -1
         }
-        Int32 idx = ( y * this._w + x ) * 4
-        Int32 r = SystemConvertInt32( Memory.readUInt8( this._px, idx ) )
-        Int32 g = SystemConvertInt32( Memory.readUInt8( this._px, idx + 1 ) )
-        Int32 b = SystemConvertInt32( Memory.readUInt8( this._px, idx + 2 ) )
-        ret DrawTypes.rgb( r, g, b )
+        ret DrawPixels.readPixel( this._px, this._w, this._h, x, y )
     }
 
     public bool pixelIs( Int32 x, Int32 y, Int32 c )
@@ -250,42 +231,10 @@ public class DrawCanvas
 
     public Int32 nonWhiteCount( Int32 x0, Int32 y0, Int32 x1, Int32 y1 )
     {
-        if this._bd == null
-        {
-            ret 0
-        }
-        Int32 xa = x0
-        Int32 ya = y0
-        Int32 xb = x1
-        Int32 yb = y1
-        if xa < 0 { xa = 0 }
-        if ya < 0 { ya = 0 }
-        if xb > this._w { xb = this._w }
-        if yb > this._h { yb = this._h }
-        if xa >= xb || ya >= yb { ret 0 }
+        if this._bd == null { ret 0 }
         this._ensurePixels()
         if this._px == 0 { ret 0 }
-        Int32 cnt = 0
-        Int32 white = DrawTypes.white()
-        Int32 y = ya
-        while y < yb
-        {
-            Int32 x = xa
-            while x < xb
-            {
-                Int32 idx = ( y * this._w + x ) * 4
-                Int32 r = SystemConvertInt32( Memory.readUInt8( this._px, idx ) )
-                Int32 g = SystemConvertInt32( Memory.readUInt8( this._px, idx + 1 ) )
-                Int32 b = SystemConvertInt32( Memory.readUInt8( this._px, idx + 2 ) )
-                if DrawTypes.rgb( r, g, b ) != white
-                {
-                    cnt = cnt + 1
-                }
-                x = x + 1
-            }
-            y = y + 1
-        }
-        ret cnt
+        ret DrawPixels.nonWhiteCount( this._px, this._w, this._h, x0, y0, x1, y1 )
     }
 
     # ── 像素写入 / 清屏 ────────────────────────────────────
@@ -426,38 +375,11 @@ public class DrawCanvas
     {
         if r <= 0 { ret }
         if this._bd == null { ret }
-        List<Float32> xs = List<Float32>()
-        List<Float32> ys = List<Float32>()
-        xs.add( SystemConvertFloat32( cx ) )
-        ys.add( SystemConvertFloat32( cy ) )
         Float32 step = 2.0f / SystemConvertFloat32( r )
         if step > 0.10f { step = 0.10f }
-        if a1 < a0
-        {
-            Float32 a = a0
-            Int32 guard = 0
-            while a > a1 && guard < 2048
-            {
-                xs.add( SystemConvertFloat32( cx ) + SystemConvertFloat32( r ) * DrawTypes.cos( a ) )
-                ys.add( SystemConvertFloat32( cy ) + SystemConvertFloat32( r ) * DrawTypes.sin( a ) )
-                a = a - step
-                guard = guard + 1
-            }
-        }
-        else
-        {
-            Float32 a = a0
-            Int32 guard = 0
-            while a < a1 && guard < 2048
-            {
-                xs.add( SystemConvertFloat32( cx ) + SystemConvertFloat32( r ) * DrawTypes.cos( a ) )
-                ys.add( SystemConvertFloat32( cy ) + SystemConvertFloat32( r ) * DrawTypes.sin( a ) )
-                a = a + step
-                guard = guard + 1
-            }
-        }
-        xs.add( SystemConvertFloat32( cx ) + SystemConvertFloat32( r ) * DrawTypes.cos( a1 ) )
-        ys.add( SystemConvertFloat32( cy ) + SystemConvertFloat32( r ) * DrawTypes.sin( a1 ) )
+        List<Float32> xs = List<Float32>()
+        List<Float32> ys = List<Float32>()
+        ChartGeometry.pieSlice( cx, cy, r, a0, a1, step, xs, ys )
         this._bd.fillPolygon( xs, ys, DrawCanvas.col( c ) )
         this._pxDirty = true
     }
@@ -478,122 +400,19 @@ public class DrawCanvas
         this._pxDirty = true
     }
 
-    # ── 文本（内置 3x5 位图字体；点亮像素走 BasicDraw.point）──
+    # ── 文本（3x5 位图字体栅格化走公共 DrawFont；画布只点亮像素）──
     public void text( Int32 x, Int32 y, string s, Int32 c )
     {
         if this._bd == null { ret }
-        DrawCanvas._ensureFont()
-        Int32 n = 0
-        if s != null
-        {
-            n = s.length
-        }
-        Int32 cc = DrawCanvas.col( c )
-        Int32 cx = x
+        List<Int32> xs = List<Int32>()
+        List<Int32> ys = List<Int32>()
+        DrawFont.rasterize( s, x, y, xs, ys )
         Int32 i = 0
-        while i < n
+        while i < xs.length
         {
-            Int32 code = SystemStringCharCodeAt( s, i )
-            if code >= 97 && code <= 122
-            {
-                code = code - 32
-            }
-            Int32 gi = DrawCanvas._glyphIndex( code )
-            if gi >= 0
-            {
-                string g = DrawCanvas._font._getItem_( gi )
-                Int32 row = 0
-                while row < DrawTypes.GLYPH_H
-                {
-                    string ln = g.slice( row * DrawTypes.GLYPH_W, row * DrawTypes.GLYPH_W + DrawTypes.GLYPH_W )
-                    Int32 k = 0
-                    while k < DrawTypes.GLYPH_W
-                    {
-                        if SystemStringCharCodeAt( ln, k ) == 49
-                        {
-                            this._bd.point( cx + k, y + row, cc )
-                        }
-                        k = k + 1
-                    }
-                    row = row + 1
-                }
-            }
-            cx = cx + DrawTypes.GLYPH_ADVANCE
+            this.setPixel( xs._getItem_( i ), ys._getItem_( i ), c )
             i = i + 1
         }
-        this._pxDirty = true
     }
 
-    static Int32 _glyphIndex( Int32 code )
-    {
-        Int32 n = DrawCanvas._chars.length
-        Int32 i = 0
-        while i < n
-        {
-            if SystemStringCharCodeAt( DrawCanvas._chars, i ) == code
-            {
-                ret i
-            }
-            i = i + 1
-        }
-        ret -1
-    }
-
-    static void _ensureFont()
-    {
-        if DrawCanvas._font != null
-        {
-            ret
-        }
-        List<string> f = List<string>()
-        f.add( "000000000000000" )
-        f.add( "111101111101101" )   # A
-        f.add( "110101110101110" )   # B
-        f.add( "111100100100111" )   # C
-        f.add( "110101101101110" )   # D
-        f.add( "111100110100111" )   # E
-        f.add( "111100110100100" )   # F
-        f.add( "111100101101111" )   # G
-        f.add( "101101111101101" )   # H
-        f.add( "111010010010111" )   # I
-        f.add( "111001001001111" )   # J
-        f.add( "101101110101101" )   # K
-        f.add( "100100100100111" )   # L
-        f.add( "101111111101101" )   # M
-        f.add( "110101101101101" )   # N
-        f.add( "111101101101111" )   # O
-        f.add( "111101111100100" )   # P
-        f.add( "111101101111001" )   # Q
-        f.add( "111101111110101" )   # R
-        f.add( "111100111001111" )   # S
-        f.add( "111010010010010" )   # T
-        f.add( "101101101101111" )   # U
-        f.add( "101101101101010" )   # V
-        f.add( "101101111111101" )   # W
-        f.add( "101101010101101" )   # X
-        f.add( "101101010010010" )   # Y
-        f.add( "111001010100111" )   # Z
-        f.add( "111101101101111" )   # 0
-        f.add( "010110010010111" )   # 1
-        f.add( "111001111100111" )   # 2
-        f.add( "111001111001111" )   # 3
-        f.add( "101101111001001" )   # 4
-        f.add( "111100111001111" )   # 5
-        f.add( "111100111101111" )   # 6
-        f.add( "111001010010010" )   # 7
-        f.add( "111101111101111" )   # 8
-        f.add( "111101111001111" )   # 9
-        f.add( "000000111000000" )   # -
-        f.add( "000000000000010" )   # .
-        f.add( "110001010100011" )   # %
-        f.add( "000010000010000" )   # :
-        f.add( "000010111010000" )   # +
-        f.add( "001001010100100" )   # /
-        f.add( "000000000010100" )   # ,
-        f.add( "011100100100011" )   # (
-        f.add( "110001001001110" )   # )
-        f.add( "000111000111000" )   # =
-        f.add( "010111010111010" )   # #
-        DrawCanvas._font = f
-    }
 }

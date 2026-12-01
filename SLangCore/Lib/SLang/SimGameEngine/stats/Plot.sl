@@ -6,7 +6,8 @@
 #       / histogram（直方图）/ pie（饼图+图例）/ boxplot（箱线图）
 # 布局常量集中：边距 left=56 right=14 top=30 bottom=34，刻度 5 档，
 # 调色板对齐 R palette()（PlotCanvas.palette）。
-# 依赖：Mathf.cos/sin（饼图切片弧），import Math。
+# 公共能力：DrawMath（坐标/格式）、DrawFont（文字）、StatsCore（统计）、
+#           ChartGeometry（饼图/箱线）——与 drawing/ 共用同一实现；不再用 Mathf。
 # =========================================================================
 
 import Core;
@@ -23,43 +24,10 @@ namespace StatsPlot
         static Int32 MT = 30
         static Int32 MB = 34
 
-        static Float32 _PI = 3.14159265f
-
-        # ── 数值标签格式（整形不补小数；非整 2 位小数）────────
+        # ── 数值标签格式：与 DrawChart / RDataChart 共用 DrawMath ──
         public static string fmtNum( Float32 v )
         {
-            if v == 0.0f
-            {
-                ret "0"
-            }
-            Int32 vi = v as Int32
-            Float32 iv = vi as Float32
-            if v == iv
-            {
-                ret SystemConvertString( vi )
-            }
-            bool neg = v < 0.0f
-            Float32 a = v
-            if neg
-            {
-                a = 0.0f - a
-            }
-            Int32 t = ( ( a * 100.0f ) + 0.5f ) as Int32
-            Int32 ip = t / 100
-            Int32 fp = t % 100
-            string s = ""
-            if neg
-            {
-                s = "-"
-            }
-            s = s + SystemConvertString( ip )
-            s = s + "."
-            if fp < 10
-            {
-                s = s + "0"
-            }
-            s = s + SystemConvertString( fp )
-            ret s
+            ret DrawMath.format( v )
         }
 
         # ── 坐标轴 + 刻度（v0.1：底轴 + 左轴 + 5 档刻度标签）──
@@ -83,15 +51,15 @@ namespace StatsPlot
             }
         }
 
-        # x/y 值 → 屏幕坐标
+        # x/y 值 → 屏幕坐标（与 DrawChart / RDataChart 共用同一映射）
         static Float32 _sx( Float32 v, Float32 lo, Float32 hi, Int32 ml, Int32 pw )
         {
-            ret SystemConvertFloat32( ml ) + ( v - lo ) / ( hi - lo ) * SystemConvertFloat32( pw )
+            ret DrawMath.mapX( v, lo, hi, ml, pw )
         }
 
         static Float32 _sy( Float32 v, Float32 lo, Float32 hi, Int32 mt, Int32 ph )
         {
-            ret SystemConvertFloat32( mt + ph ) - ( v - lo ) / ( hi - lo ) * SystemConvertFloat32( ph )
+            ret DrawMath.mapY( v, lo, hi, mt, ph )
         }
 
         # 标题（顶部居中）
@@ -343,7 +311,7 @@ namespace StatsPlot
             {
                 r = cx - Plot.ML
             }
-            Float32 aStart = 0.0f - Plot._PI * 0.5f
+            Float32 aStart = 0.0f - DrawTypes.PI * 0.5f
             Int32 i = 0
             Int32 black = PlotCanvas.rgb( 0, 0, 0 )
             Float32 cum = 0.0f
@@ -352,20 +320,10 @@ namespace StatsPlot
                 Float32 frac = values._getItem_( i ) / total
                 if frac > 0.0005f
                 {
-                    Float32 aEnd = aStart - frac * 2.0f * Plot._PI
+                    Float32 aEnd = aStart - frac * 2.0f * DrawTypes.PI
                     List<Float32> pxs = List<Float32>()
                     List<Float32> pys = List<Float32>()
-                    pxs.add( SystemConvertFloat32( cx ) )
-                    pys.add( SystemConvertFloat32( cy ) )
-                    Float32 a = aStart
-                    while a > aEnd
-                    {
-                        pxs.add( SystemConvertFloat32( cx ) + SystemConvertFloat32( r ) * Mathf.cos( a ) )
-                        pys.add( SystemConvertFloat32( cy ) + SystemConvertFloat32( r ) * Mathf.sin( a ) )
-                        a = a - 0.10f
-                    }
-                    pxs.add( SystemConvertFloat32( cx ) + SystemConvertFloat32( r ) * Mathf.cos( aEnd ) )
-                    pys.add( SystemConvertFloat32( cy ) + SystemConvertFloat32( r ) * Mathf.sin( aEnd ) )
+                    ChartGeometry.pieSlice( cx, cy, r, aStart, aEnd, 0.10f, pxs, pys )
                     c.polygonFilled( pxs, pys, PlotCanvas.palette( i ) )
                     # 描边：中心幅射线 + 弧
                     Int32 lastIdx = pxs.length - 1
@@ -466,13 +424,14 @@ namespace StatsPlot
                 }
                 off = off + sz
                 Float32 cx = SystemConvertFloat32( Plot.ML ) + SystemConvertFloat32( g ) * slot + slot * 0.5f
-                if v.length > 0
+                List<Float32> q = ChartGeometry.boxSummary( v )
+                if q.length >= 5
                 {
-                    Float32 mn = Stats.minValue( v )
-                    Float32 q1 = Stats.quantile( v, 0.25f )
-                    Float32 md = Stats.median( v )
-                    Float32 q3 = Stats.quantile( v, 0.75f )
-                    Float32 mx = Stats.maxValue( v )
+                    Float32 mn = q._getItem_( 0 )
+                    Float32 q1 = q._getItem_( 1 )
+                    Float32 md = q._getItem_( 2 )
+                    Float32 q3 = q._getItem_( 3 )
+                    Float32 mx = q._getItem_( 4 )
                     Int32 yMn = Plot._sy( mn, lo, hi, Plot.MT, ph ) as Int32
                     Int32 yQ1 = Plot._sy( q1, lo, hi, Plot.MT, ph ) as Int32
                     Int32 yMd = Plot._sy( md, lo, hi, Plot.MT, ph ) as Int32

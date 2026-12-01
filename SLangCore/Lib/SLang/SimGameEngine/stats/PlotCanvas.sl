@@ -19,10 +19,6 @@ namespace StatsPlot
         Int32 _h = 0
         Int64 _px = 0
 
-        # 字形表（惰性构建）：_chars 顺序一一对应，每字形 5 行 × 3 列拼为 15 字符串
-        static List<string> _f = null
-        static string _chars = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.%:+/,()=#"
-
         _init_()
         {
             this._w = 0
@@ -71,39 +67,30 @@ namespace StatsPlot
             }
         }
 
-        # ── 颜色 ───────────────────────────────────────────
+        # ── 颜色：与 drawing/DrawTypes 共用同一打包契约与 R 调色板 ──
         public static Int32 rgb( Int32 r, Int32 g, Int32 b )
         {
-            ret ( r << 16 ) | ( g << 8 ) | b
+            ret DrawTypes.rgb( r, g, b )
         }
 
         public static Int32 redOf( Int32 c )
         {
-            ret ( c >> 16 ) & 255
+            ret DrawTypes.redOf( c )
         }
 
         public static Int32 greenOf( Int32 c )
         {
-            ret ( c >> 8 ) & 255
+            ret DrawTypes.greenOf( c )
         }
 
         public static Int32 blueOf( Int32 c )
         {
-            ret c & 255
+            ret DrawTypes.blueOf( c )
         }
 
-        # R 默认调色板 palette()：black/red/green3/blue/cyan/magenta/yellow/gray
         public static Int32 palette( Int32 i )
         {
-            Int32 k = i % 8
-            if k == 0 { ret PlotCanvas.rgb( 0, 0, 0 ) }
-            if k == 1 { ret PlotCanvas.rgb( 255, 0, 0 ) }
-            if k == 2 { ret PlotCanvas.rgb( 0, 205, 0 ) }
-            if k == 3 { ret PlotCanvas.rgb( 0, 0, 255 ) }
-            if k == 4 { ret PlotCanvas.rgb( 0, 255, 255 ) }
-            if k == 5 { ret PlotCanvas.rgb( 255, 0, 255 ) }
-            if k == 6 { ret PlotCanvas.rgb( 255, 255, 0 ) }
-            ret PlotCanvas.rgb( 128, 128, 128 )
+            ret DrawTypes.palette( i )
         }
 
         # ── 像素 ───────────────────────────────────────────
@@ -122,14 +109,7 @@ namespace StatsPlot
         # 读打包色（越界返回 -1）
         public Int32 pixelAt( Int32 x, Int32 y )
         {
-            if this._px == 0 { ret -1 }
-            if x < 0 || y < 0 { ret -1 }
-            if x >= this._w || y >= this._h { ret -1 }
-            Int32 idx = ( y * this._w + x ) * 4
-            Int32 r = SystemConvertInt32( Memory.readUInt8( this._px, idx ) )
-            Int32 g = SystemConvertInt32( Memory.readUInt8( this._px, idx + 1 ) )
-            Int32 b = SystemConvertInt32( Memory.readUInt8( this._px, idx + 2 ) )
-            ret PlotCanvas.rgb( r, g, b )
+            ret DrawPixels.readPixel( this._px, this._w, this._h, x, y )
         }
 
         public bool pixelIs( Int32 x, Int32 y, Int32 c )
@@ -140,36 +120,7 @@ namespace StatsPlot
         # 区域非白像素计数（测试断言主通道）
         public Int32 nonWhiteCount( Int32 x0, Int32 y0, Int32 x1, Int32 y1 )
         {
-            if this._px == 0 { ret 0 }
-            Int32 xa = x0
-            Int32 ya = y0
-            Int32 xb = x1
-            Int32 yb = y1
-            if xa < 0 { xa = 0 }
-            if ya < 0 { ya = 0 }
-            if xb > this._w { xb = this._w }
-            if yb > this._h { yb = this._h }
-            if xa >= xb || ya >= yb { ret 0 }
-            Int32 cnt = 0
-            Int32 y = ya
-            while y < yb
-            {
-                Int32 x = xa
-                while x < xb
-                {
-                    Int32 idx = ( y * this._w + x ) * 4
-                    Int32 r = SystemConvertInt32( Memory.readUInt8( this._px, idx ) )
-                    Int32 g = SystemConvertInt32( Memory.readUInt8( this._px, idx + 1 ) )
-                    Int32 b = SystemConvertInt32( Memory.readUInt8( this._px, idx + 2 ) )
-                    if r != 255 || g != 255 || b != 255
-                    {
-                        cnt = cnt + 1
-                    }
-                    x = x + 1
-                }
-                y = y + 1
-            }
-            ret cnt
+            ret DrawPixels.nonWhiteCount( this._px, this._w, this._h, x0, y0, x1, y1 )
         }
 
         # ── 整块 ───────────────────────────────────────────
@@ -386,120 +337,19 @@ namespace StatsPlot
             }
         }
 
-        # ── 文本（3×5 位图）────────────────────────────────
+        # ── 文本（3×5 位图；栅格化走公共 DrawFont）──────────
         public void text( Int32 x, Int32 y, string s, Int32 c )
         {
-            PlotCanvas._ensureFont()
-            Int32 n = 0
-            if s != null
-            {
-                n = s.length
-            }
-            Int32 cx = x
+            List<Int32> xs = List<Int32>()
+            List<Int32> ys = List<Int32>()
+            DrawFont.rasterize( s, x, y, xs, ys )
             Int32 i = 0
-            while i < n
+            while i < xs.length
             {
-                Int32 code = SystemStringCharCodeAt( s, i )
-                if code >= 97 && code <= 122
-                {
-                    code = code - 32
-                }
-                Int32 gi = PlotCanvas._glyphIndex( code )
-                if gi >= 0
-                {
-                    string g = PlotCanvas._f._getItem_( gi )
-                    Int32 rrow = 0
-                    while rrow < 5
-                    {
-                        string row = g.slice( rrow * 3, rrow * 3 + 3 )
-                        Int32 k = 0
-                        while k < 3
-                        {
-                            if SystemStringCharCodeAt( row, k ) == 49
-                            {
-                                this.setPixel( cx + k, y + rrow, c )
-                            }
-                            k = k + 1
-                        }
-                        rrow = rrow + 1
-                    }
-                }
-                cx = cx + 4
+                this.setPixel( xs._getItem_( i ), ys._getItem_( i ), c )
                 i = i + 1
             }
         }
 
-        static Int32 _glyphIndex( Int32 code )
-        {
-            Int32 n = PlotCanvas._chars.length
-            Int32 i = 0
-            while i < n
-            {
-                if SystemStringCharCodeAt( PlotCanvas._chars, i ) == code
-                {
-                    ret i
-                }
-                i = i + 1
-            }
-            ret -1
-        }
-
-        static void _ensureFont()
-        {
-            if PlotCanvas._f != null
-            {
-                ret
-            }
-            List<string> f = List<string>()
-            f.add( "000000000000000" )   # ' ' 空白
-            f.add( "111101111101101" )   # A
-            f.add( "110101110101110" )   # B
-            f.add( "111100100100111" )   # C
-            f.add( "110101101101110" )   # D
-            f.add( "111100110100111" )   # E
-            f.add( "111100110100100" )   # F
-            f.add( "111100101101111" )   # G
-            f.add( "101101111101101" )   # H
-            f.add( "111010010010111" )   # I
-            f.add( "111001001001111" )   # J
-            f.add( "101101110101101" )   # K
-            f.add( "100100100100111" )   # L
-            f.add( "101111111101101" )   # M
-            f.add( "110101101101101" )   # N
-            f.add( "111101101101111" )   # O
-            f.add( "111101111100100" )   # P
-            f.add( "111101101111001" )   # Q
-            f.add( "111101111110101" )   # R
-            f.add( "111100111001111" )   # S
-            f.add( "111010010010010" )   # T
-            f.add( "101101101101111" )   # U
-            f.add( "101101101101010" )   # V
-            f.add( "101101111111101" )   # W
-            f.add( "101101010101101" )   # X
-            f.add( "101101010010010" )   # Y
-            f.add( "111001010100111" )   # Z
-            f.add( "111101101101111" )   # 0
-            f.add( "010110010010111" )   # 1
-            f.add( "111001111100111" )   # 2
-            f.add( "111001111001111" )   # 3
-            f.add( "101101111001001" )   # 4
-            f.add( "111100111001111" )   # 5
-            f.add( "111100111101111" )   # 6
-            f.add( "111001010010010" )   # 7
-            f.add( "111101111101111" )   # 8
-            f.add( "111101111001111" )   # 9
-            f.add( "000000111000000" )   # -
-            f.add( "000000000000010" )   # .
-            f.add( "110001010100011" )   # %
-            f.add( "000010000010000" )   # :
-            f.add( "000010111010000" )   # +
-            f.add( "001001010100100" )   # /
-            f.add( "000000000010100" )   # ,
-            f.add( "011100100100011" )   # (
-            f.add( "110001001001110" )   # )
-            f.add( "000111000111000" )   # =
-            f.add( "010111010111010" )   # #
-            PlotCanvas._f = f
-        }
     }
 }

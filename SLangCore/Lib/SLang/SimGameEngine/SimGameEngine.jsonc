@@ -178,23 +178,28 @@
       { "path": "text/TextMesh.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 48 },
       // GameManager 依赖 Application / Systems（已在前序 priority 登记）
       { "path": "GameManager.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 49 },
-      // ---- 基础绘图 / R 风格图表（doc/24；纯 SL 软光栅，零 C 改动）----
-      // 依赖序：DrawTypes(常量) -> DrawCanvas(画布图元) -> PlotParams(par 参数) -> DrawChart(图表工厂)
+      // ---- 基础绘图 / R 风格图表（doc/24；drawing 与 stats 共用同一底层）----
+      // 依赖序：DrawTypes(常量) -> DrawMath/DrawFont/DrawPixels/StatsCore/ChartGeometry
+      //         -> DrawCanvas -> PlotParams -> DrawChart -> StatsPlot.* -> RDataChart
       { "path": "drawing/DrawTypes.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 50 },
-      { "path": "drawing/DrawCanvas.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 51 },
-      { "path": "drawing/PlotParams.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 52 },
-      { "path": "drawing/DrawChart.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 53 },
+      { "path": "drawing/DrawMath.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 51 },
+      { "path": "drawing/DrawFont.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 52 },
+      { "path": "drawing/DrawPixels.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 53 },
+      { "path": "drawing/StatsCore.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 54 },
+      { "path": "drawing/ChartGeometry.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 55 },
+      { "path": "drawing/DrawCanvas.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 56 },
+      { "path": "drawing/PlotParams.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 57 },
+      { "path": "drawing/DrawChart.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 58 },
       // ---- StatsPlot 合并入引擎（v2.22；原独立模块整建制迁入 stats/，保留
-      //      namespace StatsPlot，零源码改动；消费方 import StatsPlot 后按
-      //      StatsPlot.Stats / StatsPlot.DataFrame / StatsPlot.Plot 使用）----
+      //      namespace StatsPlot；公共能力已下沉至 drawing/ 共用层，对外 API 不变）----
       // 依赖序：Stats -> DataFrame(含 StatsGroup) -> PlotCanvas -> Plot -> PlotIo
-      { "path": "stats/Stats.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 54 },
-      { "path": "stats/DataFrame.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 55 },
-      { "path": "stats/PlotCanvas.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 56 },
-      { "path": "stats/Plot.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 57 },
-      { "path": "stats/PlotIo.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 58 },
+      { "path": "stats/Stats.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 59 },
+      { "path": "stats/DataFrame.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 60 },
+      { "path": "stats/PlotCanvas.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 61 },
+      { "path": "stats/Plot.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 62 },
+      { "path": "stats/PlotIo.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 63 },
       // ---- Std.RData 数据结构 → chart → RenderTexture 映射（v2.23）----
-      { "path": "r/RDataChart.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 59 }
+      { "path": "r/RDataChart.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 64 }
     ]
   },
   "compileFilter": {
@@ -307,8 +312,13 @@
     { "class": "FontAtlas" },
     { "class": "TextMesh" },
     { "class": "GameManager" },
-    // 基础绘图 / R 风格图表（doc/24）
+    // 基础绘图 / R 风格图表（doc/24）：前五个为 drawing/stats 共用层
     { "class": "DrawTypes" },
+    { "class": "DrawMath" },
+    { "class": "DrawFont" },
+    { "class": "DrawPixels" },
+    { "class": "StatsCore" },
+    { "class": "ChartGeometry" },
     { "class": "DrawCanvas" },
     { "class": "PlotParams" },
     { "class": "DrawChart" },

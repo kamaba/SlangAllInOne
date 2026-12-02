@@ -27,6 +27,8 @@ Unity的机制
 3. 可以调试
 
 https://www.runoob.com/pandas/pandas-matplotlib.html 增加这个的 基础数据结构，还有在GameEngine层，增加这些基础数据的对应 处理。
+对^符号的支持
+数据库，对数据的支持 像 Maths.sin<List<int>>( List<int> aaa ) 这种的会在遍历 后，返回一个sin后的结果 
 做Unity3d的附属语言
 文件读取，增加await 相关的操作 也就是说增加Task相关的方法在File里边
 

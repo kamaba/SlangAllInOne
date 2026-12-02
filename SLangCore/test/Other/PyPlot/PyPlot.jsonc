@@ -1,0 +1,41 @@
+{
+  "project": {
+    "name": "PyPlotDemo",
+    "desc": "仿 matplotlib.pyplot 的 SLang 绘图：line / overlay / bar / scatter / hist / pie",
+    "mainVersion": 0,
+    "subVersion": 0,
+    "buildVersion": 2,
+    "buildSubVersion": 0
+  },
+  "source": { "root": "." },
+  "compile": {
+    "optimize": false,
+    "target": "x64",
+    "debug": true,
+    "isUseForceSemiColonInLineEnd": false,
+    "isForceUseClassKey": false,
+    "isSupportDoublePlus": false,
+    "requireSameNumericTypes": false
+  },
+  // PyPlot.sl 直接引用引擎源文件（drawing 重构后 PyPlot 是 StatsPlot 的薄工厂，
+  // 依赖 SimGameEngine + SLangImage，不在引擎 compileFiles 内，由本工程编译）。
+  // 单一来源：引擎侧改动无需再同步副本。
+  "compileFiles": {
+    "files": [
+      { "path": "../../../Lib/SLang/SimGameEngine/drawing/PyPlot.sl", "group": "core", "tag": "base", "ignore": false, "priority": 0 },
+      { "path": "PyPlotDemo.sl", "group": "core", "tag": "base", "ignore": false, "priority": 1 }
+    ]
+  },
+  "compileFilter": { "isAllGroup": true, "isAllTag": true },
+  // 引用形态同 test/Other/ImageTest、ImageQtTest：
+  //   Core/Std/Math 工程内 ./lib 落空时由宿主 bin\lib\ 官方库直查命中；
+  //   引擎 / SLangImage 用文件形态直引 out/export 产物（文件形态带 name，
+  //   目录形态会让 Front 以空壳副本遮蔽真实模块）。
+  "references": [
+    { "path": "./lib/Core.module.slb" },
+    { "path": "./lib/Std.module.slb" },
+    { "path": "./lib/Math.module.slb" },
+    { "path": "../../../../out/export/SimGameEngine/SimGameEngine.module.slb", "name": "SimGameEngine" },
+    { "path": "../../../../out/export/SLangImage/SLangImage.module.json", "name": "SLangImage" }
+  ]
+}

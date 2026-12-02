@@ -58,6 +58,17 @@ public class PyPlot
 
     public static void grid( bool on ) { StatsPlot.PlotMpl.grid( on ) }
 
+    # grid(axis=)：on 开关 + 方向（DrawTypes.GRID_AXIS_BOTH/X/Y）
+    public static void grid( bool on, Int32 axis ) { StatsPlot.PlotMpl.grid( on, axis ) }
+
+    public static void gridAxis( Int32 axis ) { StatsPlot.PlotMpl.gridAxis( axis ) }
+
+    # grid(color=, linestyle=, linewidth=)
+    public static void gridStyle( Int32 color, Int32 lineType, Int32 lineWidth )
+    {
+        StatsPlot.PlotMpl.gridStyle( color, lineType, lineWidth )
+    }
+
     # ── 数据录入 ───────────────────────────────────────────
 
     # 折线：显式 x, y
@@ -112,6 +123,18 @@ public class PyPlot
     public static void scatter( List<Float32> xs, List<Float32> ys, string legend, Int32 mk )
     {
         StatsPlot.PlotMpl.scatter( xs, ys, legend, mk )
+    }
+
+    # 散点 + 点大小半径 + 透明度
+    public static void scatter( List<Float32> xs, List<Float32> ys, Int32 size, Float32 alpha )
+    {
+        StatsPlot.PlotMpl.scatter( xs, ys, size, alpha )
+    }
+
+    # 散点 + 逐点大小数组 + 逐点颜色数组
+    public static void scatter( List<Float32> xs, List<Float32> ys, List<Float32> sizes, List<Int32> colors )
+    {
+        StatsPlot.PlotMpl.scatter( xs, ys, sizes, colors )
     }
 
     # 柱状：类目标签 + 数值

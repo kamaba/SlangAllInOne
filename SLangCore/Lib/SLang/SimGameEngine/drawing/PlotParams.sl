@@ -28,6 +28,9 @@ public class PlotParams
     public Int32 lineWidth = 1
     public Int32 pointSymbol = 1
     public Int32 charScale = 1
+    # 散点：marker 半径（1..8）+ 透明度 0..1（matplotlib scatter s / alpha）
+    public Int32 pointSize = 3
+    public Float32 pointAlpha = 1.0f
     # plot() 图形类型（R type=p/l/b/s）
     public Int32 plotType = 2
 
@@ -48,6 +51,10 @@ public class PlotParams
     public bool grid = false
     public Int32 ticks = 5
     public Int32 legendPos = 0
+    # 网格方向 / 线型 / 线宽（matplotlib grid(axis=, color=, linestyle=, linewidth=)）
+    public Int32 gridAxis = DrawTypes.GRID_AXIS_BOTH
+    public Int32 gridLineType = DrawTypes.LTY_SOLID
+    public Int32 gridLineWidth = 1
 
     public string lastError = ""
 
@@ -124,6 +131,13 @@ public class PlotParams
         }
     }
 
+    # 散点大小（半径 1..8）+ 透明度（0..1）
+    public void setPointSize( Int32 size, Float32 alpha )
+    {
+        if size >= 1 && size <= 8 { this.pointSize = size }
+        if alpha >= 0.0f && alpha <= 1.0f { this.pointAlpha = alpha }
+    }
+
     public void setPlotType( Int32 type )
     {
         if type >= DrawTypes.PLOT_POINTS && type <= DrawTypes.PLOT_STEPS
@@ -178,6 +192,24 @@ public class PlotParams
         if count >= 2 && count <= 12
         {
             this.ticks = count
+        }
+    }
+
+    # 网格全参数：axis=GRID_AXIS_*，lineType=LTY_*，lineWidth 1..8
+    public void setGrid( bool on, Int32 count, Int32 axis, Int32 lineType, Int32 lineWidth )
+    {
+        this.setGrid( on, count )
+        if axis >= DrawTypes.GRID_AXIS_BOTH && axis <= DrawTypes.GRID_AXIS_Y
+        {
+            this.gridAxis = axis
+        }
+        if lineType >= DrawTypes.LTY_SOLID && lineType <= DrawTypes.LTY_DASHDOT
+        {
+            this.gridLineType = lineType
+        }
+        if lineWidth >= 1 && lineWidth <= 8
+        {
+            this.gridLineWidth = lineWidth
         }
     }
 

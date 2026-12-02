@@ -23,19 +23,37 @@ public class ChartParts
 {
     # ── 坐标系 ─────────────────────────────────────────────────────────────
 
-    # 网格：按 ticks 等分横线；vertical=true 时同时画竖线
+    # 网格（兼容旧签名）：vertical=true 双向；false 仅横线。线型实线、线宽 1。
     public static void grid( DrawCanvas c, PlotFrame f, Int32 ticks, Int32 color, bool vertical )
     {
+        Int32 axis = DrawTypes.GRID_AXIS_BOTH
+        if !vertical
+        {
+            axis = DrawTypes.GRID_AXIS_Y
+        }
+        ChartParts.grid( c, f, ticks, color, axis, DrawTypes.LTY_SOLID, 1 )
+    }
+
+    # 网格（matplotlib grid 贯通参数）：
+    #   axis  = GRID_AXIS_BOTH / X / Y；lineType = LTY_*；lineWidth 1..8。
+    #   横线按 y 刻度等分，竖线按 x 刻度等分。
+    public static void grid( DrawCanvas c, PlotFrame f, Int32 ticks, Int32 color, Int32 axis, Int32 lineType, Int32 lineWidth )
+    {
+        bool drawH = axis == DrawTypes.GRID_AXIS_BOTH || axis == DrawTypes.GRID_AXIS_Y
+        bool drawV = axis == DrawTypes.GRID_AXIS_BOTH || axis == DrawTypes.GRID_AXIS_X
         Int32 k = 0
         while k <= ticks
         {
             Float32 t = SystemConvertFloat32( k ) / SystemConvertFloat32( ticks )
-            Int32 gy = f.mapY( f.y.lo + f.y.span() * t )
-            c.line( f.left(), gy, f.right(), gy, color )
-            if vertical
+            if drawH
+            {
+                Int32 gy = f.mapY( f.y.lo + f.y.span() * t )
+                c.lineEx( f.left(), gy, f.right(), gy, color, lineType, lineWidth )
+            }
+            if drawV
             {
                 Int32 gx = f.mapX( f.x.lo + f.x.span() * t )
-                c.line( gx, f.top(), gx, f.bottom(), color )
+                c.lineEx( gx, f.top(), gx, f.bottom(), color, lineType, lineWidth )
             }
             k = k + 1
         }
@@ -101,11 +119,17 @@ public class ChartParts
 
     # ── 系列 / 标记 ─────────────────────────────────────────────────
 
-    # 单个 marker（matplotlib 全套；size 为半宽半径，1..8）。
+    # 单个 marker（matplotlib 全套；size 为半宽半径，1..8；alpha 0..1，白底混合）。
     # 形状拆解全部落到渲染层基本图元；本方法不做统计 / 坐标换算。
     # 遗留 PCH_CIRCLE / PCH_SQUARE / PCH_PIXEL 自动映射到对应 MK_*。
     public static void marker( DrawCanvas c, Int32 px, Int32 py, Int32 size, Int32 mk, Int32 color )
     {
+        ChartParts.marker( c, px, py, size, mk, color, 1.0f )
+    }
+
+    public static void marker( DrawCanvas c, Int32 px, Int32 py, Int32 size, Int32 mk, Int32 color, Float32 alpha )
+    {
+        Int32 drawCol = DrawTypes.blendOver( color, alpha, DrawTypes.white() )
         Int32 r = size
         if r < 1 { r = 1 }
         if r > 8 { r = 8 }
@@ -117,44 +141,44 @@ public class ChartParts
 
         if m == DrawTypes.MK_PIXEL
         {
-            c.setPixel( px, py, color )
+            c.setPixel( px, py, drawCol )
             ret
         }
         if m == DrawTypes.MK_POINT
         {
-            c.fillCircle( px, py, 1, color )
+            c.fillCircle( px, py, 1, drawCol )
             ret
         }
         if m == DrawTypes.MK_CIRCLE
         {
-            c.fillCircle( px, py, r, color )
+            c.fillCircle( px, py, r, drawCol )
             ret
         }
         if m == DrawTypes.MK_SQUARE
         {
-            c.fillRect( px - r, py - r, r * 2 + 1, r * 2 + 1, color )
+            c.fillRect( px - r, py - r, r * 2 + 1, r * 2 + 1, drawCol )
             ret
         }
         if m == DrawTypes.MK_VLINE
         {
-            c.line( px, py - r, px, py + r, color )
+            c.line( px, py - r, px, py + r, drawCol )
             ret
         }
         if m == DrawTypes.MK_HLINE
         {
-            c.line( px - r, py, px + r, py, color )
+            c.line( px - r, py, px + r, py, drawCol )
             ret
         }
         if m == DrawTypes.MK_PLUS
         {
-            c.line( px - r, py, px + r, py, color )
-            c.line( px, py - r, px, py + r, color )
+            c.line( px - r, py, px + r, py, drawCol )
+            c.line( px, py - r, px, py + r, drawCol )
             ret
         }
         if m == DrawTypes.MK_X
         {
-            c.line( px - r, py - r, px + r, py + r, color )
-            c.line( px - r, py + r, px + r, py - r, color )
+            c.line( px - r, py - r, px + r, py + r, drawCol )
+            c.line( px - r, py + r, px + r, py - r, drawCol )
             ret
         }
 
@@ -170,7 +194,7 @@ public class ChartParts
             vy.add( SystemConvertFloat32( py + r ) )
             vx.add( SystemConvertFloat32( px + r ) )
             vy.add( SystemConvertFloat32( py + r ) )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
         if m == DrawTypes.MK_TRI_DOWN
@@ -181,7 +205,7 @@ public class ChartParts
             vy.add( SystemConvertFloat32( py - r ) )
             vx.add( SystemConvertFloat32( px + r ) )
             vy.add( SystemConvertFloat32( py - r ) )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
         if m == DrawTypes.MK_TRI_LEFT
@@ -192,7 +216,7 @@ public class ChartParts
             vy.add( SystemConvertFloat32( py - r ) )
             vx.add( SystemConvertFloat32( px + r ) )
             vy.add( SystemConvertFloat32( py + r ) )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
         if m == DrawTypes.MK_TRI_RIGHT
@@ -203,7 +227,7 @@ public class ChartParts
             vy.add( SystemConvertFloat32( py - r ) )
             vx.add( SystemConvertFloat32( px - r ) )
             vy.add( SystemConvertFloat32( py + r ) )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
 
@@ -220,7 +244,7 @@ public class ChartParts
             vy.add( SystemConvertFloat32( py + r ) )
             vx.add( SystemConvertFloat32( px ) - hw )
             vy.add( SystemConvertFloat32( py ) )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
 
@@ -228,25 +252,25 @@ public class ChartParts
         if m == DrawTypes.MK_PENTAGON
         {
             DrawMath.polygonVertices( px, py, r, 5, -1.5707963f, vx, vy )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
         if m == DrawTypes.MK_HEX1
         {
             DrawMath.polygonVertices( px, py, r, 6, -1.5707963f, vx, vy )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
         if m == DrawTypes.MK_HEX2
         {
             DrawMath.polygonVertices( px, py, r, 6, 0.0f, vx, vy )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
         if m == DrawTypes.MK_OCTAGON
         {
             DrawMath.polygonVertices( px, py, r, 8, 0.3926991f, vx, vy )
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
 
@@ -265,7 +289,7 @@ public class ChartParts
                 vy.add( SystemConvertFloat32( py ) + rad * DrawTypes.sin( a ) )
                 k = k + 1
             }
-            c.fillPolygon( vx, vy, color )
+            c.fillPolygon( vx, vy, drawCol )
             ret
         }
 
@@ -273,8 +297,8 @@ public class ChartParts
         if m == DrawTypes.MK_PLUS_FILLED
         {
             Int32 bw = r / 2 + 1
-            c.fillRect( px - bw, py - r, bw * 2 + 1, r * 2 + 1, color )
-            c.fillRect( px - r, py - bw, r * 2 + 1, bw * 2 + 1, color )
+            c.fillRect( px - bw, py - r, bw * 2 + 1, r * 2 + 1, drawCol )
+            c.fillRect( px - r, py - bw, r * 2 + 1, bw * 2 + 1, drawCol )
             ret
         }
 
@@ -282,49 +306,65 @@ public class ChartParts
         if m == DrawTypes.MK_X_FILLED
         {
             Int32 bw = r / 2 + 1
-            c.lineEx( px - r, py - r, px + r, py + r, color, DrawTypes.LTY_SOLID, bw )
-            c.lineEx( px - r, py + r, px + r, py - r, color, DrawTypes.LTY_SOLID, bw )
+            c.lineEx( px - r, py - r, px + r, py + r, drawCol, DrawTypes.LTY_SOLID, bw )
+            c.lineEx( px - r, py + r, px + r, py - r, drawCol, DrawTypes.LTY_SOLID, bw )
             ret
         }
 
         # 三叉（1/2/3/4）
         if m == DrawTypes.MK_TRIDOWN
         {
-            c.line( px, py, px, py + r, color )
-            c.line( px, py, px - r, py - r, color )
-            c.line( px, py, px + r, py - r, color )
+            c.line( px, py, px, py + r, drawCol )
+            c.line( px, py, px - r, py - r, drawCol )
+            c.line( px, py, px + r, py - r, drawCol )
             ret
         }
         if m == DrawTypes.MK_TRIUP
         {
-            c.line( px, py, px, py - r, color )
-            c.line( px, py, px - r, py + r, color )
-            c.line( px, py, px + r, py + r, color )
+            c.line( px, py, px, py - r, drawCol )
+            c.line( px, py, px - r, py + r, drawCol )
+            c.line( px, py, px + r, py + r, drawCol )
             ret
         }
         if m == DrawTypes.MK_TRILEFT
         {
-            c.line( px, py, px - r, py, color )
-            c.line( px, py, px + r, py - r, color )
-            c.line( px, py, px + r, py + r, color )
+            c.line( px, py, px - r, py, drawCol )
+            c.line( px, py, px + r, py - r, drawCol )
+            c.line( px, py, px + r, py + r, drawCol )
             ret
         }
         if m == DrawTypes.MK_TRIRIGHT
         {
-            c.line( px, py, px + r, py, color )
-            c.line( px, py, px - r, py - r, color )
-            c.line( px, py, px - r, py + r, color )
+            c.line( px, py, px + r, py, drawCol )
+            c.line( px, py, px - r, py - r, drawCol )
+            c.line( px, py, px - r, py + r, drawCol )
             ret
         }
     }
 
-    # 一串 marker
+    # 一串 marker（兼容旧签名：统一大小 / 颜色 / 不透明）
     public static void markerSeries( DrawCanvas c, PlotFrame f, List<Float32> xs, List<Float32> ys, Int32 n, Int32 mk, Int32 size, Int32 color )
+    {
+        ChartParts.markerSeries( c, f, xs, ys, n, mk, size, color, null, null, 1.0f )
+    }
+
+    # 全参：sizes/colors 可空（空 → 统一值）；sizes 逐点半径 1..8；alpha 0..1
+    public static void markerSeries( DrawCanvas c, PlotFrame f, List<Float32> xs, List<Float32> ys, Int32 n, Int32 mk, Int32 size, Int32 color, List<Float32> sizes, List<Int32> colors, Float32 alpha )
     {
         Int32 i = 0
         while i < n
         {
-            ChartParts.marker( c, f.mapX( xs._getItem_( i ) ), f.mapY( ys._getItem_( i ) ), size, mk, color )
+            Int32 r = size
+            if sizes != null && i < sizes.length
+            {
+                r = sizes._getItem_( i ) as Int32
+            }
+            Int32 col = color
+            if colors != null && i < colors.length
+            {
+                col = colors._getItem_( i )
+            }
+            ChartParts.marker( c, f.mapX( xs._getItem_( i ) ), f.mapY( ys._getItem_( i ) ), r, mk, col, alpha )
             i = i + 1
         }
     }

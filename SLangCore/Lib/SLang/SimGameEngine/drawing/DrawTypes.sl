@@ -15,6 +15,12 @@ public class DrawTypes
     public static Int32 LTY_DOTTED = 2
     public static Int32 LTY_DASHDOT = 3
 
+    # ── 网格方向（matplotlib grid(axis=)；which=major 本引擎未实现次刻度）──
+    # GRID_AXIS_X：竖线（x 刻度位置）；GRID_AXIS_Y：横线（y 刻度位置）
+    public static Int32 GRID_AXIS_BOTH = 0
+    public static Int32 GRID_AXIS_X = 1
+    public static Int32 GRID_AXIS_Y = 2
+
     # ── 点符号（R pch，遗留兼容；映射到下方 MK_*）──
     public static Int32 PCH_NONE = 0
     public static Int32 PCH_CIRCLE = 1
@@ -141,6 +147,19 @@ public class DrawTypes
     public static Int32 blueOf( Int32 c )
     {
         ret c & 255
+    }
+
+    # alpha 混合：fg 按 alpha(0..1) 叠到 bg 上，返回打包 RGB（软光栅无 alpha 通道，
+    # 散点透明度按与背景色混合近似）。
+    public static Int32 blendOver( Int32 fg, Float32 alpha, Int32 bg )
+    {
+        Float32 a = alpha
+        if a < 0.0f { a = 0.0f }
+        if a > 1.0f { a = 1.0f }
+        Int32 r = ( SystemConvertFloat32( DrawTypes.redOf( fg ) ) * a + SystemConvertFloat32( DrawTypes.redOf( bg ) ) * ( 1.0f - a ) ) as Int32
+        Int32 g = ( SystemConvertFloat32( DrawTypes.greenOf( fg ) ) * a + SystemConvertFloat32( DrawTypes.greenOf( bg ) ) * ( 1.0f - a ) ) as Int32
+        Int32 b = ( SystemConvertFloat32( DrawTypes.blueOf( fg ) ) * a + SystemConvertFloat32( DrawTypes.blueOf( bg ) ) * ( 1.0f - a ) ) as Int32
+        ret DrawTypes.rgb( r, g, b )
     }
 
     # ── 常用色 ──

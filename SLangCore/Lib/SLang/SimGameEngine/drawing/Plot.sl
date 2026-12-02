@@ -200,6 +200,11 @@ namespace StatsPlot
         Int32 color = 0
         string legendLabel = ""
         Int32 marker = DrawTypes.MK_CIRCLE
+        # scatter：marker 半径 / 透明度 / 逐点大小 / 逐点颜色（后两者可空）
+        Int32 size = 3
+        Float32 alpha = 1.0f
+        List<Float32> sizes = null
+        List<Int32> colors = null
     }
 
     public class PlotMpl
@@ -210,6 +215,10 @@ namespace StatsPlot
         static string _xlabel = ""
         static string _ylabel = ""
         static bool _grid = false
+        static Int32 _gridAxis = DrawTypes.GRID_AXIS_BOTH
+        static Int32 _gridColor = DrawTypes.rgb( 228, 228, 228 )
+        static Int32 _gridLineType = DrawTypes.LTY_SOLID
+        static Int32 _gridLineWidth = 1
         static bool _legend = false
         static Int32 _w = PlotLayout.defaultWidth
         static Int32 _h = PlotLayout.defaultHeight
@@ -249,6 +258,10 @@ namespace StatsPlot
             PlotMpl._xlabel = ""
             PlotMpl._ylabel = ""
             PlotMpl._grid = false
+            PlotMpl._gridAxis = DrawTypes.GRID_AXIS_BOTH
+            PlotMpl._gridColor = DrawTypes.rgb( 228, 228, 228 )
+            PlotMpl._gridLineType = DrawTypes.LTY_SOLID
+            PlotMpl._gridLineWidth = 1
             PlotMpl._legend = false
             PlotMpl._colorIdx = 0
         }
@@ -274,6 +287,35 @@ namespace StatsPlot
         public static void legend( bool on ) { PlotMpl._legend = on }
 
         public static void grid( bool on ) { PlotMpl._grid = on }
+
+        # grid(axis=)：on 开关 + 方向（GRID_AXIS_BOTH/X/Y）
+        public static void grid( bool on, Int32 axis )
+        {
+            PlotMpl._grid = on
+            PlotMpl.gridAxis( axis )
+        }
+
+        public static void gridAxis( Int32 axis )
+        {
+            if axis >= DrawTypes.GRID_AXIS_BOTH && axis <= DrawTypes.GRID_AXIS_Y
+            {
+                PlotMpl._gridAxis = axis
+            }
+        }
+
+        # grid(color=, linestyle=, linewidth=)
+        public static void gridStyle( Int32 color, Int32 lineType, Int32 lineWidth )
+        {
+            PlotMpl._gridColor = color
+            if lineType >= DrawTypes.LTY_SOLID && lineType <= DrawTypes.LTY_DASHDOT
+            {
+                PlotMpl._gridLineType = lineType
+            }
+            if lineWidth >= 1 && lineWidth <= 8
+            {
+                PlotMpl._gridLineWidth = lineWidth
+            }
+        }
 
         # ── 数据录入 ─────────────────────────────────────────
 
@@ -331,6 +373,18 @@ namespace StatsPlot
             PlotMpl._add( "scatter", xs, ys, null, legend, mk )
         }
 
+        # 散点 + 点大小半径 + 透明度
+        public static void scatter( List<Float32> xs, List<Float32> ys, Int32 size, Float32 alpha )
+        {
+            PlotMpl._add( "scatter", xs, ys, null, "", DrawTypes.MK_CIRCLE, size, alpha, null, null )
+        }
+
+        # 散点 + 逐点大小数组 + 逐点颜色数组
+        public static void scatter( List<Float32> xs, List<Float32> ys, List<Float32> sizes, List<Int32> colors )
+        {
+            PlotMpl._add( "scatter", xs, ys, null, "", DrawTypes.MK_CIRCLE, 3, 1.0f, sizes, colors )
+        }
+
         # 柱状：类目标签 + 数值
         public static void bar( List<string> labels, List<Float32> values )
         {
@@ -374,6 +428,11 @@ namespace StatsPlot
 
         static void _add( string kind, List<Float32> xs, List<Float32> ys, List<string> labels, string legendLabel, Int32 mk )
         {
+            PlotMpl._add( kind, xs, ys, labels, legendLabel, mk, 3, 1.0f, null, null )
+        }
+
+        static void _add( string kind, List<Float32> xs, List<Float32> ys, List<string> labels, string legendLabel, Int32 mk, Int32 size, Float32 alpha, List<Float32> sizes, List<Int32> colors )
+        {
             if PlotMpl._series == null
             {
                 PlotMpl.figure( PlotLayout.defaultWidth, PlotLayout.defaultHeight )
@@ -386,6 +445,10 @@ namespace StatsPlot
             s.color = PlotMpl._palette( PlotMpl._colorIdx )
             s.legendLabel = legendLabel
             s.marker = mk
+            s.size = size
+            s.alpha = alpha
+            s.sizes = sizes
+            s.colors = colors
             PlotMpl._series.add( s )
             PlotMpl._colorIdx = PlotMpl._colorIdx + 1
         }
@@ -479,7 +542,12 @@ namespace StatsPlot
 
             if PlotMpl._grid
             {
-                ChartParts.grid( c, f, 5, DrawTypes.rgb( 228, 228, 228 ), true )
+                Int32 gAxis = PlotMpl._gridAxis
+                if categoryX && gAxis == DrawTypes.GRID_AXIS_BOTH
+                {
+                    gAxis = DrawTypes.GRID_AXIS_Y
+                }
+                ChartParts.grid( c, f, 5, PlotMpl._gridColor, gAxis, PlotMpl._gridLineType, PlotMpl._gridLineWidth )
             }
 
             Int32 si = 0
@@ -543,7 +611,7 @@ namespace StatsPlot
 
             if s.kind == "scatter"
             {
-                ChartParts.markerSeries( c, f, xs, s.ys, m, s.marker, 3, s.color )
+                ChartParts.markerSeries( c, f, xs, s.ys, m, s.marker, s.size, s.color, s.sizes, s.colors, s.alpha )
             }
         }
     }

@@ -1,0 +1,62 @@
+===== DrawingQtTest start =====
+
+[PASS] [0] DrawChart plot size 300x200
+
+[PASS] [0] DrawChart plot rgba block
+
+[PASS] [0] DrawChart plot painted ink=2513
+
+[PASS] [1] DrawChart scatter size 300x200
+
+[PASS] [1] DrawChart scatter rgba block
+
+[PASS] [1] DrawChart scatter painted ink=2149
+
+[PASS] [2] DrawChart hist size 300x200
+
+[PASS] [2] DrawChart hist rgba block
+
+[PASS] [2] DrawChart hist painted ink=17611
+
+[PASS] [3] DrawChart barplot size 300x200
+
+[PASS] [3] DrawChart barplot rgba block
+
+[PASS] [3] DrawChart barplot painted ink=11518
+
+[PASS] [4] StatsPlot lineplot size 720x480
+
+[PASS] [4] StatsPlot lineplot rgba block
+
+[PASS] [4] StatsPlot lineplot painted ink=2658
+
+[PASS] [5] StatsPlot scatter size 720x480
+
+[PASS] [5] StatsPlot scatter rgba block
+
+[PASS] [5] StatsPlot scatter painted ink=2084
+
+[PASS] [6] StatsPlot histogram size 720x480
+
+[PASS] [6] StatsPlot histogram rgba block
+
+[PASS] [6] StatsPlot histogram painted ink=155509
+
+[PASS] [7] StatsPlot pie size 720x480
+
+[PASS] [7] StatsPlot pie rgba block
+
+[PASS] [7] StatsPlot pie painted ink=79718
+
+[info] RenderTexture available on 0/8 charts (software backend may return null)
+
+[qt] backend=qt
+
+[qt] grid window up: 8 charts, 60s auto-quit
+
+[qt] pixOk=8 / 8 charts blitted to QLabel regions
+
+[PASS] qt grid window blit all 8 charts (pixOk=8)
+
+===== DrawingQtTest end PASS=25 FAIL=0 =====
+

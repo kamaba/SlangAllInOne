@@ -89,7 +89,13 @@ public class DrawChart
     {
         if p.grid
         {
-            ChartParts.grid( c, f, p.ticks, p.gridColor, xTicks )
+            # 类目轴（xTicks=false）不画竖网格，沿用旧观感；数值轴按 p.gridAxis
+            Int32 gAxis = p.gridAxis
+            if !xTicks && gAxis == DrawTypes.GRID_AXIS_BOTH
+            {
+                gAxis = DrawTypes.GRID_AXIS_Y
+            }
+            ChartParts.grid( c, f, p.ticks, p.gridColor, gAxis, p.gridLineType, p.gridLineWidth )
         }
         ChartParts.axes( c, f, p.ticks, p.foreground, 4, xTicks, true )
         ChartParts.title( c, f.area, p.main, p.foreground )
@@ -125,7 +131,11 @@ public class DrawChart
         {
             ChartParts.stepSeries( c, f, xs, ys, n, pp.lineType, pp.lineWidth, color )
         }
-        if pp.plotType == DrawTypes.PLOT_POINTS || pp.plotType == DrawTypes.PLOT_BOTH || pp.plotType == DrawTypes.PLOT_STEPS
+        if pp.plotType == DrawTypes.PLOT_POINTS
+        {
+            ChartParts.markerSeries( c, f, xs, ys, n, pp.pointSymbol, pp.pointSize, color, null, null, pp.pointAlpha )
+        }
+        if pp.plotType == DrawTypes.PLOT_BOTH || pp.plotType == DrawTypes.PLOT_STEPS
         {
             ChartParts.pointSeries( c, f, xs, ys, n, pp.pointSymbol, pp.charScale, color )
         }
@@ -144,6 +154,22 @@ public class DrawChart
         PlotParams pp = DrawChart.eff( p )
         pp.plotType = DrawTypes.PLOT_POINTS
         ret DrawChart.plot( xs, ys, pp )
+    }
+
+    # 逐点大小 / 颜色数组（matplotlib scatter s= 数组 / c= 数组）；
+    # sizes/colors 可空或长度不足 → 回退统一 pointSize / seriesColor；alpha 走 pp.pointAlpha。
+    # 暂缓：cmap/norm/vmin/vmax 色标着色与 colorbar、edgecolors/linewidths 描边、plotnonfinite 跳过。
+    public static DrawCanvas scatter( List<Float32> xs, List<Float32> ys, List<Float32> sizes, List<Int32> colors, PlotParams p )
+    {
+        PlotParams pp = DrawChart.eff( p )
+        pp.plotType = DrawTypes.PLOT_POINTS
+        Int32 n = PlotData.pairCount( xs, ys )
+        DrawCanvas c = DrawChart.blank( pp )
+        if n == 0 { ret c }
+        PlotFrame f = DrawChart.frame( pp, DrawChart.xdata( xs, pp ), DrawChart.ydata( ys, pp ) )
+        DrawChart.axes( c, pp, f, true )
+        ChartParts.markerSeries( c, f, xs, ys, n, pp.pointSymbol, pp.pointSize, pp.seriesColor, sizes, colors, pp.pointAlpha )
+        ret c
     }
 
     # 函数曲线：传入采样点（y=f(x) 的离散采样），强制折线

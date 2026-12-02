@@ -339,6 +339,43 @@ class SimStatsPlotTest
         StatsPlot.PlotCanvas cBox = StatsPlot.Plot.boxplot( flat, sizes, glab, "Groups" )
         check( "boxplot painted >500", cBox.nonWhiteCount( 0, 0, 720, 480 ) > 500 )
 
+        # ── mpl 会话 grid 参数：axis / color / linestyle / linewidth ──
+        StatsPlot.PlotMpl.figure( 320, 240 )
+        StatsPlot.PlotMpl.plot( xs, ys, "s" )
+        StatsPlot.PlotMpl.grid( true, DrawTypes.GRID_AXIS_Y )
+        StatsPlot.PlotMpl.gridStyle( DrawTypes.red(), DrawTypes.LTY_DASHED, 2 )
+        StatsPlot.PlotCanvas mplC = StatsPlot.PlotMpl.render()
+        check( "mpl grid session canvas non-null", mplC != null )
+        if mplC != null
+        {
+            check( "mpl grid paints >50", mplC.nonWhiteCount( 0, 0, 320, 240 ) > 50 )
+        }
+        StatsPlot.PlotMpl.close()
+
+        # ── mpl 会话 scatter：大小/透明度 + 逐点大小/颜色数组 ──
+        StatsPlot.PlotMpl.figure( 320, 240 )
+        StatsPlot.PlotMpl.scatter( xs, ys, 6, 0.6f )
+        List<Float32> ssz = List<Float32>()
+        ssz.add( 2.0f )
+        ssz.add( 5.0f )
+        ssz.add( 3.0f )
+        ssz.add( 6.0f )
+        ssz.add( 3.0f )
+        List<Int32> sco = List<Int32>()
+        sco.add( DrawTypes.red() )
+        sco.add( DrawTypes.green() )
+        sco.add( DrawTypes.blue() )
+        sco.add( DrawTypes.red() )
+        sco.add( DrawTypes.blue() )
+        StatsPlot.PlotMpl.scatter( xs, ys, ssz, sco )
+        StatsPlot.PlotCanvas mplSc = StatsPlot.PlotMpl.render()
+        check( "mpl scatter session canvas non-null", mplSc != null )
+        if mplSc != null
+        {
+            check( "mpl scatter paints >50", mplSc.nonWhiteCount( 0, 0, 320, 240 ) > 50 )
+        }
+        StatsPlot.PlotMpl.close()
+
         # ── 5 PlotIo ─────────────────────────────────────────
         string asciiBar = StatsPlot.PlotIo.ascii( cBar )
         check( "ascii bar non-empty", asciiBar.length > 20 )

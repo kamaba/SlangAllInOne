@@ -17,6 +17,7 @@
 
 import Std;
 import SimGameEngine;
+import Math;
 
 class SimStatsPlotTest
 {
@@ -142,6 +143,34 @@ class SimStatsPlotTest
         check( "order asc idx", ord._getItem_( o0 ) == 0 && ord._getItem_( o3 ) == 3 )
         List<Int32> ordD = StatsPlot.Stats.order( v, true )
         check( "order desc idx", ordD._getItem_( o0 ) == 3 && ordD._getItem_( o3 ) == 0 )
+
+        # ── 1b Matrix 输入统计重载（2×3：行0 [1,2,3] / 行1 [4,5,6]）──
+        Matrix mtx = Matrix( 2, 3 )
+        mtx.setValue( 0, 0, 1.0f )
+        mtx.setValue( 0, 1, 2.0f )
+        mtx.setValue( 0, 2, 3.0f )
+        mtx.setValue( 1, 0, 4.0f )
+        mtx.setValue( 1, 1, 5.0f )
+        mtx.setValue( 1, 2, 6.0f )
+        check( "mtx flat count=6", MathStatsF.flat( mtx ).length == 6 )
+        check( "mtx sum=21", near( MathStatsF.sum( mtx ), 21.0f, 0.0001f ) )
+        check( "mtx mean=3.5", near( MathStatsF.mean( mtx ), 3.5f, 0.0001f ) )
+        check( "mtx min=1", MathStatsF.minValue( mtx ) == 1.0f )
+        check( "mtx max=6", MathStatsF.maxValue( mtx ) == 6.0f )
+        check( "mtx median=3.5", near( MathStatsF.median( mtx ), 3.5f, 0.0001f ) )
+        check( "mtx q25=2.25", near( MathStatsF.quantile( mtx, 0.25f ), 2.25f, 0.0001f ) )
+        List<Float32> rs = MathStatsF.rowSums( mtx )
+        check( "mtx rowSums=[6,15]", near( rs._getItem_( 0 ), 6.0f, 0.0001f ) && near( rs._getItem_( 1 ), 15.0f, 0.0001f ) )
+        List<Float32> cs = MathStatsF.colSums( mtx )
+        check( "mtx colSums=[5,7,9]", near( cs._getItem_( 0 ), 5.0f, 0.0001f ) && near( cs._getItem_( 1 ), 7.0f, 0.0001f ) && near( cs._getItem_( 2 ), 9.0f, 0.0001f ) )
+        List<Float32> rm = MathStatsF.rowMeans( mtx )
+        check( "mtx rowMeans=[2,5]", near( rm._getItem_( 0 ), 2.0f, 0.0001f ) && near( rm._getItem_( 1 ), 5.0f, 0.0001f ) )
+        List<Float32> cm = MathStatsF.colMeans( mtx )
+        check( "mtx colMeans=[2.5,3.5,4.5]", near( cm._getItem_( 0 ), 2.5f, 0.0001f ) && near( cm._getItem_( 1 ), 3.5f, 0.0001f ) && near( cm._getItem_( 2 ), 4.5f, 0.0001f ) )
+        List<Float32> r0 = MathStatsF.row( mtx, 0 )
+        check( "mtx row(0)=[1,2,3]", near( r0._getItem_( 0 ), 1.0f, 0.0001f ) && near( r0._getItem_( 1 ), 2.0f, 0.0001f ) && near( r0._getItem_( 2 ), 3.0f, 0.0001f ) )
+        List<Float32> c1 = MathStatsF.col( mtx, 1 )
+        check( "mtx col(1)=[2,5]", near( c1._getItem_( 0 ), 2.0f, 0.0001f ) && near( c1._getItem_( 1 ), 5.0f, 0.0001f ) )
 
         # ── 2 DataFrame ──────────────────────────────────────
         string csv = "city,sales,profit\n1,10,2.5\n2,20,3.0\n1,15,4.5"

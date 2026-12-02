@@ -1,9 +1,14 @@
 # ============================================================================
-# StatsCore — 描述统计唯一实现（drawing/DrawChart 与 StatsPlot.Stats 共用）
+# MathStatsF —— Float32 描述统计唯一实现（Math 库；MathStats 为 Float64 版本）
 # ----------------------------------------------------------------------------
 # 语义对齐 R base：样本方差/标准差（n-1）、quantile type-7 线性插值、
 # Pearson 相关、order 排序索引、hist 分箱。
-# 统一 null/空集合边界：聚合返回 0，列表返回空列表（原先两套行为不一致）。
+# 统一 null/空集合边界：聚合返回 0，列表返回空列表。
+#
+# 输入容器：
+#   · List<Float32> —— 一维序列（既有 API，签名与原 drawing/StatsCore 一致）
+#   · Matrix        —— 行主序稠密矩阵：平坦统计（sum/mean/min/max/var/sd/
+#                       median/quantile/sorted）+ 逐行/逐列提取与汇总
 # 两套对外 API 保留各自细节：
 #   DrawChart.quantile 钳制 p 到 [0,1]，Stats.quantile 不钳制；
 #   DrawChart.histBreaks 自动箱数 2+floor(log2 n)、上限 64；
@@ -11,8 +16,10 @@
 # 通过显式参数承载差异，算法本身只有一份。
 # ============================================================================
 
-public class StatsCore
+public class MathStatsF
 {
+    # ── 一维 List<Float32> ────────────────────────────────────────────────
+
     public static Float32 sum( List<Float32> v )
     {
         Float32 acc = 0.0f
@@ -29,7 +36,7 @@ public class StatsCore
     public static Float32 mean( List<Float32> v )
     {
         if v == null || v.length == 0 { ret 0.0f }
-        ret StatsCore.sum( v ) / SystemConvertFloat32( v.length )
+        ret MathStatsF.sum( v ) / SystemConvertFloat32( v.length )
     }
 
     public static Float32 minValue( List<Float32> v )
@@ -95,7 +102,7 @@ public class StatsCore
     # clampP=true 用于 DrawChart（R 风格绘图参数）；false 用于 Stats（纯统计）
     public static Float32 quantile( List<Float32> v, Float32 p, bool clampP )
     {
-        List<Float32> s = StatsCore.sorted( v )
+        List<Float32> s = MathStatsF.sorted( v )
         Int32 n = s.length
         if n == 0 { ret 0.0f }
         if n == 1 { ret s._getItem_( 0 ) }
@@ -116,7 +123,7 @@ public class StatsCore
 
     public static Float32 quantile( List<Float32> v, Float32 p )
     {
-        ret StatsCore.quantile( v, p, false )
+        ret MathStatsF.quantile( v, p, false )
     }
 
     public static List<Float32> quantiles( List<Float32> v, List<Float32> ps )
@@ -126,7 +133,7 @@ public class StatsCore
         Int32 i = 0
         while i < ps.length
         {
-            r.add( StatsCore.quantile( v, ps._getItem_( i ) ) )
+            r.add( MathStatsF.quantile( v, ps._getItem_( i ) ) )
             i = i + 1
         }
         ret r
@@ -134,7 +141,7 @@ public class StatsCore
 
     public static Float32 median( List<Float32> v )
     {
-        ret StatsCore.quantile( v, 0.5f, false )
+        ret MathStatsF.quantile( v, 0.5f, false )
     }
 
     public static Float32 sqrt( Float32 x )
@@ -153,7 +160,7 @@ public class StatsCore
     public static Float32 variance( List<Float32> v )
     {
         if v == null || v.length < 2 { ret 0.0f }
-        Float32 m = StatsCore.mean( v )
+        Float32 m = MathStatsF.mean( v )
         Float32 acc = 0.0f
         Int32 i = 0
         while i < v.length
@@ -167,14 +174,14 @@ public class StatsCore
 
     public static Float32 sd( List<Float32> v )
     {
-        ret StatsCore.sqrt( StatsCore.variance( v ) )
+        ret MathStatsF.sqrt( MathStatsF.variance( v ) )
     }
 
     public static Float32 covariance( List<Float32> x, List<Float32> y )
     {
         if x == null || y == null || x.length < 2 || y.length != x.length { ret 0.0f }
-        Float32 mx = StatsCore.mean( x )
-        Float32 my = StatsCore.mean( y )
+        Float32 mx = MathStatsF.mean( x )
+        Float32 my = MathStatsF.mean( y )
         Float32 acc = 0.0f
         Int32 i = 0
         while i < x.length
@@ -188,8 +195,8 @@ public class StatsCore
     public static Float32 correlation( List<Float32> x, List<Float32> y )
     {
         if x == null || y == null || x.length < 2 || y.length != x.length { ret 0.0f }
-        Float32 mx = StatsCore.mean( x )
-        Float32 my = StatsCore.mean( y )
+        Float32 mx = MathStatsF.mean( x )
+        Float32 my = MathStatsF.mean( y )
         Float32 sxx = 0.0f
         Float32 syy = 0.0f
         Float32 sxy = 0.0f
@@ -203,7 +210,7 @@ public class StatsCore
             sxy = sxy + dx * dy
             i = i + 1
         }
-        Float32 den = StatsCore.sqrt( sxx * syy )
+        Float32 den = MathStatsF.sqrt( sxx * syy )
         if den == 0.0f { ret 0.0f }
         ret sxy / den
     }
@@ -250,6 +257,19 @@ public class StatsCore
         ret idx
     }
 
+    # 向下取整 log2(n)（n<=1 返回 0）
+    static Int32 log2Floor( Int32 n )
+    {
+        Int32 v = n
+        Int32 r = 0
+        while v > 1
+        {
+            v = v / 2
+            r = r + 1
+        }
+        ret r
+    }
+
     # autoOffset: Stats=1（ceil(log2 n)），DrawChart=2；maxBins: Stats=40，DrawChart=64
     public static List<Float32> histBreaksEx( List<Float32> v, Int32 bins, Int32 maxBins, Int32 autoOffset )
     {
@@ -258,12 +278,12 @@ public class StatsCore
         Int32 k = bins
         if k <= 0
         {
-            k = autoOffset + DrawTypes.log2Floor( v.length )
+            k = autoOffset + MathStatsF.log2Floor( v.length )
         }
         if k < 1 { k = 1 }
         if k > maxBins { k = maxBins }
-        Float32 lo = StatsCore.minValue( v )
-        Float32 hi = StatsCore.maxValue( v )
+        Float32 lo = MathStatsF.minValue( v )
+        Float32 hi = MathStatsF.maxValue( v )
         Float32 span = hi - lo
         if span <= 0.0f { span = 1.0f }
         Float32 step = span / SystemConvertFloat32( k )
@@ -278,13 +298,13 @@ public class StatsCore
 
     public static List<Float32> histBreaks( List<Float32> v, Int32 bins )
     {
-        ret StatsCore.histBreaksEx( v, bins, 40, 1 )
+        ret MathStatsF.histBreaksEx( v, bins, 40, 1 )
     }
 
     public static List<Int32> histCountsEx( List<Float32> v, Int32 bins, Int32 maxBins, Int32 autoOffset )
     {
         List<Int32> cnt = List<Int32>()
-        List<Float32> br = StatsCore.histBreaksEx( v, bins, maxBins, autoOffset )
+        List<Float32> br = MathStatsF.histBreaksEx( v, bins, maxBins, autoOffset )
         Int32 nb = br.length - 1
         if nb < 1 { ret cnt }
         Int32 i = 0
@@ -317,6 +337,151 @@ public class StatsCore
 
     public static List<Int32> histCounts( List<Float32> v, Int32 bins )
     {
-        ret StatsCore.histCountsEx( v, bins, 40, 1 )
+        ret MathStatsF.histCountsEx( v, bins, 40, 1 )
+    }
+
+    # ── Matrix 输入（行主序稠密矩阵）────────────────────────────────────────
+
+    # 矩阵拍平为一维序列（行优先）
+    public static List<Float32> flat( Matrix m )
+    {
+        List<Float32> r = List<Float32>()
+        if m == null { ret r }
+        Int32 i = 0
+        while i < m.count()
+        {
+            r.add( m._getItem_( i ) )
+            i = i + 1
+        }
+        ret r
+    }
+
+    public static Float32 sum( Matrix m )
+    {
+        ret MathStatsF.sum( MathStatsF.flat( m ) )
+    }
+
+    public static Float32 mean( Matrix m )
+    {
+        ret MathStatsF.mean( MathStatsF.flat( m ) )
+    }
+
+    public static Float32 minValue( Matrix m )
+    {
+        ret MathStatsF.minValue( MathStatsF.flat( m ) )
+    }
+
+    public static Float32 maxValue( Matrix m )
+    {
+        ret MathStatsF.maxValue( MathStatsF.flat( m ) )
+    }
+
+    public static List<Float32> sorted( Matrix m )
+    {
+        ret MathStatsF.sorted( MathStatsF.flat( m ) )
+    }
+
+    public static Float32 variance( Matrix m )
+    {
+        ret MathStatsF.variance( MathStatsF.flat( m ) )
+    }
+
+    public static Float32 sd( Matrix m )
+    {
+        ret MathStatsF.sd( MathStatsF.flat( m ) )
+    }
+
+    public static Float32 median( Matrix m )
+    {
+        ret MathStatsF.median( MathStatsF.flat( m ) )
+    }
+
+    public static Float32 quantile( Matrix m, Float32 p )
+    {
+        ret MathStatsF.quantile( MathStatsF.flat( m ), p )
+    }
+
+    # 取第 row 行（越界返回空列表）
+    public static List<Float32> row( Matrix m, Int32 row )
+    {
+        List<Float32> r = List<Float32>()
+        if m == null || row < 0 || row >= m.rows { ret r }
+        Int32 j = 0
+        while j < m.cols
+        {
+            r.add( m.getValue( row, j ) )
+            j = j + 1
+        }
+        ret r
+    }
+
+    # 取第 col 列（越界返回空列表）
+    public static List<Float32> col( Matrix m, Int32 col )
+    {
+        List<Float32> r = List<Float32>()
+        if m == null || col < 0 || col >= m.cols { ret r }
+        Int32 i = 0
+        while i < m.rows
+        {
+            r.add( m.getValue( i, col ) )
+            i = i + 1
+        }
+        ret r
+    }
+
+    # 逐行求和 → 长度 rows 的列表
+    public static List<Float32> rowSums( Matrix m )
+    {
+        List<Float32> r = List<Float32>()
+        if m == null { ret r }
+        Int32 i = 0
+        while i < m.rows
+        {
+            r.add( MathStatsF.sum( MathStatsF.row( m, i ) ) )
+            i = i + 1
+        }
+        ret r
+    }
+
+    # 逐列求和 → 长度 cols 的列表
+    public static List<Float32> colSums( Matrix m )
+    {
+        List<Float32> r = List<Float32>()
+        if m == null { ret r }
+        Int32 j = 0
+        while j < m.cols
+        {
+            r.add( MathStatsF.sum( MathStatsF.col( m, j ) ) )
+            j = j + 1
+        }
+        ret r
+    }
+
+    # 逐行均值 → 长度 rows 的列表
+    public static List<Float32> rowMeans( Matrix m )
+    {
+        List<Float32> r = List<Float32>()
+        if m == null { ret r }
+        Int32 i = 0
+        while i < m.rows
+        {
+            r.add( MathStatsF.mean( MathStatsF.row( m, i ) ) )
+            i = i + 1
+        }
+        ret r
+    }
+
+    # 逐列均值 → 长度 cols 的列表
+    public static List<Float32> colMeans( Matrix m )
+    {
+        List<Float32> r = List<Float32>()
+        if m == null { ret r }
+        Int32 j = 0
+        while j < m.cols
+        {
+            r.add( MathStatsF.mean( MathStatsF.col( m, j ) ) )
+            j = j + 1
+        }
+        ret r
     }
 }

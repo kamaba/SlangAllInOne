@@ -1,7 +1,7 @@
 # =========================================================================
 # drawing/PlotData.sl —— 数据汇总层（原始数据 → 可直接绘制的汇总结构）
 #
-# 分层定位：数据层（DataFrame / StatsCore）与画图层（ChartParts）之间。
+# 分层定位：数据层（DataFrame / MathStatsF）与画图层（ChartParts）之间。
 #   · 输入：List<Float32> / List<string> / PlotParams 这类「原始数据 + 用户参数」
 #   · 输出：AxisRange / PlotFrame / HistData / BoxData / PieData / LegendData / LineFit
 #   · 本文件不碰任何像素；所有类只承载字段与少量纯计算（范围保护、坐标映射、宽度测量）
@@ -17,6 +17,7 @@
 
 import Core;
 import Std;
+import Math;
 
 # ── 坐标范围 ───────────────────────────────────────────────────────────────
 public class AxisRange
@@ -42,6 +43,10 @@ public class AxisRange
 # ── 绘图区布局（像素矩形）──────────────────────────────────────────────────
 public class PlotLayout
 {
+    # 工厂默认画布尺寸（Plot / PyPlot 共用唯一来源；边距按各自风格留在工厂侧）
+    public static Int32 defaultWidth = 720
+    public static Int32 defaultHeight = 480
+
     Int32 left = 0
     Int32 top = 0
     Int32 w = 0
@@ -175,6 +180,7 @@ public class LegendEntry
 {
     string text = ""
     Int32 color = 0
+    Int32 marker = DrawTypes.MK_NONE
 }
 
 public class LegendData
@@ -241,7 +247,7 @@ public class PlotData
         {
             ret AxisRange.create( 0.0f, 1.0f )
         }
-        ret PlotData.padded( StatsCore.minValue( v ), StatsCore.maxValue( v ), pad, false )
+        ret PlotData.padded( MathStatsF.minValue( v ), MathStatsF.maxValue( v ), pad, false )
     }
 
     # 显式范围：lo/hi，两侧各外扩 (hi-lo)*pad；zeroBase 时先把下限钉到 0（柱状基线）
@@ -260,7 +266,7 @@ public class PlotData
         {
             ret AxisRange.create( 0.0f, 1.0f )
         }
-        ret PlotData.padded( StatsCore.minValue( all ), StatsCore.maxValue( all ), 0.05f, zeroBase )
+        ret PlotData.padded( MathStatsF.minValue( all ), MathStatsF.maxValue( all ), 0.05f, zeroBase )
     }
 
     # R 风格 xlim/ylim：auto=true 用数据范围，否则用用户显式范围
@@ -273,7 +279,7 @@ public class PlotData
     # 零基范围 0..max*1.05（柱状图 / 直方图：柱底必须落在轴上，故下限不外扩）
     public static AxisRange zeroRange( List<Float32> v )
     {
-        Float32 hi = StatsCore.maxValue( v )
+        Float32 hi = MathStatsF.maxValue( v )
         if hi <= 0.0f { hi = 1.0f }
         AxisRange r = AxisRange()
         r.lo = 0.0f
@@ -285,8 +291,8 @@ public class PlotData
     public static HistData hist( List<Float32> v, Int32 bins, Int32 maxBins, Int32 autoOffset, bool withLabels )
     {
         HistData h = HistData()
-        h.breaks = StatsCore.histBreaksEx( v, bins, maxBins, autoOffset )
-        List<Int32> ci = StatsCore.histCountsEx( v, bins, maxBins, autoOffset )
+        h.breaks = MathStatsF.histBreaksEx( v, bins, maxBins, autoOffset )
+        List<Int32> ci = MathStatsF.histCountsEx( v, bins, maxBins, autoOffset )
         h.counts = List<Float32>()
         Int32 i = 0
         while i < ci.length
@@ -343,7 +349,7 @@ public class PlotData
         }
         if flat.length > 0
         {
-            d.y = PlotData.padded( StatsCore.minValue( flat ), StatsCore.maxValue( flat ), 0.05f, false )
+            d.y = PlotData.padded( MathStatsF.minValue( flat ), MathStatsF.maxValue( flat ), 0.05f, false )
         }
         ret d
     }
@@ -353,11 +359,11 @@ public class PlotData
     {
         List<Float32> r = List<Float32>()
         if v == null || v.length == 0 { ret r }
-        r.add( StatsCore.minValue( v ) )
-        r.add( StatsCore.quantile( v, 0.25f, false ) )
-        r.add( StatsCore.median( v ) )
-        r.add( StatsCore.quantile( v, 0.75f, false ) )
-        r.add( StatsCore.maxValue( v ) )
+        r.add( MathStatsF.minValue( v ) )
+        r.add( MathStatsF.quantile( v, 0.25f, false ) )
+        r.add( MathStatsF.median( v ) )
+        r.add( MathStatsF.quantile( v, 0.75f, false ) )
+        r.add( MathStatsF.maxValue( v ) )
         ret r
     }
 
@@ -369,7 +375,7 @@ public class PlotData
         d.cx = area.left + area.w * 32 / 100
         d.cy = area.centerY()
         d.r = 4
-        d.total = StatsCore.sum( values )
+        d.total = MathStatsF.sum( values )
         Int32 r = area.h * 38 / 100
         Int32 maxR = d.cx - area.left - 4
         if r > maxR { r = maxR }
@@ -408,6 +414,12 @@ public class PlotData
     # 图例：标签 + 颜色列表；colors 为 null 或长度不足时用 fallbackColor
     public static LegendData legend( List<string> labels, List<Int32> colors, Int32 fallbackColor )
     {
+        ret PlotData.legend( labels, colors, null, fallbackColor )
+    }
+
+    # 图例（带标记形状；markers 为 null 或不足时用 MK_NONE → 色块）
+    public static LegendData legend( List<string> labels, List<Int32> colors, List<Int32> markers, Int32 fallbackColor )
+    {
         LegendData d = LegendData()
         d.entries = List<LegendEntry>()
         if labels == null { ret d }
@@ -421,6 +433,11 @@ public class PlotData
             {
                 e.color = colors._getItem_( i )
             }
+            e.marker = DrawTypes.MK_NONE
+            if markers != null && i < markers.length
+            {
+                e.marker = markers._getItem_( i )
+            }
             d.entries.add( e )
             i = i + 1
         }
@@ -433,11 +450,11 @@ public class PlotData
         if xs == null || ys == null { ret null }
         Int32 n = PlotData.pairCount( xs, ys )
         if n < 2 { ret null }
-        Float32 vx = StatsCore.variance( xs )
+        Float32 vx = MathStatsF.variance( xs )
         if vx <= 0.0f { ret null }
         LineFit f = LineFit()
-        f.slope = StatsCore.covariance( xs, ys ) / vx
-        f.intercept = StatsCore.mean( ys ) - f.slope * StatsCore.mean( xs )
+        f.slope = MathStatsF.covariance( xs, ys ) / vx
+        f.intercept = MathStatsF.mean( ys ) - f.slope * MathStatsF.mean( xs )
         ret f
     }
 

@@ -179,7 +179,7 @@
       // GameManager 依赖 Application / Systems（已在前序 priority 登记）
       { "path": "GameManager.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 49 },
       // ---- 基础绘图 / R 风格图表 / StatsPlot（doc/24；2026-12 分层重构）----
-     // 四层：数据层（StatsCore / DataFrame / PlotParams）
+     // 四层：数据层（DataFrame / PlotParams；统计算法在 Math 库 MathStatsF）
       //       汇总层（PlotData：范围 / 布局 / 分箱 / 五数 / 切片 → 可绘制结构）
       //       渲染层（DrawTypes → DrawMath / DrawFont / DrawPixels / DrawRaster → DrawCanvas）
       //       画图层（ChartParts 小件）→ 工厂（DrawChart / StatsPlot.Plot / PlotIo / RDataChart）
@@ -188,7 +188,6 @@
       { "path": "drawing/DrawFont.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 52 },
       { "path": "drawing/DrawPixels.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 53 },
       { "path": "drawing/DrawRaster.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 54 },
-      { "path": "drawing/StatsCore.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 55 },
       { "path": "drawing/PlotParams.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 56 },
       { "path": "drawing/PlotData.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 57 },
       { "path": "drawing/DrawCanvas.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 58 },
@@ -203,8 +202,10 @@
       { "path": "drawing/PlotIo.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 65 },
       // ---- Std.RData 数据结构 → chart → RenderTexture 映射（v2.23）----
       { "path": "r/RDataChart.sl", "group": "scene", "tag": "engine", "ignore": false, "priority": 66 }
-      // drawing/PyPlot.sl 依赖 SLangImage（本模块未引用），不在此编译；
-      // 由消费方工程（如 test/Other/PyPlot）以 import SimGameEngine 方式单独编译。
+      // drawing/PyPlot.sl 是 matplotlib 门面（@Nickname plt）：核心状态机已并入
+      // Plot.sl 的 StatsPlot.PlotMpl；该文件只剩静态转发 + savefig 的 SLangImage
+      // PNG 编码（本模块未引用 SLangImage），不在此编译；由消费方工程
+      // （如 test/Other/PyPlot）单独编译。
     ]
   },
   "compileFilter": {
@@ -323,7 +324,6 @@
     { "class": "DrawFont" },
     { "class": "DrawPixels" },
     { "class": "DrawRaster" },
-    { "class": "StatsCore" },
     { "class": "PlotParams" },
     { "class": "AxisRange" },
     { "class": "PlotLayout" },
@@ -350,6 +350,8 @@
       { "class": "Stats" },
       { "class": "PlotCanvas" },
       { "class": "Plot" },
+      { "class": "PlotSeries" },
+      { "class": "PlotMpl" },
       { "class": "PlotIo" }
     ]}
   ],

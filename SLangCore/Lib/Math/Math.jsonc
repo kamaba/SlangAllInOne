@@ -173,6 +173,7 @@
       // ── R base 风格扩展（基础数学 / 统计 / 概率分布 / 向量操作）──
       { "path": "MathRBasic.sl", "group": "math", "tag": "rext", "ignore": false, "priority": 1 },
       { "path": "MathStats.sl", "group": "math", "tag": "rext", "ignore": false, "priority": 2 },
+      { "path": "MathStatsF.sl", "group": "math", "tag": "rext", "ignore": false, "priority": 2 },
       { "path": "MathDist.sl", "group": "math", "tag": "rext", "ignore": false, "priority": 3 },
       { "path": "MathVec.sl", "group": "math", "tag": "rext", "ignore": false, "priority": 4 },
 
@@ -246,6 +247,7 @@
       { "class": "Mathh" },
       { "class": "MathRBasic" },
       { "class": "MathStats" },
+      { "class": "MathStatsF" },
       { "class": "MathDist" },
       { "class": "MathVec" },
       { "class": "Complex64" },

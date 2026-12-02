@@ -36,6 +36,23 @@ public class DrawMath
 
     # ── 几何采样 ──
 
+    # 正 n 边形顶点（角度 rot 起，逆时针；y 轴向下，rot=-π/2 使首顶点朝上）
+    public static void polygonVertices( Int32 cx, Int32 cy, Int32 r, Int32 n, Float32 rot, List<Float32> xs, List<Float32> ys )
+    {
+        Float32 cxf = SystemConvertFloat32( cx )
+        Float32 cyf = SystemConvertFloat32( cy )
+        Float32 rf = SystemConvertFloat32( r )
+        Float32 step = 6.28318531f / SystemConvertFloat32( n )
+        Int32 k = 0
+        while k < n
+        {
+            Float32 a = rot + SystemConvertFloat32( k ) * step
+            xs.add( cxf + rf * DrawTypes.cos( a ) )
+            ys.add( cyf + rf * DrawTypes.sin( a ) )
+            k = k + 1
+        }
+    }
+
     # 自圆心扇形闭合：首顶点为圆心，随后沿 a0→a1 采样，末顶点为 a1
     public static void pieVertices( Int32 cx, Int32 cy, Int32 r, Float32 a0, Float32 a1, Float32 step, List<Float32> xs, List<Float32> ys )
     {

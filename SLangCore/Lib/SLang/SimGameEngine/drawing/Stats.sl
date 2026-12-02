@@ -11,6 +11,7 @@
 
 import Core;
 import Std;
+import Math;
 
 namespace StatsPlot
 {
@@ -30,73 +31,73 @@ namespace StatsPlot
             ret r
         }
 
-        # ── 基础统计：算法统一在 StatsCore（drawing/DrawChart 共用）──
+        # ── 基础统计：算法统一在 MathStatsF（Math 库，drawing/DrawChart 共用）──
         public static Float32 sum( List<Float32> v )
         {
-            ret StatsCore.sum( v )
+            ret MathStatsF.sum( v )
         }
 
         public static Float32 mean( List<Float32> v )
         {
-            ret StatsCore.mean( v )
+            ret MathStatsF.mean( v )
         }
 
         public static Float32 minValue( List<Float32> v )
         {
-            ret StatsCore.minValue( v )
+            ret MathStatsF.minValue( v )
         }
 
         public static Float32 maxValue( List<Float32> v )
         {
-            ret StatsCore.maxValue( v )
+            ret MathStatsF.maxValue( v )
         }
 
         public static List<Float32> sorted( List<Float32> v )
         {
-            ret StatsCore.sorted( v )
+            ret MathStatsF.sorted( v )
         }
 
         public static Float32 quantile( List<Float32> v, Float32 p )
         {
-            ret StatsCore.quantile( v, p, false )
+            ret MathStatsF.quantile( v, p, false )
         }
 
         public static List<Float32> quantiles( List<Float32> v, List<Float32> ps )
         {
-            ret StatsCore.quantiles( v, ps )
+            ret MathStatsF.quantiles( v, ps )
         }
 
         public static Float32 median( List<Float32> v )
         {
-            ret StatsCore.median( v )
+            ret MathStatsF.median( v )
         }
 
         # ── 方差 / 标准差（样本，n-1）────────────────────────
         public static Float32 variance( List<Float32> v )
         {
-            ret StatsCore.variance( v )
+            ret MathStatsF.variance( v )
         }
 
         public static Float32 sd( List<Float32> v )
         {
-            ret StatsCore.sd( v )
+            ret MathStatsF.sd( v )
         }
 
         # ── 协方差 / Pearson 相关 ──────────────────────────
         public static Float32 covariance( List<Float32> x, List<Float32> y )
         {
-            ret StatsCore.covariance( x, y )
+            ret MathStatsF.covariance( x, y )
         }
 
         public static Float32 correlation( List<Float32> x, List<Float32> y )
         {
-            ret StatsCore.correlation( x, y )
+            ret MathStatsF.correlation( x, y )
         }
 
         # ── 排序索引（R order）─────────────────────────────
         public static List<Int32> order( List<Float32> v, bool desc )
         {
-            ret StatsCore.order( v, desc )
+            ret MathStatsF.order( v, desc )
         }
 
         # ── 频数表（R table；键升序）────────────────────────
@@ -163,12 +164,12 @@ namespace StatsPlot
         # ── 直方图分箱（R hist；bins<=0 → Sturges k=⌈log2 n⌉+1，上限 40）──
         public static List<Float32> histBreaks( List<Float32> v, Int32 bins )
         {
-            ret StatsCore.histBreaksEx( v, bins, 40, 1 )
+            ret MathStatsF.histBreaksEx( v, bins, 40, 1 )
         }
 
         public static List<Int32> histCounts( List<Float32> v, Int32 bins )
         {
-            ret StatsCore.histCountsEx( v, bins, 40, 1 )
+            ret MathStatsF.histCountsEx( v, bins, 40, 1 )
         }
     }
 }

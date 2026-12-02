@@ -15,11 +15,44 @@ public class DrawTypes
     public static Int32 LTY_DOTTED = 2
     public static Int32 LTY_DASHDOT = 3
 
-    # ── 点符号（R pch）──
+    # ── 点符号（R pch，遗留兼容；映射到下方 MK_*）──
     public static Int32 PCH_NONE = 0
     public static Int32 PCH_CIRCLE = 1
     public static Int32 PCH_SQUARE = 2
     public static Int32 PCH_PIXEL = 3
+
+    # ── matplotlib 绘图标记（marker；runoob matplotlib-marker）──
+    # 实心：MK_PIXEL / MK_POINT / MK_CIRCLE / 三角 ×4 / MK_OCTAGON / MK_SQUARE /
+    #       MK_PENTAGON / MK_STAR / MK_HEX1 / MK_HEX2 / MK_DIAMOND / MK_THIN_DIAMOND /
+    #       MK_PLUS_FILLED / MK_X_FILLED
+    # 空心 / 线：MK_PLUS / MK_X / MK_VLINE / MK_HLINE / MK_TRIDOWN / MK_TRIUP /
+    #       MK_TRILEFT / MK_TRIRIGHT
+    public static Int32 MK_NONE = 100
+    public static Int32 MK_PIXEL = 101         # ',' 单像素
+    public static Int32 MK_POINT = 102         # '.' 小点
+    public static Int32 MK_CIRCLE = 103        # 'o' 实心圆
+    public static Int32 MK_TRI_DOWN = 104      # 'v' 下三角
+    public static Int32 MK_TRI_UP = 105        # '^' 上三角
+    public static Int32 MK_TRI_LEFT = 106      # '<' 左三角
+    public static Int32 MK_TRI_RIGHT = 107     # '>' 右三角
+    public static Int32 MK_OCTAGON = 108       # '8' 八边形
+    public static Int32 MK_SQUARE = 109       # 's' 方块
+    public static Int32 MK_PENTAGON = 110      # 'p' 五边形
+    public static Int32 MK_STAR = 111          # '*' 五角星
+    public static Int32 MK_HEX1 = 112          # 'h' 六边形（尖顶）
+    public static Int32 MK_HEX2 = 113          # 'H' 六边形（平顶）
+    public static Int32 MK_DIAMOND = 114      # 'D' 菱形
+    public static Int32 MK_THIN_DIAMOND = 115 # 'd' 瘦菱形
+    public static Int32 MK_PLUS_FILLED = 116    # 'P' 实心加号
+    public static Int32 MK_X_FILLED = 117     # 'X' 实心叉
+    public static Int32 MK_PLUS = 118         # '+' 加号
+    public static Int32 MK_X = 119             # 'x' 叉
+    public static Int32 MK_VLINE = 120         # '|' 竖线
+    public static Int32 MK_HLINE = 121         # '_' 横线
+    public static Int32 MK_TRIDOWN = 122       # '1' 下三叉
+    public static Int32 MK_TRIUP = 123         # '2' 上三叉
+    public static Int32 MK_TRILEFT = 124      # '3' 左三叉
+    public static Int32 MK_TRIRIGHT = 125      # '4' 右三叉
 
     # ── 图例位置（R legend 的简化四角 + 右下）──
     public static Int32 LEGEND_TOPRIGHT = 0

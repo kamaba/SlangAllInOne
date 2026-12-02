@@ -9,18 +9,23 @@
 # 不再有坐标 / 分箱 / 五数 / 光栅代码（分别见 PlotData / ChartParts / DrawRaster）。
 # 布局常量：边距 left=56 right=14 top=30 bottom=34，刻度 5 档，R 风格类目轴
 #（只画 y 刻度，x 轴标类目不标数值）。
+#
+# v2.25 合并：同文件内的 PlotMpl 承载仿 matplotlib 的有状态会话核心（多系列叠加、
+# 一次性渲染、mpl 配色循环、图例/网格/标题/轴标签）；PyPlot.sl 门面（@Nickname plt）
+# 全部静态转发到 PlotMpl，自身只留 savefig 的 SLangImage PNG 编码。两套图表实现只写一份。
 # =========================================================================
 
 import Core;
 import Std;
+import Math;
 
 namespace StatsPlot
 {
     public class Plot
     {
         # ── 布局常量 ───────────────────────────────────────
-        static Int32 W = 720
-        static Int32 H = 480
+        static Int32 W = PlotLayout.defaultWidth
+        static Int32 H = PlotLayout.defaultHeight
         static Int32 ML = 56
         static Int32 MR = 14
         static Int32 MT = 30
@@ -46,9 +51,7 @@ namespace StatsPlot
         # R 风格坐标轴：底轴 + 左轴 + 5 档 y 刻度值；无 x 数值刻度
         static PlotFrame axes( PlotCanvas c, AxisRange yr )
         {
-            PlotFrame f = PlotFrame.create( Plot.area(), AxisRange.create( 0.0f, 1.0f ), yr )
-            ChartParts.axes( c, f, 5, DrawTypes.black(), 4, false, false )
-            ret f
+            ret ChartParts.frame( c, Plot.area(), AxisRange.create( 0.0f, 1.0f ), yr, 5, false, false )
         }
 
         static void title( PlotCanvas c, string title )
@@ -99,8 +102,7 @@ namespace StatsPlot
             {
                 ret c
             }
-            PlotFrame f = PlotFrame.create( Plot.area(), PlotData.dataRange( xs, 0.05f ), PlotData.dataRange( ys, 0.05f ) )
-            ChartParts.axes( c, f, 5, DrawTypes.black(), 4, false, false )
+            PlotFrame f = ChartParts.frame( c, Plot.area(), PlotData.dataRange( xs, 0.05f ), PlotData.dataRange( ys, 0.05f ), 5, false, false )
             ChartParts.lineSeries( c, f, xs, ys, n, DrawTypes.LTY_SOLID, 1, DrawTypes.black(), 2, DrawTypes.palette( 1 ) )
             Plot.title( c, title )
             ret c
@@ -115,8 +117,7 @@ namespace StatsPlot
             {
                 ret c
             }
-            PlotFrame f = PlotFrame.create( Plot.area(), PlotData.dataRange( xs, 0.05f ), PlotData.dataRange( ys, 0.05f ) )
-            ChartParts.axes( c, f, 5, DrawTypes.black(), 4, false, false )
+            PlotFrame f = ChartParts.frame( c, Plot.area(), PlotData.dataRange( xs, 0.05f ), PlotData.dataRange( ys, 0.05f ), 5, false, false )
             ChartParts.pointSeries( c, f, xs, ys, n, DrawTypes.PCH_SQUARE, 1, DrawTypes.black() )
             ChartParts.fitLine( c, f, xs, ys, DrawTypes.LTY_SOLID, 1, DrawTypes.rgb( 220, 0, 0 ) )
             Plot.title( c, title )
@@ -140,7 +141,7 @@ namespace StatsPlot
             {
                 n = values.length
             }
-            if n == 0 || StatsCore.sum( values ) <= 0.0f
+            if n == 0 || MathStatsF.sum( values ) <= 0.0f
             {
                 ret c
             }
@@ -183,6 +184,367 @@ namespace StatsPlot
             ChartParts.boxplot( c, f, d, DrawTypes.black(), DrawTypes.rgb( 200, 0, 0 ) )
             Plot.title( c, title )
             ret c
+        }
+    }
+
+    # ── mpl 状态机核心（v2.25 合并）──────────────────────────
+    # 仿 matplotlib.pyplot 的有状态会话：多系列叠加在同一坐标轴上，show/savefig 时一次性
+    # 渲染。外部门面 PyPlot.sl（@Nickname plt）全部静态转发至此；本类不依赖 SLangImage，
+    # PNG 落盘编码留在门面侧。饼图独占面板，复用上面的 Plot.pie。
+    public class PlotSeries
+    {
+        string kind = "line"            # line / scatter / bar / hist / pie
+        List<Float32> xs = null
+        List<Float32> ys = null
+        List<string> labels = null
+        Int32 color = 0
+        string legendLabel = ""
+        Int32 marker = DrawTypes.MK_CIRCLE
+    }
+
+    public class PlotMpl
+    {
+        static PlotCanvas _c = null
+        static List<PlotSeries> _series = null
+        static string _title = ""
+        static string _xlabel = ""
+        static string _ylabel = ""
+        static bool _grid = false
+        static bool _legend = false
+        static Int32 _w = PlotLayout.defaultWidth
+        static Int32 _h = PlotLayout.defaultHeight
+        static Int32 _colorIdx = 0
+
+        static Int32 ML = 56
+        static Int32 MR = 16
+        static Int32 MT = 34
+        static Int32 MB = 44
+
+        # matplotlib 默认 8 色循环
+        static Int32 _palette( Int32 i )
+        {
+            Int32 k = i % 8
+            if k == 0 { ret DrawTypes.rgb( 31, 119, 180 ) }
+            if k == 1 { ret DrawTypes.rgb( 255, 127, 14 ) }
+            if k == 2 { ret DrawTypes.rgb( 44, 160, 44 ) }
+            if k == 3 { ret DrawTypes.rgb( 214, 39, 40 ) }
+            if k == 4 { ret DrawTypes.rgb( 148, 103, 189 ) }
+            if k == 5 { ret DrawTypes.rgb( 140, 86, 75 ) }
+            if k == 6 { ret DrawTypes.rgb( 227, 119, 194 ) }
+            ret DrawTypes.rgb( 127, 127, 127 )
+        }
+
+        # ── 生命周期 ────────────────────────────────────────
+        public static void figure( Int32 w, Int32 h )
+        {
+            if PlotMpl._c != null
+            {
+                PlotMpl._c.free()
+            }
+            PlotMpl._w = w
+            PlotMpl._h = h
+            PlotMpl._c = PlotCanvas.create( w, h )
+            PlotMpl._series = List<PlotSeries>()
+            PlotMpl._title = ""
+            PlotMpl._xlabel = ""
+            PlotMpl._ylabel = ""
+            PlotMpl._grid = false
+            PlotMpl._legend = false
+            PlotMpl._colorIdx = 0
+        }
+
+        # 清空并释放当前图
+        public static void close()
+        {
+            if PlotMpl._c != null
+            {
+                PlotMpl._c.free()
+                PlotMpl._c = null
+            }
+            PlotMpl._series = null
+        }
+
+        # ── 标题 / 轴标签 / 图例 / 网格 ──────────────────────
+        public static void title( string s ) { PlotMpl._title = s }
+
+        public static void xlabel( string s ) { PlotMpl._xlabel = s }
+
+        public static void ylabel( string s ) { PlotMpl._ylabel = s }
+
+        public static void legend( bool on ) { PlotMpl._legend = on }
+
+        public static void grid( bool on ) { PlotMpl._grid = on }
+
+        # ── 数据录入 ─────────────────────────────────────────
+
+        # 折线：显式 x, y
+        public static void plot( List<Float32> xs, List<Float32> ys )
+        {
+            PlotMpl._add( "line", xs, ys, null, "" )
+        }
+
+        # 折线：显式 x, y + 图例标签
+        public static void plot( List<Float32> xs, List<Float32> ys, string legend )
+        {
+            PlotMpl._add( "line", xs, ys, null, legend )
+        }
+
+        # 折线：仅给 y，x 取 0..n-1
+        public static void plot( List<Float32> ys )
+        {
+            PlotMpl.plot( PlotData.indexSeq( ys.length ), ys )
+        }
+
+        # 折线 + marker（DrawTypes.MK_*，对标 matplotlib marker 参数）
+        public static void plot( List<Float32> xs, List<Float32> ys, Int32 mk )
+        {
+            PlotMpl._add( "line", xs, ys, null, "", mk )
+        }
+
+        # 折线 + 图例标签 + marker
+        public static void plot( List<Float32> xs, List<Float32> ys, string legend, Int32 mk )
+        {
+            PlotMpl._add( "line", xs, ys, null, legend, mk )
+        }
+
+        # 散点
+        public static void scatter( List<Float32> xs, List<Float32> ys )
+        {
+            PlotMpl._add( "scatter", xs, ys, null, "" )
+        }
+
+        # 散点 + 图例标签
+        public static void scatter( List<Float32> xs, List<Float32> ys, string legend )
+        {
+            PlotMpl._add( "scatter", xs, ys, null, legend )
+        }
+
+        # 散点 + marker
+        public static void scatter( List<Float32> xs, List<Float32> ys, Int32 mk )
+        {
+            PlotMpl._add( "scatter", xs, ys, null, "", mk )
+        }
+
+        # 散点 + 图例标签 + marker
+        public static void scatter( List<Float32> xs, List<Float32> ys, string legend, Int32 mk )
+        {
+            PlotMpl._add( "scatter", xs, ys, null, legend, mk )
+        }
+
+        # 柱状：类目标签 + 数值
+        public static void bar( List<string> labels, List<Float32> values )
+        {
+            PlotMpl._add( "bar", null, values, labels, "" )
+        }
+
+        # 柱状：类目标签 + 数值 + 图例标签
+        public static void bar( List<string> labels, List<Float32> values, string legend )
+        {
+            PlotMpl._add( "bar", null, values, labels, legend )
+        }
+
+        # 柱状：仅数值，类目取 0..n-1
+        public static void bar( List<Float32> values )
+        {
+            PlotMpl._add( "bar", null, values, null, "" )
+        }
+
+        # 直方图：等宽分箱计数（bins<=0 取 10）
+        public static void hist( List<Float32> values, Int32 bins )
+        {
+            Int32 k = bins
+            if k <= 0
+            {
+                k = 10
+            }
+            HistData h = PlotData.hist( values, k, 64, 0, false )
+            PlotMpl._add( "hist", PlotData.indexSeq( h.counts.length ), h.counts, null, "" )
+        }
+
+        # 饼图：数值 + 类目标签（独立面板）
+        public static void pie( List<Float32> values, List<string> labels )
+        {
+            PlotMpl._add( "pie", null, values, labels, "" )
+        }
+
+        static void _add( string kind, List<Float32> xs, List<Float32> ys, List<string> labels, string legendLabel )
+        {
+            PlotMpl._add( kind, xs, ys, labels, legendLabel, DrawTypes.MK_CIRCLE )
+        }
+
+        static void _add( string kind, List<Float32> xs, List<Float32> ys, List<string> labels, string legendLabel, Int32 mk )
+        {
+            if PlotMpl._series == null
+            {
+                PlotMpl.figure( PlotLayout.defaultWidth, PlotLayout.defaultHeight )
+            }
+            PlotSeries s = PlotSeries()
+            s.kind = kind
+            s.xs = xs
+            s.ys = ys
+            s.labels = labels
+            s.color = PlotMpl._palette( PlotMpl._colorIdx )
+            s.legendLabel = legendLabel
+            s.marker = mk
+            PlotMpl._series.add( s )
+            PlotMpl._colorIdx = PlotMpl._colorIdx + 1
+        }
+
+        # 是否存在柱 / 直方图系列（决定 y 轴零基 + x 轴按类目）
+        static bool hasBars()
+        {
+            Int32 i = 0
+            while i < PlotMpl._series.length
+            {
+                string k = PlotMpl._series._getItem_( i ).kind
+                if k == "bar" || k == "hist"
+                {
+                    ret true
+                }
+                i = i + 1
+            }
+            ret false
+        }
+
+        # 汇总所有系列的 x 或 y 取值
+        static List<Float32> collect( bool useX )
+        {
+            List<Float32> all = List<Float32>()
+            Int32 i = 0
+            while i < PlotMpl._series.length
+            {
+                PlotSeries s = PlotMpl._series._getItem_( i )
+                List<Float32> src = s.ys
+                if useX { src = s.xs }
+                if src != null
+                {
+                    Int32 j = 0
+                    while j < src.length
+                    {
+                        all.add( src._getItem_( j ) )
+                        j = j + 1
+                    }
+                }
+                i = i + 1
+            }
+            ret all
+        }
+
+        # ── 渲染 ─────────────────────────────────────────────
+
+        # 渲染当前图，返回画布（饼图复用 Plot.pie 的独立画布）
+        public static PlotCanvas show()
+        {
+            PlotCanvas c = PlotMpl.render()
+            if c == null
+            {
+                ret null
+            }
+            Console.println( PlotIo.ascii( c ) )
+            ret c
+        }
+
+        # 渲染当前图并返回画布（供门面 savefig 编码落盘；不打印 ASCII）
+        public static PlotCanvas render()
+        {
+            ret PlotMpl._render()
+        }
+
+        # 渲染：汇总范围 → 网格 / 轴 → 各系列 → 标题 / 轴标签 / 图例
+        static PlotCanvas _render()
+        {
+            if PlotMpl._series == null || PlotMpl._series.length == 0
+            {
+                ret null
+            }
+            PlotSeries s0 = PlotMpl._series._getItem_( 0 )
+
+            # 饼图独占面板
+            if s0.kind == "pie"
+            {
+                ret Plot.pie( s0.ys, s0.labels, PlotMpl._title )
+            }
+
+            if PlotMpl._c == null
+            {
+                PlotMpl._c = PlotCanvas.create( PlotMpl._w, PlotMpl._h )
+            }
+            PlotCanvas c = PlotMpl._c
+            Int32 black = DrawTypes.black()
+
+            # 汇总：柱 / 直方图 → y 轴零基，x 轴为类目位置（只标类目，不标数值）
+            bool categoryX = PlotMpl.hasBars()
+            PlotLayout area = PlotData.layout( PlotMpl._w, PlotMpl._h, PlotMpl.ML, PlotMpl.MT, PlotMpl.MR, PlotMpl.MB, 16 )
+            PlotFrame f = ChartParts.frame( c, area, PlotData.seriesRange( PlotMpl.collect( true ), false ), PlotData.seriesRange( PlotMpl.collect( false ), categoryX ), 5, true, !categoryX )
+
+            if PlotMpl._grid
+            {
+                ChartParts.grid( c, f, 5, DrawTypes.rgb( 228, 228, 228 ), true )
+            }
+
+            Int32 si = 0
+            while si < PlotMpl._series.length
+            {
+                PlotMpl._drawSeries( c, f, PlotMpl._series._getItem_( si ) )
+                si = si + 1
+            }
+
+            ChartParts.title( c, area, PlotMpl._title, black )
+            ChartParts.axisLabels( c, f, PlotMpl._xlabel, PlotMpl._ylabel, black, PlotMpl._h )
+
+            # 图例（右上；只列有标签的系列）
+            if PlotMpl._legend
+            {
+                List<string> texts = List<string>()
+                List<Int32> cols = List<Int32>()
+                si = 0
+                while si < PlotMpl._series.length
+                {
+                    PlotSeries s = PlotMpl._series._getItem_( si )
+                    if s.legendLabel != null && s.legendLabel.length > 0
+                    {
+                        texts.add( s.legendLabel )
+                        cols.add( s.color )
+                    }
+                    si = si + 1
+                }
+                ChartParts.legend( c, f, PlotData.legend( texts, cols, black ), DrawTypes.LEGEND_TOPRIGHT, black )
+            }
+
+            ret c
+        }
+
+        # 单系列 → 小件：bar/hist 走 bars；line 走 lineSeries（节点 r=2）；scatter 走 markerSeries（r=3）
+        static void _drawSeries( PlotCanvas c, PlotFrame f, PlotSeries s )
+        {
+            Int32 n = 0
+            if s.ys != null { n = s.ys.length }
+            if n == 0 { ret }
+
+            if s.kind == "bar" || s.kind == "hist"
+            {
+                ChartParts.bars( c, f, s.ys, s.labels, s.color, 0.6f, false, true, DrawTypes.black() )
+                ret
+            }
+
+            List<Float32> xs = s.xs
+            if xs == null
+            {
+                xs = PlotData.indexSeq( n )
+            }
+            Int32 m = PlotData.pairCount( xs, s.ys )
+
+            if s.kind == "line"
+            {
+                ChartParts.lineSeries( c, f, xs, s.ys, m, DrawTypes.LTY_SOLID, 1, s.color, 0, s.color )
+                ChartParts.markerSeries( c, f, xs, s.ys, m, s.marker, 2, s.color )
+                ret
+            }
+
+            if s.kind == "scatter"
+            {
+                ChartParts.markerSeries( c, f, xs, s.ys, m, s.marker, 3, s.color )
+            }
         }
     }
 }

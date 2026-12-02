@@ -71,6 +71,14 @@ public class ChartParts
         }
     }
 
+    # 布局 + 坐标轴合一：由绘图区与 x/y 范围建帧并直接画轴（Plot / PyPlot 共用样板）
+    public static PlotFrame frame( DrawCanvas c, PlotLayout area, AxisRange x, AxisRange y, Int32 ticks, bool xTicks, bool xLabels )
+    {
+        PlotFrame f = PlotFrame.create( area, x, y )
+        ChartParts.axes( c, f, ticks, DrawTypes.black(), 4, xTicks, xLabels )
+        ret f
+    }
+
     # 标题：绘图区水平居中，贴画布顶部
     public static void title( DrawCanvas c, PlotLayout a, string text, Int32 fg )
     {
@@ -91,38 +99,246 @@ public class ChartParts
         }
     }
 
-    # ── 系列 / 标记 ─────────────────────────────────────────────────────────
+    # ── 系列 / 标记 ─────────────────────────────────────────────────
 
-    # 单个点标记（PCH_SQUARE 方块 / PCH_PIXEL 单像素 / 其余空心圆 + 中心点）
-    public static void point( DrawCanvas c, Int32 px, Int32 py, Int32 symbol, Int32 scale, Int32 color )
+    # 单个 marker（matplotlib 全套；size 为半宽半径，1..8）。
+    # 形状拆解全部落到渲染层基本图元；本方法不做统计 / 坐标换算。
+    # 遗留 PCH_CIRCLE / PCH_SQUARE / PCH_PIXEL 自动映射到对应 MK_*。
+    public static void marker( DrawCanvas c, Int32 px, Int32 py, Int32 size, Int32 mk, Int32 color )
     {
-        Int32 r = scale
+        Int32 r = size
         if r < 1 { r = 1 }
-        if r > 6 { r = 6 }
-        if symbol == DrawTypes.PCH_NONE { ret }
-        if symbol == DrawTypes.PCH_SQUARE
-        {
-            c.fillRect( px - r, py - r, r * 2 + 1, r * 2 + 1, color )
-            ret
-        }
-        if symbol == DrawTypes.PCH_PIXEL
+        if r > 8 { r = 8 }
+        Int32 m = mk
+        if m == DrawTypes.PCH_CIRCLE { m = DrawTypes.MK_CIRCLE }
+        if m == DrawTypes.PCH_SQUARE { m = DrawTypes.MK_SQUARE }
+        if m == DrawTypes.PCH_PIXEL { m = DrawTypes.MK_PIXEL }
+        if m == DrawTypes.PCH_NONE || m == DrawTypes.MK_NONE { ret }
+
+        if m == DrawTypes.MK_PIXEL
         {
             c.setPixel( px, py, color )
             ret
         }
-        c.circle( px, py, r, color )
-        c.setPixel( px, py, color )
+        if m == DrawTypes.MK_POINT
+        {
+            c.fillCircle( px, py, 1, color )
+            ret
+        }
+        if m == DrawTypes.MK_CIRCLE
+        {
+            c.fillCircle( px, py, r, color )
+            ret
+        }
+        if m == DrawTypes.MK_SQUARE
+        {
+            c.fillRect( px - r, py - r, r * 2 + 1, r * 2 + 1, color )
+            ret
+        }
+        if m == DrawTypes.MK_VLINE
+        {
+            c.line( px, py - r, px, py + r, color )
+            ret
+        }
+        if m == DrawTypes.MK_HLINE
+        {
+            c.line( px - r, py, px + r, py, color )
+            ret
+        }
+        if m == DrawTypes.MK_PLUS
+        {
+            c.line( px - r, py, px + r, py, color )
+            c.line( px, py - r, px, py + r, color )
+            ret
+        }
+        if m == DrawTypes.MK_X
+        {
+            c.line( px - r, py - r, px + r, py + r, color )
+            c.line( px - r, py + r, px + r, py - r, color )
+            ret
+        }
+
+        List<Float32> vx = List<Float32>()
+        List<Float32> vy = List<Float32>()
+
+        # 三角（实心）
+        if m == DrawTypes.MK_TRI_UP
+        {
+            vx.add( SystemConvertFloat32( px ) )
+            vy.add( SystemConvertFloat32( py - r ) )
+            vx.add( SystemConvertFloat32( px - r ) )
+            vy.add( SystemConvertFloat32( py + r ) )
+            vx.add( SystemConvertFloat32( px + r ) )
+            vy.add( SystemConvertFloat32( py + r ) )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+        if m == DrawTypes.MK_TRI_DOWN
+        {
+            vx.add( SystemConvertFloat32( px ) )
+            vy.add( SystemConvertFloat32( py + r ) )
+            vx.add( SystemConvertFloat32( px - r ) )
+            vy.add( SystemConvertFloat32( py - r ) )
+            vx.add( SystemConvertFloat32( px + r ) )
+            vy.add( SystemConvertFloat32( py - r ) )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+        if m == DrawTypes.MK_TRI_LEFT
+        {
+            vx.add( SystemConvertFloat32( px - r ) )
+            vy.add( SystemConvertFloat32( py ) )
+            vx.add( SystemConvertFloat32( px + r ) )
+            vy.add( SystemConvertFloat32( py - r ) )
+            vx.add( SystemConvertFloat32( px + r ) )
+            vy.add( SystemConvertFloat32( py + r ) )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+        if m == DrawTypes.MK_TRI_RIGHT
+        {
+            vx.add( SystemConvertFloat32( px + r ) )
+            vy.add( SystemConvertFloat32( py ) )
+            vx.add( SystemConvertFloat32( px - r ) )
+            vy.add( SystemConvertFloat32( py - r ) )
+            vx.add( SystemConvertFloat32( px - r ) )
+            vy.add( SystemConvertFloat32( py + r ) )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+
+        # 菱形 / 瘦菱形
+        if m == DrawTypes.MK_DIAMOND || m == DrawTypes.MK_THIN_DIAMOND
+        {
+            Float32 hw = SystemConvertFloat32( r )
+            if m == DrawTypes.MK_THIN_DIAMOND { hw = hw * 0.55f }
+            vx.add( SystemConvertFloat32( px ) )
+            vy.add( SystemConvertFloat32( py - r ) )
+            vx.add( SystemConvertFloat32( px ) + hw )
+            vy.add( SystemConvertFloat32( py ) )
+            vx.add( SystemConvertFloat32( px ) )
+            vy.add( SystemConvertFloat32( py + r ) )
+            vx.add( SystemConvertFloat32( px ) - hw )
+            vy.add( SystemConvertFloat32( py ) )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+
+        # 正多边形
+        if m == DrawTypes.MK_PENTAGON
+        {
+            DrawMath.polygonVertices( px, py, r, 5, -1.5707963f, vx, vy )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+        if m == DrawTypes.MK_HEX1
+        {
+            DrawMath.polygonVertices( px, py, r, 6, -1.5707963f, vx, vy )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+        if m == DrawTypes.MK_HEX2
+        {
+            DrawMath.polygonVertices( px, py, r, 6, 0.0f, vx, vy )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+        if m == DrawTypes.MK_OCTAGON
+        {
+            DrawMath.polygonVertices( px, py, r, 8, 0.3926991f, vx, vy )
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+
+        # 五角星：10 顶点，外 r / 内 0.45r 交替
+        if m == DrawTypes.MK_STAR
+        {
+            Float32 outer = SystemConvertFloat32( r )
+            Float32 inner = outer * 0.45f
+            Int32 k = 0
+            while k < 10
+            {
+                Float32 rad = outer
+                if k % 2 == 1 { rad = inner }
+                Float32 a = -1.5707963f + SystemConvertFloat32( k ) * 0.62831853f
+                vx.add( SystemConvertFloat32( px ) + rad * DrawTypes.cos( a ) )
+                vy.add( SystemConvertFloat32( py ) + rad * DrawTypes.sin( a ) )
+                k = k + 1
+            }
+            c.fillPolygon( vx, vy, color )
+            ret
+        }
+
+        # 实心加号：竖条 + 横条
+        if m == DrawTypes.MK_PLUS_FILLED
+        {
+            Int32 bw = r / 2 + 1
+            c.fillRect( px - bw, py - r, bw * 2 + 1, r * 2 + 1, color )
+            c.fillRect( px - r, py - bw, r * 2 + 1, bw * 2 + 1, color )
+            ret
+        }
+
+        # 实心叉：两条粗对角线
+        if m == DrawTypes.MK_X_FILLED
+        {
+            Int32 bw = r / 2 + 1
+            c.lineEx( px - r, py - r, px + r, py + r, color, DrawTypes.LTY_SOLID, bw )
+            c.lineEx( px - r, py + r, px + r, py - r, color, DrawTypes.LTY_SOLID, bw )
+            ret
+        }
+
+        # 三叉（1/2/3/4）
+        if m == DrawTypes.MK_TRIDOWN
+        {
+            c.line( px, py, px, py + r, color )
+            c.line( px, py, px - r, py - r, color )
+            c.line( px, py, px + r, py - r, color )
+            ret
+        }
+        if m == DrawTypes.MK_TRIUP
+        {
+            c.line( px, py, px, py - r, color )
+            c.line( px, py, px - r, py + r, color )
+            c.line( px, py, px + r, py + r, color )
+            ret
+        }
+        if m == DrawTypes.MK_TRILEFT
+        {
+            c.line( px, py, px - r, py, color )
+            c.line( px, py, px + r, py - r, color )
+            c.line( px, py, px + r, py + r, color )
+            ret
+        }
+        if m == DrawTypes.MK_TRIRIGHT
+        {
+            c.line( px, py, px + r, py, color )
+            c.line( px, py, px - r, py - r, color )
+            c.line( px, py, px - r, py + r, color )
+            ret
+        }
     }
 
-    # 一串点标记
-    public static void pointSeries( DrawCanvas c, PlotFrame f, List<Float32> xs, List<Float32> ys, Int32 n, Int32 symbol, Int32 scale, Int32 color )
+    # 一串 marker
+    public static void markerSeries( DrawCanvas c, PlotFrame f, List<Float32> xs, List<Float32> ys, Int32 n, Int32 mk, Int32 size, Int32 color )
     {
         Int32 i = 0
         while i < n
         {
-            ChartParts.point( c, f.mapX( xs._getItem_( i ) ), f.mapY( ys._getItem_( i ) ), symbol, scale, color )
+            ChartParts.marker( c, f.mapX( xs._getItem_( i ) ), f.mapY( ys._getItem_( i ) ), size, mk, color )
             i = i + 1
         }
+    }
+
+    # 遗留：单个点标记（PCH_* / MK_*，直接走 marker）
+    public static void point( DrawCanvas c, Int32 px, Int32 py, Int32 symbol, Int32 scale, Int32 color )
+    {
+        ChartParts.marker( c, px, py, scale, symbol, color )
+    }
+
+    # 一串点标记（遗留别名 → markerSeries）
+    public static void pointSeries( DrawCanvas c, PlotFrame f, List<Float32> xs, List<Float32> ys, Int32 n, Int32 symbol, Int32 scale, Int32 color )
+    {
+        ChartParts.markerSeries( c, f, xs, ys, n, symbol, scale, color )
     }
 
     # 一串实心圆点（散点 / 折线节点）
@@ -318,7 +534,14 @@ public class ChartParts
         while i < d.count()
         {
             LegendEntry e = d.entries._getItem_( i )
-            c.fillRect( x, ly + 2, 9, 9, e.color )
+            if e.marker != DrawTypes.MK_NONE
+            {
+                ChartParts.marker( c, x + 4, ly + 6, 4, e.marker, e.color )
+            }
+            else
+            {
+                c.fillRect( x, ly + 2, 9, 9, e.color )
+            }
             c.text( x + 14, ly, e.text, fg )
             ly = ly + 16
             i = i + 1

@@ -10,7 +10,7 @@
 #
 # v2.24 分层：本类只做「PlotParams → 布局 / 范围 → PlotData 汇总 → 调 ChartParts 小件
 # → 画布写入叠加锚点（PlotFrame）」；轴 / 刻度 / 柱 / 箱 / 饼 / 图例的绘制代码全部在
-# ChartParts，统计算法在 StatsCore，坐标 / 格式在 DrawMath。
+# ChartParts，统计算法在 MathStatsF（Math 库），坐标 / 格式在 DrawMath。
 # ============================================================================
 
 import Core;
@@ -25,40 +25,40 @@ public class DrawChart
         ret PlotParams.par()
     }
 
-    # ── 描述统计：算法统一在 StatsCore，本类只保留 R 风格绘图口径 ──
+    # ── 描述统计：算法统一在 MathStatsF（Math 库），本类只保留 R 风格绘图口径 ──
     public static Float32 sum( List<Float32> v )
     {
-        ret StatsCore.sum( v )
+        ret MathStatsF.sum( v )
     }
 
     public static Float32 minValue( List<Float32> v )
     {
-        ret StatsCore.minValue( v )
+        ret MathStatsF.minValue( v )
     }
 
     public static Float32 maxValue( List<Float32> v )
     {
-        ret StatsCore.maxValue( v )
+        ret MathStatsF.maxValue( v )
     }
 
     public static Float32 mean( List<Float32> v )
     {
-        ret StatsCore.mean( v )
+        ret MathStatsF.mean( v )
     }
 
     public static List<Float32> sorted( List<Float32> v )
     {
-        ret StatsCore.sorted( v )
+        ret MathStatsF.sorted( v )
     }
 
     public static Float32 quantile( List<Float32> v, Float32 p )
     {
-        ret StatsCore.quantile( v, p, true )
+        ret MathStatsF.quantile( v, p, true )
     }
 
     public static Float32 median( List<Float32> v )
     {
-        ret StatsCore.quantile( v, 0.5f, true )
+        ret MathStatsF.quantile( v, 0.5f, true )
     }
 
     # ── 内部工具 ──
@@ -157,12 +157,12 @@ public class DrawChart
     # ── hist()：直方图（bins<=0 自动 Sturges）──
     public static List<Float32> histBreaks( List<Float32> v, Int32 bins )
     {
-        ret StatsCore.histBreaksEx( v, bins, 64, 2 )
+        ret MathStatsF.histBreaksEx( v, bins, 64, 2 )
     }
 
     public static List<Int32> histCounts( List<Float32> v, Int32 bins )
     {
-        ret StatsCore.histCountsEx( v, bins, 64, 2 )
+        ret MathStatsF.histCountsEx( v, bins, 64, 2 )
     }
 
     public static DrawCanvas hist( List<Float32> values, Int32 bins, PlotParams p )
@@ -209,7 +209,7 @@ public class DrawChart
         DrawCanvas c = DrawChart.blank( pp )
         Int32 n = 0
         if values != null { n = values.length }
-        if n == 0 || StatsCore.sum( values ) <= 0.0f { ret c }
+        if n == 0 || MathStatsF.sum( values ) <= 0.0f { ret c }
         PlotLayout area = PlotData.layoutOf( pp )
         PieData d = PlotData.pie( values, labels, area )
         ChartParts.pie( c, d, pp.foreground )

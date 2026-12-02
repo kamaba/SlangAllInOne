@@ -15,9 +15,11 @@ PyPlot/
 ```
 
 `PyPlot.sl`（`plt` 封装）不在本目录：jsonc 的 compileFiles 直接引用引擎源文件
-`Lib/SLang/SimGameEngine/drawing/PyPlot.sl`（drawing 重构后它是 StatsPlot 的薄工厂：
-`PlotData` 汇总数据 → `ChartParts` 小件 → `DrawCanvas` 渲染）。它依赖 SimGameEngine +
-SLangImage 两个模块，不在引擎自己的 compileFiles 内，由本工程编译。单一来源，引擎侧改动无需同步副本。
+`Lib/SLang/SimGameEngine/drawing/PyPlot.sl`。合并后，有状态会话核心（figure/plot/
+scatter/bar/hist/pie/渲染/图例/配色）在引擎侧 `StatsPlot.PlotMpl`（`drawing/Plot.sl`）；
+`PyPlot.sl` 只是静态转发门面，另保留 `savefig` 的 SLangImage PNG 编码。它依赖
+SimGameEngine + SLangImage 两个模块，不在引擎自己的 compileFiles 内，由本工程编译。
+单一来源，引擎侧改动无需同步副本。
 
 ## 运行
 

@@ -482,6 +482,140 @@ public class ChartParts
         }
     }
 
+    # 直方图柱（竖向）：每箱一个 slot；bottoms 非空时逐箱覆盖统一 base；
+    # ratio=rwidth；align 控制柱心在 slot 内左/中/右；outline 给 stepfilled 勾边。
+    public static void histBars( DrawCanvas c, PlotFrame f, List<Float32> values, List<Float32> bottoms, Float32 baseline, List<string> labels, Int32 color, Float32 ratio, Int32 align, bool outline, Int32 fg )
+    {
+        Int32 n = values.length
+        if n == 0 { ret }
+        Float32 slotF = SystemConvertFloat32( f.width() ) / SystemConvertFloat32( n )
+        Float32 bwF = slotF * ratio
+        if bwF < 2.0f { bwF = 2.0f }
+        if bwF > slotF { bwF = slotF }
+        Int32 bw = bwF as Int32
+        if bw < 1 { bw = 1 }
+
+        Float32 shift = 0.0f
+        if align == DrawTypes.HIST_ALIGN_LEFT
+        {
+            shift = ( bwF - slotF ) * 0.5f
+        }
+        if align == DrawTypes.HIST_ALIGN_RIGHT
+        {
+            shift = ( slotF - bwF ) * 0.5f
+        }
+
+        Int32 k = 0
+        while k < n
+        {
+            Float32 v = values._getItem_( k )
+            Float32 b = baseline
+            if bottoms != null && k < bottoms.length
+            {
+                b = bottoms._getItem_( k )
+            }
+            Float32 cxF = f.mapXF( SystemConvertFloat32( k ) ) + shift
+            Float32 bxF = cxF - bwF * 0.5f
+            Int32 bx = bxF as Int32
+            if bx < f.left() { bx = f.left() }
+            if bx + bw > f.right() { bx = f.right() - bw }
+
+            Int32 y0 = f.mapY( b )
+            Int32 y1 = f.mapY( b + v )
+            if y1 > y0
+            {
+                Int32 tmp = y0
+                y0 = y1
+                y1 = tmp
+            }
+            Int32 by = y1
+            if by < f.top() { by = f.top() }
+            Int32 bh = y0 - y1 + 1
+            if bh < 1 { bh = 1 }
+
+            Int32 col = color
+            if col < 0 { col = DrawTypes.palette( k ) }
+            c.fillRect( bx, by, bw, bh, col )
+            if outline
+            {
+                c.rect( bx, by, bw, bh, fg )
+            }
+            if labels != null && k < labels.length
+            {
+                string lab = labels._getItem_( k )
+                c.text( bx + bw / 2 - lab.length * 2, f.bottom() + 6, lab, fg )
+            }
+            k = k + 1
+        }
+    }
+
+    # 直方图柱（横向）：orientation=HIST_HORIZONTAL 时用数值 x 轴 + 类目 y 轴
+    public static void histBarsH( DrawCanvas c, PlotFrame f, List<Float32> values, List<Float32> bottoms, Float32 baseline, List<string> labels, Int32 color, Float32 ratio, Int32 align, bool outline, Int32 fg )
+    {
+        Int32 n = values.length
+        if n == 0 { ret }
+        Float32 slotF = SystemConvertFloat32( f.height() ) / SystemConvertFloat32( n )
+        Float32 bhF = slotF * ratio
+        if bhF < 2.0f { bhF = 2.0f }
+        if bhF > slotF { bhF = slotF }
+        Int32 bh = bhF as Int32
+        if bh < 1 { bh = 1 }
+
+        Float32 shift = 0.0f
+        if align == DrawTypes.HIST_ALIGN_LEFT
+        {
+            shift = ( bhF - slotF ) * 0.5f
+        }
+        if align == DrawTypes.HIST_ALIGN_RIGHT
+        {
+            shift = ( slotF - bhF ) * 0.5f
+        }
+
+        Int32 k = 0
+        while k < n
+        {
+            Float32 v = values._getItem_( k )
+            Float32 b = baseline
+            if bottoms != null && k < bottoms.length
+            {
+                b = bottoms._getItem_( k )
+            }
+            Float32 cyF = f.mapYF( SystemConvertFloat32( k ) ) + shift
+            Float32 byF = cyF - bhF * 0.5f
+            Int32 by = byF as Int32
+            if by < f.top() { by = f.top() }
+            if by + bh > f.bottom() { by = f.bottom() - bh }
+
+            Int32 x0 = f.mapX( b )
+            Int32 x1 = f.mapX( b + v )
+            if x1 < x0
+            {
+                Int32 tmp = x0
+                x0 = x1
+                x1 = tmp
+            }
+            Int32 bx = x0
+            if bx < f.left() { bx = f.left() }
+            Int32 bw = x1 - x0 + 1
+            if bx + bw > f.right() { bw = f.right() - bx }
+            if bw < 1 { bw = 1 }
+
+            Int32 col = color
+            if col < 0 { col = DrawTypes.palette( k ) }
+            c.fillRect( bx, by, bw, bh, col )
+            if outline
+            {
+                c.rect( bx, by, bw, bh, fg )
+            }
+            if labels != null && k < labels.length
+            {
+                string lab = labels._getItem_( k )
+                c.text( f.left() - lab.length * DrawTypes.GLYPH_ADVANCE - 6, by + bh / 2 - 2, lab, fg )
+            }
+            k = k + 1
+        }
+    }
+
     # 箱线：每组一个 slot；须分上下两段，箱体填充 + 描边，中位线单独配色
     public static void boxplot( DrawCanvas c, PlotFrame f, BoxData d, Int32 fg, Int32 medianColor )
     {

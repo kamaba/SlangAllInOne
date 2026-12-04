@@ -314,6 +314,27 @@ public class List<T> interface Core.IIterable<T>, Core.IIterator<T>, IList<T>
         }
     }
 
+    #遍历元素并逐个调用 predicate（Function），任一返回 true 即短路返回 true。
+    #闭包可捕获外部变量：list.any( function( int v ){ ret v < limit } )
+    public bool any( Function predicate )
+    {
+        if predicate == null
+        {
+            ret false
+        }
+        int i = 0
+        while i < this._length
+        {
+            bool hit = predicate( this._getItem_( i ) ) as bool
+            if hit
+            {
+                ret true
+            }
+            i = i + 1
+        }
+        ret false
+    }
+
     #批量追加另一个列表的全部元素（other 为 null 时忽略）
     public void addRange( List<T> other )
     {

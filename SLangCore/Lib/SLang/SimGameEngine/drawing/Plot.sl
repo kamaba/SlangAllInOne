@@ -191,6 +191,69 @@ namespace StatsPlot
     # 仿 matplotlib.pyplot 的有状态会话：多系列叠加在同一坐标轴上，show/savefig 时一次性
     # 渲染。外部门面 PyPlot.sl（@Nickname plt）全部静态转发至此；本类不依赖 SLangImage，
     # PNG 落盘编码留在门面侧。饼图独占面板，复用上面的 Plot.pie。
+
+    # 直方图参数对象：对标 matplotlib.pyplot.hist(x, bins, range, density, weights,
+    # cumulative, bottom, histtype, align, orientation, rwidth, log, color, label,
+    # stacked, **kwargs)。SLang 无关键字参数，字段名沿用 matplotlib 语义，取默认值即
+    # 等价旧调用；**kwargs 里目前只接 alpha，其余见文档“尚未实现”部分。
+    public class HistParams
+    {
+        public Int32 bins = 10                                      # bins：箱数，<=0 取 10，>64 截断到 64
+        public bool hasRange = false                                # range：false 用数据 min..max
+        public Float32 rangeLo = 0.0f
+        public Float32 rangeHi = 0.0f
+        public bool density = false                                 # density：归一化到概率密度
+        public List<Float32> weights = null                         # weights：逐点权重，null/长度不足回退 1
+        public bool cumulative = false                              # cumulative：从左向右累积（含 density）
+        public Float32 bottom = 0.0f                                # bottom：柱底基线
+        public Int32 histType = DrawTypes.HIST_BAR                   # histtype：DrawTypes.HIST_*
+        public Int32 align = DrawTypes.HIST_ALIGN_MID                # align：DrawTypes.HIST_ALIGN_*
+        public Int32 orientation = DrawTypes.HIST_VERTICAL           # orientation：DrawTypes.HIST_*
+        public Float32 rwidth = 0.6f                                # rwidth：柱宽占箱距比例，<=0 取 0.6
+        public bool log = false                                     # log：频数按 log10(1+v) 缩放
+        public Int32 color = -1                                     # color：-1 走 mpl 配色循环
+        public string legendText = ""                               # label：图例文字（需 plt.legend(true)）
+        public bool stacked = false                                 # stacked：同箱多系列向上堆叠
+        public Float32 alpha = 1.0f                                 # alpha：0..1，白底混合近似
+
+        public void setBins( Int32 n ) { this.bins = n }
+
+        public void setRange( Float32 lo, Float32 hi )
+        {
+            this.hasRange = true
+            this.rangeLo = lo
+            this.rangeHi = hi
+        }
+
+        public void clearRange() { this.hasRange = false }
+
+        public void setWeights( List<Float32> w ) { this.weights = w }
+
+        public void setBottom( Float32 b ) { this.bottom = b }
+
+        public void setHistType( Int32 t ) { this.histType = t }
+
+        public void setAlign( Int32 a ) { this.align = a }
+
+        public void setOrientation( Int32 o ) { this.orientation = o }
+
+        public void setRwidth( Float32 w ) { this.rwidth = w }
+
+        public void setColor( Int32 c ) { this.color = c }
+
+        public void setLabel( string s ) { this.legendText = s }
+
+        public void setStacked( bool on ) { this.stacked = on }
+
+        public void setAlpha( Float32 a ) { this.alpha = a }
+
+        public void setLog( bool on ) { this.log = on }
+
+        public void setDensity( bool on ) { this.density = on }
+
+        public void setCumulative( bool on ) { this.cumulative = on }
+    }
+
     public class PlotSeries
     {
         string kind = "line"            # line / scatter / bar / hist / pie
@@ -205,6 +268,13 @@ namespace StatsPlot
         Float32 alpha = 1.0f
         List<Float32> sizes = null
         List<Int32> colors = null
+        # hist：柱底（bottoms 非空时逐箱覆盖 bottom）、宽度比例、对齐、方向、类型
+        Float32 bottom = 0.0f
+        List<Float32> bottoms = null
+        Float32 barWidth = 0.6f
+        Int32 histAlign = DrawTypes.HIST_ALIGN_MID
+        Int32 histOrientation = DrawTypes.HIST_VERTICAL
+        Int32 histType = DrawTypes.HIST_BAR
     }
 
     public class PlotMpl
@@ -223,6 +293,8 @@ namespace StatsPlot
         static Int32 _w = PlotLayout.defaultWidth
         static Int32 _h = PlotLayout.defaultHeight
         static Int32 _colorIdx = 0
+        # stacked hist：上一次堆叠到各箱的累计高度（figure/close 时清空）
+        static List<Float32> _histStackBase = null
 
         static Int32 ML = 56
         static Int32 MR = 16
@@ -264,6 +336,7 @@ namespace StatsPlot
             PlotMpl._gridLineWidth = 1
             PlotMpl._legend = false
             PlotMpl._colorIdx = 0
+            PlotMpl._histStackBase = null
         }
 
         # 清空并释放当前图
@@ -275,6 +348,7 @@ namespace StatsPlot
                 PlotMpl._c = null
             }
             PlotMpl._series = null
+            PlotMpl._histStackBase = null
         }
 
         # ── 标题 / 轴标签 / 图例 / 网格 ──────────────────────
@@ -406,13 +480,215 @@ namespace StatsPlot
         # 直方图：等宽分箱计数（bins<=0 取 10）
         public static void hist( List<Float32> values, Int32 bins )
         {
-            Int32 k = bins
-            if k <= 0
+            HistParams p = HistParams()
+            p.bins = bins
+            PlotMpl._addHist( values, p )
+        }
+
+        # 直方图 + 图例标签
+        public static void hist( List<Float32> values, Int32 bins, string legend )
+        {
+            HistParams p = HistParams()
+            p.bins = bins
+            p.legendText = legend
+            PlotMpl._addHist( values, p )
+        }
+
+        # 直方图 + 显式颜色
+        public static void hist( List<Float32> values, Int32 bins, Int32 color )
+        {
+            HistParams p = HistParams()
+            p.bins = bins
+            p.color = color
+            PlotMpl._addHist( values, p )
+        }
+
+        # 直方图 + 全参数（对标 matplotlib.pyplot.hist；SLang 无 kwargs，用 HistParams 传）
+        public static void hist( List<Float32> values, HistParams p )
+        {
+            if p == null
             {
-                k = 10
+                p = HistParams()
             }
-            HistData h = PlotData.hist( values, k, 64, 0, false )
-            PlotMpl._add( "hist", PlotData.indexSeq( h.counts.length ), h.counts, null, "" )
+            PlotMpl._addHist( values, p )
+        }
+
+        # 直方图：显式 bins 覆盖参数对象里的 bins（其余仍取 p）
+        public static void hist( List<Float32> values, Int32 bins, HistParams p )
+        {
+            if p == null
+            {
+                p = HistParams()
+            }
+            p.bins = bins
+            PlotMpl._addHist( values, p )
+        }
+
+        # 自定义直方图分箱：按 range 等宽切分，并依次应用 weights / density / cumulative / log
+        public static HistData histData( List<Float32> values, HistParams p )
+        {
+            HistData h = HistData()
+            h.breaks = List<Float32>()
+            h.counts = List<Float32>()
+            Int32 k = p.bins
+            if k <= 0 { k = 10 }
+            if k > 64 { k = 64 }
+
+            Float32 lo = 0.0f
+            Float32 hi = 1.0f
+            if p.hasRange && p.rangeHi > p.rangeLo
+            {
+                lo = p.rangeLo
+                hi = p.rangeHi
+            }
+            else if values != null && values.length > 0
+            {
+                lo = MathStatsF.minValue( values )
+                hi = MathStatsF.maxValue( values )
+                if hi <= lo { hi = lo + 1.0f }
+            }
+
+            Float32 step = ( hi - lo ) / SystemConvertFloat32( k )
+            Int32 i = 0
+            while i <= k
+            {
+                Float32 edge = lo + step * SystemConvertFloat32( i )
+                h.breaks.add( edge )
+                i = i + 1
+            }
+            i = 0
+            while i < k
+            {
+                h.counts.add( 0.0f )
+                i = i + 1
+            }
+
+            Float32 totalW = 0.0f
+            i = 0
+            while values != null && i < values.length
+            {
+                Float32 x = values._getItem_( i )
+                if x >= lo && x <= hi
+                {
+                    Int32 b = 0
+                    while b < k
+                    {
+                        Float32 a = h.breaks._getItem_( b )
+                        Float32 z = h.breaks._getItem_( b + 1 )
+                        if x >= a && ( x < z || ( b == k - 1 && x <= z ) )
+                        {
+                            Float32 w = 1.0f
+                            if p.weights != null && i < p.weights.length
+                            {
+                                w = p.weights._getItem_( i )
+                            }
+                            h.counts._setItem_( b, h.counts._getItem_( b ) + w )
+                            totalW = totalW + w
+                            break
+                        }
+                        b = b + 1
+                    }
+                }
+                i = i + 1
+            }
+
+            if p.density && totalW > 0.0f && step > 0.0f
+            {
+                i = 0
+                while i < k
+                {
+                    Float32 v = h.counts._getItem_( i ) / ( totalW * step )
+                    h.counts._setItem_( i, v )
+                    i = i + 1
+                }
+            }
+            if p.cumulative
+            {
+                List<Float32> cum = List<Float32>()
+                Float32 acc = 0.0f
+                i = 0
+                while i < k
+                {
+                    acc = acc + h.counts._getItem_( i )
+                    cum.add( acc )
+                    i = i + 1
+                }
+                h.counts = cum
+            }
+            if p.log
+            {
+                i = 0
+                while i < k
+                {
+                    Float32 v = h.counts._getItem_( i )
+                    if v < 0.0f { v = 0.0f }
+                    h.counts._setItem_( i, Mathf.log10( v + 1.0f ) )
+                    i = i + 1
+                }
+            }
+            ret h
+        }
+
+        static void _addHist( List<Float32> values, HistParams p )
+        {
+            PlotMpl._ensureFigure()
+            HistData h = PlotMpl.histData( values, p )
+            Int32 n = h.counts.length
+            List<Float32> bottoms = null
+            if p.stacked || p.histType == DrawTypes.HIST_BARSTACKED
+            {
+                bottoms = List<Float32>()
+                if PlotMpl._histStackBase == null || PlotMpl._histStackBase.length != n
+                {
+                    PlotMpl._histStackBase = List<Float32>()
+                    Int32 q = 0
+                    while q < n
+                    {
+                        PlotMpl._histStackBase.add( p.bottom )
+                        q = q + 1
+                    }
+                }
+                Int32 j = 0
+                while j < n
+                {
+                    Float32 baseline = PlotMpl._histStackBase._getItem_( j )
+                    bottoms.add( baseline )
+                    Float32 top = baseline + h.counts._getItem_( j )
+                    PlotMpl._histStackBase._setItem_( j, top )
+                    j = j + 1
+                }
+            }
+
+            PlotSeries s = PlotSeries()
+            s.kind = "hist"
+            s.xs = PlotData.indexSeq( n )
+            s.ys = h.counts
+            s.labels = h.labels
+            Int32 col = p.color
+            if col < 0 { col = PlotMpl._palette( PlotMpl._colorIdx ) }
+            s.color = DrawTypes.blendOver( col, p.alpha, DrawTypes.white() )
+            s.legendLabel = p.legendText
+            s.bottom = p.bottom
+            s.bottoms = bottoms
+            s.barWidth = p.rwidth
+            if s.barWidth <= 0.0f || s.barWidth > 1.0f { s.barWidth = 0.6f }
+            s.histAlign = p.align
+            if s.histAlign < DrawTypes.HIST_ALIGN_LEFT || s.histAlign > DrawTypes.HIST_ALIGN_RIGHT
+            {
+                s.histAlign = DrawTypes.HIST_ALIGN_MID
+            }
+            s.histOrientation = p.orientation
+            if s.histOrientation < DrawTypes.HIST_VERTICAL || s.histOrientation > DrawTypes.HIST_HORIZONTAL
+            {
+                s.histOrientation = DrawTypes.HIST_VERTICAL
+            }
+            s.histType = p.histType
+            if s.histType < DrawTypes.HIST_BAR || s.histType > DrawTypes.HIST_STEPFILLED
+            {
+                s.histType = DrawTypes.HIST_BAR
+            }
+            PlotMpl._series.add( s )
+            PlotMpl._colorIdx = PlotMpl._colorIdx + 1
         }
 
         # 饼图：数值 + 类目标签（独立面板）
@@ -431,12 +707,17 @@ namespace StatsPlot
             PlotMpl._add( kind, xs, ys, labels, legendLabel, mk, 3, 1.0f, null, null )
         }
 
-        static void _add( string kind, List<Float32> xs, List<Float32> ys, List<string> labels, string legendLabel, Int32 mk, Int32 size, Float32 alpha, List<Float32> sizes, List<Int32> colors )
+        static void _ensureFigure()
         {
             if PlotMpl._series == null
             {
                 PlotMpl.figure( PlotLayout.defaultWidth, PlotLayout.defaultHeight )
             }
+        }
+
+        static void _add( string kind, List<Float32> xs, List<Float32> ys, List<string> labels, string legendLabel, Int32 mk, Int32 size, Float32 alpha, List<Float32> sizes, List<Int32> colors )
+        {
+            PlotMpl._ensureFigure()
             PlotSeries s = PlotSeries()
             s.kind = kind
             s.xs = xs
@@ -469,7 +750,48 @@ namespace StatsPlot
             ret false
         }
 
-        # 汇总所有系列的 x 或 y 取值
+        # 是否存在横向直方图（决定类目轴放在 y 上）
+        static bool hasHorizontalHist()
+        {
+            Int32 i = 0
+            while i < PlotMpl._series.length
+            {
+                PlotSeries s = PlotMpl._series._getItem_( i )
+                if s.kind == "hist" && s.histOrientation == DrawTypes.HIST_HORIZONTAL
+                {
+                    ret true
+                }
+                i = i + 1
+            }
+            ret false
+        }
+
+        # 类目轴范围：每个类目占一格，中心 0..n-1，两端各留半格
+        static AxisRange categoryAxis( Int32 n )
+        {
+            if n < 1 { n = 1 }
+            Float32 hi = SystemConvertFloat32( n ) - 0.5f
+            ret AxisRange.create( -0.5f, hi )
+        }
+
+        # 柱 / 直方图系列的最大箱数（用于类目轴长度）
+        static Int32 barCount()
+        {
+            Int32 n = 0
+            Int32 i = 0
+            while i < PlotMpl._series.length
+            {
+                PlotSeries s = PlotMpl._series._getItem_( i )
+                if ( s.kind == "bar" || s.kind == "hist" ) && s.ys != null && s.ys.length > n
+                {
+                    n = s.ys.length
+                }
+                i = i + 1
+            }
+            ret n
+        }
+
+        # 汇总所有系列的 x 或 y 取值；柱 / 直方图把 bottom 计入数值范围
         static List<Float32> collect( bool useX )
         {
             List<Float32> all = List<Float32>()
@@ -484,7 +806,17 @@ namespace StatsPlot
                     Int32 j = 0
                     while j < src.length
                     {
-                        all.add( src._getItem_( j ) )
+                        Float32 v = src._getItem_( j )
+                        if !useX && ( s.kind == "bar" || s.kind == "hist" )
+                        {
+                            Float32 baseline = s.bottom
+                            if s.bottoms != null && j < s.bottoms.length
+                            {
+                                baseline = s.bottoms._getItem_( j )
+                            }
+                            v = v + baseline
+                        }
+                        all.add( v )
                         j = j + 1
                     }
                 }
@@ -535,17 +867,35 @@ namespace StatsPlot
             PlotCanvas c = PlotMpl._c
             Int32 black = DrawTypes.black()
 
-            # 汇总：柱 / 直方图 → y 轴零基，x 轴为类目位置（只标类目，不标数值）
-            bool categoryX = PlotMpl.hasBars()
+            # 汇总：柱 / 竖向直方图 → y 轴零基 + x 类目轴；横向直方图 → x 数值轴 + y 类目轴
+            bool categoryX = PlotMpl.hasBars() && !PlotMpl.hasHorizontalHist()
+            bool categoryY = PlotMpl.hasHorizontalHist()
             PlotLayout area = PlotData.layout( PlotMpl._w, PlotMpl._h, PlotMpl.ML, PlotMpl.MT, PlotMpl.MR, PlotMpl.MB, 16 )
-            PlotFrame f = ChartParts.frame( c, area, PlotData.seriesRange( PlotMpl.collect( true ), false ), PlotData.seriesRange( PlotMpl.collect( false ), categoryX ), 5, true, !categoryX )
+            AxisRange xr = PlotData.seriesRange( PlotMpl.collect( true ), false )
+            AxisRange yr = PlotData.seriesRange( PlotMpl.collect( false ), categoryX || categoryY )
+            if categoryX
+            {
+                xr = PlotMpl.categoryAxis( PlotMpl.barCount() )
+            }
+            if categoryY
+            {
+                yr = PlotMpl.categoryAxis( PlotMpl.barCount() )
+            }
+            PlotFrame f = ChartParts.frame( c, area, xr, yr, 5, true, !categoryX )
 
             if PlotMpl._grid
             {
                 Int32 gAxis = PlotMpl._gridAxis
-                if categoryX && gAxis == DrawTypes.GRID_AXIS_BOTH
+                if ( categoryX || categoryY ) && gAxis == DrawTypes.GRID_AXIS_BOTH
                 {
-                    gAxis = DrawTypes.GRID_AXIS_Y
+                    if categoryX
+                    {
+                        gAxis = DrawTypes.GRID_AXIS_Y
+                    }
+                    else
+                    {
+                        gAxis = DrawTypes.GRID_AXIS_X
+                    }
                 }
                 ChartParts.grid( c, f, 5, PlotMpl._gridColor, gAxis, PlotMpl._gridLineType, PlotMpl._gridLineWidth )
             }
@@ -582,16 +932,58 @@ namespace StatsPlot
             ret c
         }
 
-        # 单系列 → 小件：bar/hist 走 bars；line 走 lineSeries（节点 r=2）；scatter 走 markerSeries（r=3）
+        # 取某箱的柱底（bottoms 优先，否则统一 bottom）
+        static Float32 barBase( PlotSeries s, Int32 i )
+        {
+            if s.bottoms != null && i < s.bottoms.length
+            {
+                ret s.bottoms._getItem_( i )
+            }
+            ret s.bottom
+        }
+
+        # 单系列 → 小件：bar 走 bars；hist 走 histBars/histBarsH/stepSeries；
+        # line 走 lineSeries（节点 r=2）；scatter 走 markerSeries（r=3）
         static void _drawSeries( PlotCanvas c, PlotFrame f, PlotSeries s )
         {
             Int32 n = 0
             if s.ys != null { n = s.ys.length }
             if n == 0 { ret }
 
-            if s.kind == "bar" || s.kind == "hist"
+            if s.kind == "bar"
             {
                 ChartParts.bars( c, f, s.ys, s.labels, s.color, 0.6f, false, true, DrawTypes.black() )
+                ret
+            }
+
+            if s.kind == "hist"
+            {
+                if s.histOrientation == DrawTypes.HIST_HORIZONTAL
+                {
+                    ChartParts.histBarsH( c, f, s.ys, s.bottoms, s.bottom, s.labels, s.color, s.barWidth, s.histAlign, false, DrawTypes.black() )
+                    ret
+                }
+                if s.histType == DrawTypes.HIST_STEP
+                {
+                    List<Float32> stepXs = PlotData.indexSeq( n + 1 )
+                    List<Float32> stepYs = List<Float32>()
+                    Int32 j = 0
+                    while j < n
+                    {
+                        Float32 v = PlotMpl.barBase( s, j ) + s.ys._getItem_( j )
+                        stepYs.add( v )
+                        j = j + 1
+                    }
+                    stepYs.add( PlotMpl.barBase( s, n - 1 ) + s.ys._getItem_( n - 1 ) )
+                    ChartParts.stepSeries( c, f, stepXs, stepYs, stepXs.length, DrawTypes.LTY_SOLID, 1, s.color )
+                    ret
+                }
+                bool outline = false
+                if s.histType == DrawTypes.HIST_STEPFILLED
+                {
+                    outline = true
+                }
+                ChartParts.histBars( c, f, s.ys, s.bottoms, s.bottom, s.labels, s.color, s.barWidth, s.histAlign, outline, DrawTypes.black() )
                 ret
             }
 

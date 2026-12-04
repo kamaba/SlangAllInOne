@@ -151,6 +151,23 @@ void* mgpuModuleLoad(const void* data, long long size)
     return r == 0 ? m : 0;
 }
 
+/* §7.9（2026-12-04）：PTX 文本形态（Front 无 ptxas 机器走
+ * --gpu-module-to-binary=format=assembly）的装载入口——MLIR gpu-to-llvm
+ * 对 JIT 可编译对象发 mgpuModuleLoadJIT(ptr data, i32 numOptions)。
+ * cuModuleLoadData 按内容嗅探，PTX 文本直接接受，驱动 JIT
+ *（nvcuda.dll + DriverStore nvptxJitCompiler64.dll）现场编译到真机。 */
+void* mgpuModuleLoadJIT(const void* data, int numOptions)
+{
+    (void)numOptions;
+    ensure_ctors();
+    if (!ensure_cuda()) return 0;
+    CUmodule m = 0;
+    CUresult r = p_cuModuleLoadData(&m, data);
+    trace_result("cuModuleLoadData(JIT)", r);
+    if (r == 0) trace("cuModuleLoadData(JIT) ok");
+    return r == 0 ? m : 0;
+}
+
 void mgpuModuleUnload(void* m)
 {
     ensure_ctors();

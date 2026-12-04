@@ -1,5 +1,5 @@
 # ============================================================
-# AOTGPUTest - @GPU() 标注的 AOT 方法 MLIR GPU 编译测试
+# AOTGPUTest - @GPUAttr() 标注的 AOT 方法 MLIR GPU 编译测试
 # 大张量矩阵乘（C[M,N] = A[M,K] * B[K,N]，矩阵用一维数组存储）
 #
 # 三个实现对比：
@@ -15,12 +15,12 @@
 
 class AOTGPUTest
 {
-    # GPU kernel：@GPU( tile 宽, tile 高, tileNum, groupId,
-    #                   gridX, gridY, gridZ, blockX, blockY, blockZ,
-    #                   sharedMem, deviceId, kernelName )
+    # GPU kernel：@GPUAttr( tile 宽, tile 高, tileNum, groupId,
+    #                       gridX, gridY, gridZ, blockX, blockY, blockZ,
+    #                       sharedMem, deviceId, kernelName )
     # gridX=0 表示按循环上界自动推导块数；blockX=256 为默认线程块大小
     @AOT()
-    @GPU( 0, 0, 0, 0, 0, 0, 0, 256, 1, 1, 0, 0, "" )
+    @GPUAttr( 0, 0, 0, 0, 0, 0, 0, 256, 1, 1, 0, 0, "" )
     static void GpuMatMul( double[] a, double[] b, double[] c, int M, int N, int K )
     {
         int i = 0

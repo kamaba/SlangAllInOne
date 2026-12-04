@@ -1,0 +1,10 @@
+Project
+{
+    _main_()
+    {
+        CurveFittingTest.fun()
+    }
+    _before_()
+    {
+    }
+}

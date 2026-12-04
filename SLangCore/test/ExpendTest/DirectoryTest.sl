@@ -59,11 +59,61 @@ DirectoryTest
         IO.Directory.delete(path)
     }
 
+    # 测试目录扫描/复制/删除/协程异步等新方法
+    static testScanAndOps()
+    {
+        Console.println("===== DirectoryTest testScanAndOps =====")
+        string root = "test_scan_dir"
+
+        # 准备目录树：root/a.txt root/sub/b.txt root/sub/deep/c.txt
+        IO.Directory.createDirectory(root + "/sub/deep")
+        File.writeAllText(root + "/a.txt", "aaa")
+        File.writeAllText(root + "/sub/b.txt", "bbbb")
+        File.writeAllText(root + "/sub/deep/c.txt", "ccccc")
+
+        # 单层扫描
+        Console.println("listNames.count = " + IO.Directory.listNames(root).length.toString())
+        Console.println("getDirectories.count = " + IO.Directory.getDirectories(root).length.toString())
+        Console.println("getFilePaths.count = " + IO.Directory.getFilePaths(root).length.toString())
+
+        # 递归枚举
+        Console.println("walk.count = " + IO.Directory.walk(root).length.toString())
+        Console.println("enumerateFiles(All).count = " + IO.Directory.enumerateFiles(root, IO.SearchOption.AllDirectories).length.toString())
+
+        # isEmpty
+        Console.println("isEmpty(sub/deep) = " + IO.Directory.isEmpty(root + "/sub/deep").toString())
+
+        # 大小统计（3 + 4 + 5 = 12）
+        Console.println("getSize = " + IO.Directory.getSize(root).toString())
+
+        # 递归复制
+        bool copied = IO.Directory.copy(root, root + "_copy")
+        Console.println("copy ret = " + copied.toString())
+        Console.println("copy exists = " + IO.Directory.exists(root + "_copy").toString())
+        Console.println("copy getSize = " + IO.Directory.getSize(root + "_copy").toString())
+
+        # 移动（重命名副本）
+        bool moved = IO.Directory.move(root + "_copy", root + "_moved")
+        Console.println("move ret = " + moved.toString())
+        Console.println("moved exists = " + IO.Directory.exists(root + "_moved").toString())
+
+        # 协程异步：异步删除副本，awaitTask 等待完成
+        var t = IO.Directory.deleteRecursiveAsync(root + "_moved")
+        t.awaitTask()
+        Console.println("async delete exists = " + IO.Directory.exists(root + "_moved").toString())
+
+        # 递归删除原目录
+        bool del = IO.Directory.deleteRecursive(root)
+        Console.println("deleteRecursive ret = " + del.toString())
+        Console.println("exists after delete = " + IO.Directory.exists(root).toString())
+    }
+
     static fun()
     {
         Console.println("===== DirectoryTest =====")
         testCreateExistsDelete()
         testCurrentDirectory()
         testListFiles()
+        testScanAndOps()
     }
 }

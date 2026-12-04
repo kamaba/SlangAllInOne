@@ -131,10 +131,10 @@ public class PlotFrame
 # ── 直方图 ─────────────────────────────────────────────────────────────────
 public class HistData
 {
-    List<Float32> breaks = null
-    List<Float32> counts = null
+    public List<Float32> breaks = null
+    public List<Float32> counts = null
     # 每个柱子的类目标签（可选：柱数少时用区间起点做标签）
-    List<string> labels = null
+    public List<string> labels = null
 }
 
 # ── 箱线图 ─────────────────────────────────────────────────────────────────

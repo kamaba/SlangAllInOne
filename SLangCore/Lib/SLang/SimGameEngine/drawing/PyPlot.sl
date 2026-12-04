@@ -10,7 +10,7 @@
 #   plot(x, y) / plot(y)          折线
 #   scatter(x, y)                 散点
 #   bar(labels, values)           柱状
-#   hist(values, bins)            直方图
+#   hist(values, bins)            直方图（全参数走 StatsPlot.HistParams）
 #   pie(values, labels)           饼图（独立面板）
 #   title(s) / xlabel(s) / ylabel(s)
 #   legend(on) / grid(on)
@@ -161,6 +161,37 @@ public class PyPlot
         StatsPlot.PlotMpl.hist( values, bins )
     }
 
+    # 直方图 + 图例标签
+    public static void hist( List<Float32> values, Int32 bins, string legend )
+    {
+        StatsPlot.PlotMpl.hist( values, bins, legend )
+    }
+
+    # 直方图 + 显式颜色
+    public static void hist( List<Float32> values, Int32 bins, Int32 color )
+    {
+        StatsPlot.PlotMpl.hist( values, bins, color )
+    }
+
+    # 新建直方图参数对象（bins/range/density/weights/cumulative/bottom/
+    # histtype/align/orientation/rwidth/log/color/label/stacked/alpha）
+    public static StatsPlot.HistParams histParams()
+    {
+        ret StatsPlot.HistParams()
+    }
+
+    # 直方图 + 全参数对象（对标 matplotlib.pyplot.hist 的关键字参数）
+    public static void hist( List<Float32> values, StatsPlot.HistParams p )
+    {
+        StatsPlot.PlotMpl.hist( values, p )
+    }
+
+    # 直方图：显式 bins 覆盖参数对象里的 bins
+    public static void hist( List<Float32> values, Int32 bins, StatsPlot.HistParams p )
+    {
+        StatsPlot.PlotMpl.hist( values, bins, p )
+    }
+
     # 饼图：数值 + 类目标签（独立面板）
     public static void pie( List<Float32> values, List<string> labels )
     {
@@ -178,7 +209,12 @@ public class PyPlot
     # 渲染并保存为 PNG（按扩展名推断格式；这里固定 PNG）
     public static bool savefig( string path )
     {
-        StatsPlot.PlotCanvas c = StatsPlot.PlotMpl.render()
+        ret PyPlot.savefigCanvas( StatsPlot.PlotMpl.render(), path )
+    }
+
+    # 保存任意 PlotCanvas 为 PNG（箱线图等非 plt 会话画布也走这里）
+    public static bool savefigCanvas( StatsPlot.PlotCanvas c, string path )
+    {
         if c == null
         {
             ret false

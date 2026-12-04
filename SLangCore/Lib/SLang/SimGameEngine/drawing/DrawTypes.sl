@@ -72,6 +72,21 @@ public class DrawTypes
     public static Int32 PLOT_BOTH = 2
     public static Int32 PLOT_STEPS = 3
 
+    # ── 直方图类型（matplotlib hist(histtype=)；stepfilled 用填充柱近似）──
+    public static Int32 HIST_BAR = 0
+    public static Int32 HIST_BARSTACKED = 1
+    public static Int32 HIST_STEP = 2
+    public static Int32 HIST_STEPFILLED = 3
+
+    # ── 直方图对齐（matplotlib hist(align=)：柱中心相对类目槽左/中/右）──
+    public static Int32 HIST_ALIGN_LEFT = 0
+    public static Int32 HIST_ALIGN_MID = 1
+    public static Int32 HIST_ALIGN_RIGHT = 2
+
+    # ── 直方图方向（matplotlib hist(orientation=)）──
+    public static Int32 HIST_VERTICAL = 0
+    public static Int32 HIST_HORIZONTAL = 1
+
     # ── 默认字体（3x5 位图字符宽高）──
     public static Int32 GLYPH_W = 3
     public static Int32 GLYPH_H = 5

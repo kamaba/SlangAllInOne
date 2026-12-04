@@ -1,11 +1,12 @@
 # =========================================================================
-# PyPlotDemo.sl —— 对标 Runoob Matplotlib Pyplot 的六种示例
+# PyPlotDemo.sl —— 对标 Runoob Matplotlib Pyplot 的七种示例
 # 运行：slang <本工程目录>
-# 产物：out/ 下六张 PNG；终端同时打印每张图的 ASCII 预览
+# 产物：out/ 下七张 PNG；终端同时打印每张图的 ASCII 预览
 # =========================================================================
 
 import Std;
 import Math;
+import SimGameEngine;
 
 class PyPlotDemo
 {
@@ -131,7 +132,36 @@ class PyPlotDemo
         plt.show()
     }
 
-    # 6. 饼图（Runoob Pie 章节，独立面板）
+    # 6. 直方图全参数（Runoob Hist 章节：range/density/cumulative/histtype/rwidth/color/label）
+    static void demoHistParams()
+    {
+        plt.figure()
+        List<Float32> v = List<Float32>()
+        v.add( 10.0f ); v.add( 11.0f ); v.add( 12.0f ); v.add( 12.0f ); v.add( 13.0f )
+        v.add( 14.0f ); v.add( 15.0f ); v.add( 16.0f ); v.add( 16.0f ); v.add( 18.0f )
+        StatsPlot.HistParams p = plt.histParams()
+        p.setBins( 6 )
+        p.setRange( 10.0f, 17.0f )
+        p.setDensity( true )
+        p.setCumulative( true )
+        p.setHistType( DrawTypes.HIST_STEPFILLED )
+        p.setAlign( DrawTypes.HIST_ALIGN_LEFT )
+        p.setRwidth( 0.8f )
+        p.setColor( DrawTypes.rgb( 31, 119, 180 ) )
+        p.setLabel( "CDF" )
+        p.setAlpha( 0.8f )
+        plt.hist( v, p )
+        plt.title( "HIST PARAMETERS" )
+        plt.xlabel( "VALUE" )
+        plt.ylabel( "CDF" )
+        plt.legend( true )
+        plt.grid( true )
+        bool ok = plt.savefig( "out/hist_params.png" )
+        Console.println( "[hist params] savefig -> " + ok.toString() )
+        plt.show()
+    }
+
+    # 7. 饼图（Runoob Pie 章节，独立面板）
     static void demoPie()
     {
         plt.figure()
@@ -160,6 +190,7 @@ class PyPlotDemo
         PyPlotDemo.demoBar()
         PyPlotDemo.demoScatter()
         PyPlotDemo.demoHist()
+        PyPlotDemo.demoHistParams()
         PyPlotDemo.demoPie()
         Console.println( "===== PyPlotDemo done =====" )
     }

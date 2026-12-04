@@ -351,6 +351,7 @@
       { "class": "PlotCanvas" },
       { "class": "Plot" },
       { "class": "PlotSeries" },
+      { "class": "HistParams" },
       { "class": "PlotMpl" },
       { "class": "PlotIo" }
     ]}

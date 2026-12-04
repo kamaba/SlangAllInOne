@@ -180,6 +180,33 @@ DrawCanvas h = DrawChart.pie( ys, labels, p )     # 饼图 + 右侧图例
 | `curve(xs,ys,p)` | 强制折线；把函数采样点传进来即函数曲线 |
 | `hist(values,bins,p)` | 直方图；bins<=0 自动 Sturges 分箱 |
 | `barplot(values,labels,p)` | 条形图；labels 可为 null |
+
+### 4.2b mpl 会话直方图参数
+
+`plt.hist(values, p)` 用 `plt.histParams()` 创建的参数对象接收 Runoob `hist()` 的同名参数；旧调用 `plt.hist(values, bins)` 保持可用。
+
+```sl
+StatsPlot.HistParams p = plt.histParams()
+p.setBins( 30 )
+p.setRange( 10.0f, 20.0f )
+p.setDensity( true )
+p.setCumulative( true )
+p.setWeights( weights )
+p.setBottom( 1.0f )
+p.setHistType( DrawTypes.HIST_STEPFILLED )
+p.setAlign( DrawTypes.HIST_ALIGN_MID )
+p.setOrientation( DrawTypes.HIST_VERTICAL )
+p.setRwidth( 0.8f )
+p.setColor( DrawTypes.blue() )
+p.setLabel( "SAMPLES" )
+p.setStacked( true )
+p.setAlpha( 0.8f )
+p.setLog( false )
+plt.hist( values, p )
+plt.legend( true )
+```
+
+规则：`bins<=0` 取 10、`>64` 截断到 64；`range` 未设取数据 `min..max`；`density` 按权重和×箱宽归一化，`cumulative` 在其上累加，`log` 最后按 `log10(1+v)` 变换；`rwidth` 默认 0.6，`<=0` 或 `>1` 回退；`color=-1` 走 mpl 8 色循环；`stacked` 与 `HIST_BARSTACKED` 均为逐箱向上累加；`orientation=HIST_HORIZONTAL` 时数值轴为 x、类目轴为 y。`**kwargs` 目前只接 `alpha`，`edgecolors` / `linewidths` / `cmap` 等未实现。
 | `boxplot(flat,sizes,labels,p)` | 箱线图；`flat` 是各组数据顺序拼接的扁平列表，`sizes[i]` 是第 i 组长度 |
 | `pie(values,labels,p)` | 饼图，右侧图例显示标签与百分比 |
 
@@ -223,6 +250,9 @@ DrawChart.legend( ch, labels, colors, p )
 | 线型 | `LTY_SOLID` / `LTY_DASHED` / `LTY_DOTTED` / `LTY_DASHDOT` |
 | 点符号 | `PCH_NONE` / `PCH_CIRCLE` / `PCH_SQUARE` / `PCH_PIXEL` |
 | plot 类型 | `PLOT_POINTS` / `PLOT_LINES` / `PLOT_BOTH` / `PLOT_STEPS` |
+| histogram 类型 | `HIST_BAR` / `HIST_BARSTACKED` / `HIST_STEP` / `HIST_STEPFILLED` |
+| histogram 对齐 | `HIST_ALIGN_LEFT` / `HIST_ALIGN_MID` / `HIST_ALIGN_RIGHT` |
+| histogram 方向 | `HIST_VERTICAL` / `HIST_HORIZONTAL` |
 | 图例位置 | `LEGEND_TOPRIGHT` / `LEGEND_TOPLEFT` / `LEGEND_BOTTOMRIGHT` / `LEGEND_BOTTOMLEFT` |
 | 常用色（方法） | `black()` / `white()` / `red()` / `green()` / `blue()` / `gray()` / `lightGray()` |
 | 调色板 | `palette(i)` — R 默认 8 色循环 |

@@ -1,0 +1,52 @@
+{
+  "project": {
+    "name": "CurveFittingTest",
+    "desc": "Runoob ML 过拟合/欠拟合/偏差方差用例：sin+噪声数据的多项式拟合（1/3/15 阶）、留出法泛化诊断、学习曲线、Bootstrap 偏差-方差分解（含 PNG 图表）",
+    "mainVersion": 0,
+    "subVersion": 0,
+    "buildVersion": 1,
+    "buildSubVersion": 0
+  },
+  "source": { "root": "." },
+  "compile": {
+    "optimize": false,
+    "target": "x64",
+    "debug": true,
+    "isUseForceSemiColonInLineEnd": true,
+    "isForceUseClassKey": false,
+    "isSupportDoublePlus": false,
+    "requireSameNumericTypes": false
+  },
+  // PyPlot.sl 不在引擎 compileFiles 内（savefig 依赖 SLangImage），由本工程编译。
+  "compileFiles": {
+    "files": [
+      { "path": "../../../Lib/SLang/SimGameEngine/drawing/PyPlot.sl", "group": "default", "tag": "base", "ignore": false, "priority": 0 },
+      { "path": "CurveFittingTest.sl", "group": "default", "tag": "test", "ignore": false, "priority": 1 },
+      { "path": "CurveFittingTest.sp", "group": "default", "tag": "test", "ignore": false, "priority": 2 }
+    ]
+  },
+  "compileFilter": { "isAllGroup": true, "isAllTag": true },
+  "global": {
+    "imports": [
+      "Std.Console"
+    ],
+    "replace": {}
+  },
+  "references": [
+    { "path": "../../../../out/export/Core/Core.module.slb" },
+    { "path": "../../../../out/export/Std/Std.module.slb" },
+    { "path": "../../../../out/export/Math/Math.module.slb" },
+    { "path": "../../../../out/export/SimGameEngine/SimGameEngine.module.slb", "name": "SimGameEngine" },
+    { "path": "../../../../out/export/SLangImage/SLangImage.module.json", "name": "SLangImage" }
+  ],
+  "struct": [
+  ],
+  "export": {
+    "moduleName": "CurveFittingTest",
+    "outputDir": "..\\..\\..\\..\\out\\export",
+    "versionMain": 1,
+    "versionSub": 0,
+    "versionPatch": 0,
+    "includeMetadata": true
+  }
+}

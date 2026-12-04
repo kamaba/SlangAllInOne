@@ -71,7 +71,7 @@
       { "path": "Isolate/StreamBridge.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
       { "path": "FFI/Library.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
       { "path": "FFI/Struct.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
-      { "path": "GPU/GPU.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
+      { "path": "GPU/GPUAttr.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
       { "path": "Zip/Zip.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
       { "path": "Zip/GZip.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
       { "path": "Encoding/Base64.sl", "group": "std", "tag": "core", "ignore": false, "priority": 0 },
@@ -237,7 +237,7 @@
       },
       { "namespace": "GPU", "children":
          [
-             { "class": "GPU" }
+             { "class": "GPUAttr" }
          ]
       },
       { "namespace": "FFI", "children":
@@ -326,6 +326,7 @@
     { "name": "SystemDirectoryCreate",         "returnType": "bool",  "params": ["string"], "isVariadic": false, "cvmFunction": "libstd_dir_create" },
     { "name": "SystemDirectoryDelete",         "returnType": "bool",  "params": ["string"], "isVariadic": false, "cvmFunction": "libstd_dir_delete" },
     { "name": "SystemDirectoryGetFiles",       "returnType": "string","params": ["string"], "isVariadic": false, "cvmFunction": "libstd_dir_list" },
+    { "name": "SystemDirectoryMove",           "returnType": "bool",  "params": ["string", "string"], "isVariadic": false, "cvmFunction": "libstd_dir_move" },
     { "name": "SystemPathCombine",             "returnType": "string","params": ["string", "string"], "isVariadic": false, "cvmFunction": "libstd_path_combine" },
     { "name": "SystemPathGetDirectory",        "returnType": "string","params": ["string"], "isVariadic": false, "cvmFunction": "libstd_path_get_directory" },
     { "name": "SystemPathGetFilename",         "returnType": "string","params": ["string"], "isVariadic": false, "cvmFunction": "libstd_path_get_filename" },

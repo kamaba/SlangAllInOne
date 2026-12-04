@@ -1,0 +1,10 @@
+Project
+{
+    _main_()
+    {
+        DataUnderstandingTest.fun()
+    }
+    _before_()
+    {
+    }
+}

@@ -32,6 +32,18 @@ class MathRTest
         ret d < 0.0001d
     }
 
+    # Float32 版近似判定（跨模块默认参方法 approximately 在消费方解析不到，
+    # 测试侧自足实现）
+    static bool nearF( Float32 a, Float32 b )
+    {
+        Float32 d = a - b
+        if d < 0.0f
+        {
+            d = 0.0f - d
+        }
+        ret d < 0.001f
+    }
+
     static List<Float64> oneToFour()
     {
         List<Float64> v = List<Float64>()
@@ -184,6 +196,92 @@ class MathRTest
         MathRTest.check( "vec.modeValue", MathVec.modeValue( raw ) == 1.0d )
     }
 
+    static testVectorize()
+    {
+        Console.println( "===== MathRTest.testVectorize =====" )
+        # ── Mathd（Float64 通道）────────────────────────────
+        List<Float64> v = MathRTest.oneToFour()
+        List<Float64> s = Mathd.sin( v )
+        MathRTest.check( "vec64.sin len", s.length == 4 )
+        MathRTest.check( "vec64.sin[0]", MathRTest.near( s._getItem_( 0 ), 0.84147d ) )
+        List<Float64> sq = Mathd.sqrt( v )
+        MathRTest.check( "vec64.sqrt[3]", MathRTest.near( sq._getItem_( 3 ), 2.0d ) )
+        List<Float64> pw = Mathd.pow( v, 2.0d )
+        MathRTest.check( "vec64.pow x^2", MathRTest.near( pw._getItem_( 2 ), 9.0d ) )
+        List<Float64> ne = Mathd.abs( Mathd.log( Mathd.exp( v ) ) )
+        MathRTest.check( "vec64.exp/log/abs", MathRTest.near( ne._getItem_( 1 ), 2.0d ) )
+        List<Float64> fr = Mathd.floor( Mathd.round( Mathd.ceil( v ) ) )
+        MathRTest.check( "vec64.ceil/round/floor", MathRTest.near( fr._getItem_( 1 ), 2.0d ) )
+        # 入参不被修改（返回新 List）
+        MathRTest.check( "vec64.no mutation", MathRTest.near( v._getItem_( 2 ), 3.0d ) )
+        # null 入参返回空列表
+        List<Float64> nl = null
+        MathRTest.check( "vec64.null -> empty", Mathd.sin( nl ).length == 0 )
+
+        # ── Mathf（Float32 通道）────────────────────────────
+        List<Float32> f = List<Float32>()
+        f.add( 1.0f )
+        f.add( 4.0f )
+        List<Float32> fsq = Mathf.sqrt( f )
+        MathRTest.check( "vec32.sqrt[1]", fsq._getItem_( 1 ) == 2.0f )
+        # 注：跨模块静态调用的返回值链式 ._getItem_() 直接作另一调用的实参时，
+        # 前端解析链会失败（既有限制，MathVec.seq 等旧方法同样复现），
+        # 故取值先落局部变量再传入（比较表达式内的链式取值不受影响）
+        List<Float32> fcos = Mathf.cos( f )
+        MathRTest.check( "vec32.cos[0]", MathRTest.nearF( fcos._getItem_( 0 ), 0.5403f ) )
+        MathRTest.check( "vec32.pow", Mathf.pow( f, 2.0f )._getItem_( 1 ) == 16.0f )
+
+        # ── Mathf（Int32 通道：用户示例 sin(List<int>)）──────
+        List<Int32> ints = List<Int32>()
+        ints.add( 0 )
+        ints.add( 1 )
+        ints.add( 2 )
+        List<Float32> isin = Mathf.sin( ints )
+        MathRTest.check( "vecInt.sin len==3", isin.length == 3 )
+        MathRTest.check( "vecInt.sin[0]==0", isin._getItem_( 0 ) == 0.0f )
+        MathRTest.check( "vecInt.sin[1]", MathRTest.nearF( isin._getItem_( 1 ), 0.8415f ) )
+        MathRTest.check( "vecInt.sqrt[1]", Mathf.sqrt( ints )._getItem_( 1 ) == 1.0f )
+        List<Float32> iexp = Mathf.exp( ints )
+        MathRTest.check( "vecInt.exp[1]", MathRTest.nearF( iexp._getItem_( 1 ), 2.7183f ) )
+        List<Float32> icos = Mathf.cos( ints )
+        MathRTest.check( "vecInt.cos[0]", MathRTest.nearF( icos._getItem_( 0 ), 1.0f ) )
+
+        # ── Array<T> 直操作重载（Mathd/Mathf：入参/返回均为 Array，返回新数组）──
+        # 与 List 版同一底层通道（SystemMathVec*），仅入口免 List 包装；
+        # 链式 .toArray() 直接作另一调用实参仍受上方既有限制，故先落局部变量。
+        Array<Float64> a64 = MathRTest.oneToFour().toArray()
+        Array<Float64> sinA64 = Mathd.sin( a64 )
+        MathRTest.check( "arr64.sin len", sinA64.length == 4 )
+        MathRTest.check( "arr64.sin[0]", MathRTest.near( sinA64._getItem_( 0 ), 0.84147d ) )
+        Array<Float64> sqrtA64 = Mathd.sqrt( a64 )
+        MathRTest.check( "arr64.sqrt[3]", MathRTest.near( sqrtA64._getItem_( 3 ), 2.0d ) )
+        Array<Float64> powA64 = Mathd.pow( a64, 2.0d )
+        MathRTest.check( "arr64.pow x^2", MathRTest.near( powA64._getItem_( 2 ), 9.0d ) )
+        MathRTest.check( "arr64.no mutation", a64._getItem_( 2 ) == 3.0d )
+
+        List<Float32> fl = List<Float32>()
+        fl.add( 1.0f )
+        fl.add( 4.0f )
+        Array<Float32> a32 = fl.toArray()
+        Array<Float32> sqrtA32 = Mathf.sqrt( a32 )
+        MathRTest.check( "arr32.sqrt[1]", sqrtA32._getItem_( 1 ) == 2.0f )
+        MathRTest.check( "arr32.pow[1]", Mathf.pow( a32, 2.0f )._getItem_( 1 ) == 16.0f )
+        MathRTest.check( "arr32.no mutation", a32._getItem_( 1 ) == 4.0f )
+        Array<Float32> zero32 = Array<Float32>( 0 )
+        MathRTest.check( "arr32.empty -> len 0", Mathf.sin( zero32 ).length == 0 )
+
+        List<Int32> il = List<Int32>()
+        il.add( 0 )
+        il.add( 1 )
+        il.add( 2 )
+        Array<Int32> ai32 = il.toArray()
+        Array<Float32> sinAI32 = Mathf.sin( ai32 )
+        MathRTest.check( "arrInt.sin len==3", sinAI32.length == 3 )
+        MathRTest.check( "arrInt.sin[0]==0", sinAI32._getItem_( 0 ) == 0.0f )
+        MathRTest.check( "arrInt.sin[1]", MathRTest.nearF( sinAI32._getItem_( 1 ), 0.8415f ) )
+        MathRTest.check( "arrInt.sqrt[1]", Mathf.sqrt( ai32 )._getItem_( 1 ) == 1.0f )
+    }
+
     static fun()
     {
         Console.println( "===== MathRTest: R base 扩展四类函数 =====" )
@@ -191,6 +289,7 @@ class MathRTest
         MathRTest.testStats()
         MathRTest.testDist()
         MathRTest.testVec()
+        MathRTest.testVectorize()
         string result = "===== MathRTest PASS=" + MathRTest.pass.toString() + " FAIL=" + MathRTest.fail.toString() + " ====="
         Console.println( result )
     }

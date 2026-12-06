@@ -200,6 +200,45 @@ glabels.add( "B" )
 StatsPlot.PlotCanvas c6 = StatsPlot.Plot.boxplot( flat, sizes, glabels, "Groups" )
 ```
 
+### 4.1 r5 新增图表（doc/27：分组柱 / 堆叠柱 / 堆叠面积 / 热力图 / 表格）
+
+```sl
+# ── 分组/堆叠柱（R barplot beside=TRUE / stacked）──────────────
+# 多序列类目柱；跨模块契约同 boxplot：多序列以「扁平向量 + sizes」传入
+#（flat = 各序列数据顺序拼接，sizes[i] = 第 i 个序列长度）
+StatsPlot.PlotCanvas g1 = StatsPlot.Plot.barplotGrouped( flat, sizes, seriesNames, groupLabels, "Grouped" )
+StatsPlot.PlotCanvas g2 = StatsPlot.Plot.barplotStacked( flat, sizes, seriesNames, groupLabels, "Stacked" )
+
+# ── 堆叠面积（matplotlib stackplot；xs 为 null 时横轴 0..n-1）──
+StatsPlot.PlotCanvas g3 = StatsPlot.Plot.areaplot( xs, flat, sizes, seriesNames, "Areas" )
+
+# ── 热力图（rows×cols 网格 + 自动色阶 + 行列标签）──────────────
+StatsPlot.PlotCanvas g4 = StatsPlot.Plot.heatmap( values, rows, cols, rowLabels, colLabels, "Heat" )
+
+# ── 表格渲染（CSV 文本直渲：表头灰底 + 斑马纹 + 网格线，前 maxRows 行）
+StatsPlot.PlotCanvas g5 = StatsPlot.Plot.tableGridCsv( csvText, 12, "Table" )
+```
+
+- 上述四种工厂的 y 轴零基（堆叠取各组行和峰值、分组取全体最大值、
+  面积取逐点累计和峰值），带图例（seriesNames）。
+- `tableGridCsv` 是 RData CSV 桥的渲染端：`RData.RTable.toCsvText()` /
+  `RFactor.table().toCsvText()` 产物直接可画。
+- 会话门面（`StatsPlot.PlotMpl`，仿 matplotlib pyplot）同批补齐 DataFrame
+  直画：`figure(w,h)` 后 `plotDf(df, xCol, yCol, legend)` / `plotDfAll(df)` /
+  `barDf(df)` / `barDf(df, stacked)` / `histDf(df, bins)` / `pieDf(df, colName)`，
+  `render()` 出画布、`close()` 收尾；`@Nickname("plt")` 门面 `PyPlot.*`
+  同名转发（消费方工程编译 PyPlot.sl，先例 test/Other/PyPlot）。
+
+### 4.2 CSV 数据桥（RData → 图表）
+
+```sl
+# RData.RTable → 散点图（与手工拆列 Plot.scatter 像素一致）
+DrawCanvas a = RDataChart.plotCsvColumns( csvText, "", "sales", "profit" )
+```
+
+- `RDataChart.plotCsvColumns(csvText, title, xCol, yCol)`：CSV 文本直进
+  散点图（跨模块走 CSV 文本桥，规避嵌套泛型传参限制，doc/27 D9）。
+
 ---
 
 ## 5. 输出通道

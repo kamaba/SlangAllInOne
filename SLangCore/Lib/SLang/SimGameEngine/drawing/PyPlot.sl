@@ -198,6 +198,42 @@ public class PyPlot
         StatsPlot.PlotMpl.pie( values, labels )
     }
 
+    # ── DataFrame 直录（doc/27 P3；CSV → df → 图的 plt 门面）──
+    public static void plotDf( StatsPlot.DataFrame df, string xCol, string yCol, string legend )
+    {
+        StatsPlot.PlotMpl.plotDf( df, xCol, yCol, legend )
+    }
+
+    public static void plotDfAll( StatsPlot.DataFrame df )
+    {
+        StatsPlot.PlotMpl.plotDfAll( df )
+    }
+
+    public static void barDf( StatsPlot.DataFrame df )
+    {
+        StatsPlot.PlotMpl.barDf( df )
+    }
+
+    public static void barDf( StatsPlot.DataFrame df, bool stacked )
+    {
+        StatsPlot.PlotMpl.barDf( df, stacked )
+    }
+
+    public static void histDf( StatsPlot.DataFrame df, Int32 bins )
+    {
+        StatsPlot.PlotMpl.histDf( df, bins )
+    }
+
+    public static StatsPlot.PlotCanvas boxplotDf( StatsPlot.DataFrame df )
+    {
+        ret StatsPlot.PlotMpl.boxplotDf( df )
+    }
+
+    public static void pieDf( StatsPlot.DataFrame df, string colName )
+    {
+        StatsPlot.PlotMpl.pieDf( df, colName )
+    }
+
     # ── 渲染 ───────────────────────────────────────────────
 
     # 渲染当前图，返回画布（饼图复用 StatsPlot.Plot.pie 的独立画布）

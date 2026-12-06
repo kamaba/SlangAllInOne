@@ -1,138 +1,116 @@
 # 标签与跳转（label / goto）
 
-`label` 用于给一个位置命名，`goto` 用于跳转到该位置。二者通常成对出现，用来在普通顺序控制流之外做定向跳转（例如跳出深层嵌套、集中收尾、异常兜底）。
+`label` 用于给当前函数中的一个位置命名，`goto` 用于跳转到该位置。二者通常在普通顺序控制流之外做定向跳转，例如跳出多层嵌套、集中收尾或用跳转组织循环。
+
+> **重要：`goto` 只能跳转到当前函数内定义的标签。** 标签不是全局符号，不能写 `命名空间.类.函数.标签名`，也不能用 `goto Other.cleanup;` 跳到其他函数。跨函数限定名写法会在编译期报错（LID 12280：使用goto跳转，标签[...]未在本函数中定义!!）。
 
 ## 1. 基本用法
 
 - `label 名称;` 声明一个标签（不带动任何代码，单独成句）。
-- `goto 名称;` 跳转到同函数内该标签所在位置。
-- 标签名与变量名同名规则一致（字母 / 数字 / 下划线，不以数字开头，不能是关键字）。
+- `goto 名称;` 跳转到**当前函数内**该标签所在位置；标签可以写在 `goto` 之前（后向跳转）或之后（前向跳转）。
+- `goto` 后面只接受一个标识符，不能写表达式、括号或带点的限定名。
+- 标签名与变量名使用同一套标识符规则（字母 / 数字 / 下划线，不以数字开头，不能是关键字）。
+- 同一函数内标签不能重名（LID 12281）；当前函数内找不到目标标签会报 LID 12280。
 
-```sl
-function process()
-{
-    for (int i = 0, i < 10, i = i + 1)
-    {
-        for (int j = 0, j < 10, j = j + 1)
-        {
-            if (i * j > 20)
-            {
-                # 内层条件满足时，直接跳出两层循环
-                goto done
+### 前向跳转：跳出多层嵌套
+
+```s
+class GotoDemo {
+    static process() {
+        int i = 0
+        while i < 10 {
+            int j = 0
+            while j < 10 {
+                if i * j > 20 {
+                    goto done;
+                }
+                j++
             }
+            i++
         }
+    label done;
+        global.println("done")
     }
-    label done
-    {
-        Console.println("done")
+
+    static fun() {
+        process()
     }
 }
-
-process()
 ```
 
-> 说明：`goto done` 只能跳到**同名标签所在位置**。因为 `done` 定义在函数末尾，这里实现的是「满足条件就直接结束循环并收尾」的效果。
+`done` 与 `goto done;` 都在 `process()` 方法内，因此是合法跳转。
 
-## 2. 跨函数跳转（限定名）
+### 后向跳转：用 goto 组成循环
 
-同一函数内的标签可直接用名字跳转；要跳到**别的全局函数里的标签**，需要写全限定名：`命名空间.类.函数.标签名`。
+```s
+class GotoDemo {
+    static fun() {
+        int i = 0
+        label loopStart;
+        i++
+        if i < 5 {
+            goto loopStart;
+        }
+        global.println("i=" + i.toString())
+    }
+}
+```
 
-```sl
-# 在另一个函数里跳回全局函数 MyTool.cleanup 的标签
-function main()
-{
-    # ... 处理过程中遇到致命错误 ...
-    goto MyTool.cleanup
+### 错误示例：跨函数跳转（不要这样写）
+
+```s
+class GotoDemo {
+    static fun() {
+        # 错误：Other.cleanup 是另一个函数里的标签，不在当前函数中
+        goto Other.cleanup;
+    }
 }
 
-namespace MyTool
-{
-    function cleanup()
-    {
-        # 统一的收尾逻辑
-        Console.println("cleanup")
+class Other {
+    static cleanup() {
     label cleanup;
+        global.println("cleanup")
     }
 }
-
-main()
 ```
 
-> 约定：限定名按 `命名空间.类.函数.标签名` 顺序写。类与命名空间可省略（当函数处在对应作用域时）；标签名永远写在最后。
+编译器会把 `Other` 当作标签名并在当前函数中查找，最终报 LID 12280：`使用goto跳转，标签[Other]未在本函数中定义!!`。
 
-## 3. 块形式标签（try / finally 捕获）
+## 2. 标签作用域与约束
 
-标签不仅能单独成句，也能包住一段代码块：
+- **只在本函数内跳转**：标签的作用域是当前函数，不存在 `命名空间.类.函数.标签名` 这种跨函数限定写法。
+- **只接受标签名**：`goto retry;` 合法；`goto(名称)`、`goto 表达式`、`goto Other.cleanup` 都不合法。
+- **标签不可重名**：同一函数内重复定义同名标签会报 LID 12281。
+- **不要跳进作用域内部**：目标标签应位于当前函数内可合法到达的位置，不能跳入局部变量仍未初始化的块中。
+- 与 `for` / `while` / `switch` 自带的中断语句不同：`label`/`goto` 是更底层的定向跳转，适合「多层 `break` 做不到」的场景；普通循环优先用 `break` / `continue`，可读性更好。
 
-```sl
-label exit
-{
-    # 这块代码里的执行路径都可以用 goto exit 提前离开
-    if (arg == null)
-    {
-        goto exit
-    }
-    # ... 正常处理 ...
-}
-# 离开块之后从这里继续
-```
+## 3. 块形式标签（配合 catch / finally）
 
-块形式标签最典型的用途是和 `try / finally` 配合，确保异常发生时也能执行收尾：
+`label 名称 { ... }` 是带代码块的标签，主要用于 `label{}catch{}` 异常捕获；它不是供 `goto` “跳出去”的命名块。块形式标签里的 `goto` 同样只能指向当前函数内的标签。异常捕获的完整规则见 [try.md](./try.md)。
 
-```sl
-function load()
-{
-label finallyBlock;
-    try
-    {
-        # 可能抛异常的逻辑
-        openResource()
-    }
-    catch (Exception e)
-    {
-        Console.println(e.message)
-        goto finallyBlock      # 把异常路径也引向同一段收尾
-    }
-    finally
-    {
-finallyBlock:
-        closeResource()        # 正常 / 异常都会执行到
-    }
-}
+## 4. 完整示例
 
-load()
-```
-
-## 4. 常见写法与注意点
-
-- **`goto` 只接受标签名**，后面跟 `;`，例如 `goto retry;`。不能写成 `goto(名称)` 或 `goto 表达式`。
-- **标签作用域以函数为界**：同函数内用短名即可；跨函数必须写 `命名空间.类.函数.标签名`。
-- **不要跳进作用域内部**：`goto` 的目标标签必须位于当前函数的合法控制流可达位置（不能从函数外跳入某个局部变量仍未初始化的块里）。
-- **函数内裸块 `{}` 不再支持**：想给一段代码命名收尾，请用 `label 名称 { ... }` 块形式，而不是裸 `{}`。
-- 与 `for` / `while` / `switch` 自带的中断语句不同：`label`/`goto` 是更底层的定向跳转，适合「多层 `break` 做不到」的场景；普通循环请用 `break` / `continue`，可读性更好。
-
-## 5. 完整示例
-
-```sl
-# 读取直到遇到空行或达到上限，两种退出都走同一段收尾
-function readLines(int maxCount)
-{
-    int count = 0
-    for (int i = 0, i < maxCount, i = i + 1)
-    {
-        var line = nextLine()
-        if (line == "")
-        {
-            goto finish
+```s
+class GotoDemo {
+    static fun() {
+        int i = 0
+        label loopStart;
+        i++
+        if i < 3 {
+            goto loopStart;
         }
-        Console.println(line)
-        count = count + 1
+        goto done;
+        global.println("skipped")
+    label done;
+        global.println("done i=" + i.toString())
     }
-label finish;
-    Console.println("read " + count + " lines")
 }
-
-readLines(5)
 ```
 
-> 库参考：标准库 `System` 命名空间下的异常 / 资源相关类型（如 `Exception`）配合 `try / catch / finally` 使用，详见 [`../lib/Core/`](../lib/Core/) 对应文档。
+运行结果：
+
+```
+done i=3
+```
+
+> 库参考：标准库 `System` 命名空间下的异常 / 资源相关类型（如 `Exception`）配合 `try / catch / finally` 使用，详见 `../lib/Core/` 对应文档。

@@ -42,6 +42,13 @@ Float32 width = fc.coverageWidth( 0 ) // 4
 | `residuals` | `RVector residuals(RTimeSeries actual)` | 残差 = actual − mean，按两者较短长度计算。 |
 | `coverageWidth` | `Float32 coverageWidth(Int32 index)` | 上下界差 = `upperAt - lowerAt`。 |
 
+## 导出（r5）
+
+| 方法 | 签名 | 说明 |
+|------|------|------|
+| `toCsvText` | `string toCsvText()` | 导出 CSV（表头 `mean,lower,upper` 三列）。 |
+| `toLists` | `void toLists(List<Float32> outMean, List<Float32> outLower, List<Float32> outUpper)` | 三序列导出到既有列表（引擎绘图桥用的基础列表通道，D9 边界铁律）。 |
+
 ## 使用技巧 / 注意事项
 
 - 三条序列没有自动做长度校验；长度不一致时 `count()` 以 `mean` 为准，

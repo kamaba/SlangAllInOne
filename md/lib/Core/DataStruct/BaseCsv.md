@@ -16,6 +16,7 @@
 | 方法 | `BaseCsv parse(string csvText)` | ---- 静态工厂 ---- 解析 CSV 文本（首行为表头） |
 | 方法 | `BaseCsv parseNoHeader(string csvText)` | 解析无表头 CSV（列名自动补 col{n}） |
 | 方法 | `BaseCsv parseDelimited(string csvText, bool hasHeader, string delimiter)` | 解析 CSV 文本（自定义表头开关与分隔符） |
+| 方法 | `BaseCsv parseAuto(string csvText)` | 解析 CSV 文本并自动嗅探：剥 UTF-8 BOM、按首行判定逗号/分号/制表符分隔（doc/27 r5；Excel「另存 CSV」带 BOM 输入直读） |
 | 属性 | `get Table table()` | ---- 基础属性 ---- 内部表活引用（可直接使用 Table 全部能力） |
 | 属性 | `get int rowCount()` | 获取 rowCount 的值。 |
 | 属性 | `get int columnCount()` | 获取 columnCount 的值。 |
@@ -78,5 +79,6 @@
 | 方法 | `string toCsvDelimited()` | 序列化为 CSV（使用构造时指定的分隔符） |
 | 方法 | `string toCsvDelimited(string delimiter)` | 序列化为 CSV（显式指定分隔符） |
 | 方法 | `string toCsvNoHeader()` | 无表头序列化（一次性开关，不改变表状态） |
+| 方法 | `string toCsvExcel()` | Excel 友好 CSV：UTF-8 BOM + CRLF 行尾（doc/27 r5；Excel 打开不乱码、Text.Csv.load 可回读） |
 | 方法 | `string preview(int maxRows)` | ---- 显示 ---- markdown 风格预览（默认前 10 行，VM 层完成） |
 | 方法 | `string toString()` | 转换为 Stringundefined 类型（toString）。 |

@@ -152,7 +152,124 @@
     // ── Matrix（array_system_method.c 主工程符号，非 math_lib.dll）──
     // Matrix.sl 的 Array<Float32> 行主序缓冲批量下沉：矩阵乘 / 转置。
     { "name": "SystemMathMatMulFloat32",    "returnType": "void", "params": ["Array<object>", "Array<object>", "Array<object>", "Int32", "Int32", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matmul_float32" },
-    { "name": "SystemMathTransposeFloat32", "returnType": "void", "params": ["Array<object>", "Array<object>", "Int32", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_transpose_float32" }
+    { "name": "SystemMathTransposeFloat32", "returnType": "void", "params": ["Array<object>", "Array<object>", "Int32", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_transpose_float32" },
+
+    // ── List 逐元素变换（mathvec_vm_method_call.c，2026-12-05）──────────
+    // Mathf.sl / Mathd.sl 的 List<T> 重载批量下沉：整批 C 循环/SSE2 快速核，
+    // 替代逐元素 SL 解释循环。参数 (src, dst)，n 取自 src->length（C 侧校验
+    // dst 容量与元素类型）；pow 追加标量 exponent（栈顶）。命名：
+    //   *F32 = List<Float32>→List<Float32>；*F64 = List<Float64>→List<Float64>；
+    //   *I32 = List<Int32>→List<Float32>（整型升浮点）。
+    { "name": "SystemMathVecSinF32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsin_f32" },
+    { "name": "SystemMathVecCosF32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcos_f32" },
+    { "name": "SystemMathVecTanF32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtan_f32" },
+    { "name": "SystemMathVecAsinF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vasin_f32" },
+    { "name": "SystemMathVecAcosF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vacos_f32" },
+    { "name": "SystemMathVecAtanF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vatan_f32" },
+    { "name": "SystemMathVecSinhF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsinh_f32" },
+    { "name": "SystemMathVecCoshF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcosh_f32" },
+    { "name": "SystemMathVecTanhF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtanh_f32" },
+    { "name": "SystemMathVecSqrtF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsqrt_f32" },
+    { "name": "SystemMathVecExpF32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vexp_f32" },
+    { "name": "SystemMathVecLogF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog_f32" },
+    { "name": "SystemMathVecLog10F32",  "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog10_f32" },
+    { "name": "SystemMathVecAbsF32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vabs_f32" },
+    { "name": "SystemMathVecFloorF32",  "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vfloor_f32" },
+    { "name": "SystemMathVecCeilF32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vceil_f32" },
+    { "name": "SystemMathVecRoundF32",  "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vround_f32" },
+    { "name": "SystemMathVecPowF32",    "returnType": "void", "params": ["Array<object>", "Array<object>", "Float32"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vpow_f32" },
+
+    { "name": "SystemMathVecSinF64",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsin_f64" },
+    { "name": "SystemMathVecCosF64",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcos_f64" },
+    { "name": "SystemMathVecTanF64",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtan_f64" },
+    { "name": "SystemMathVecAsinF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vasin_f64" },
+    { "name": "SystemMathVecAcosF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vacos_f64" },
+    { "name": "SystemMathVecAtanF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vatan_f64" },
+    { "name": "SystemMathVecSinhF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsinh_f64" },
+    { "name": "SystemMathVecCoshF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcosh_f64" },
+    { "name": "SystemMathVecTanhF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtanh_f64" },
+    { "name": "SystemMathVecSqrtF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsqrt_f64" },
+    { "name": "SystemMathVecExpF64",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vexp_f64" },
+    { "name": "SystemMathVecLogF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog_f64" },
+    { "name": "SystemMathVecLog10F64",  "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog10_f64" },
+    { "name": "SystemMathVecAbsF64",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vabs_f64" },
+    { "name": "SystemMathVecFloorF64",  "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vfloor_f64" },
+    { "name": "SystemMathVecCeilF64",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vceil_f64" },
+    { "name": "SystemMathVecRoundF64",  "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vround_f64" },
+    { "name": "SystemMathVecPowF64",    "returnType": "void", "params": ["Array<object>", "Array<object>", "Float64"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vpow_f64" },
+
+    { "name": "SystemMathVecSinI32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsin_i32" },
+    { "name": "SystemMathVecCosI32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcos_i32" },
+    { "name": "SystemMathVecTanI32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtan_i32" },
+    { "name": "SystemMathVecAsinI32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vasin_i32" },
+    { "name": "SystemMathVecAcosI32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vacos_i32" },
+    { "name": "SystemMathVecAtanI32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vatan_i32" },
+    { "name": "SystemMathVecSinhI32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsinh_i32" },
+    { "name": "SystemMathVecCoshI32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcosh_i32" },
+    { "name": "SystemMathVecTanhI32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtanh_i32" },
+    { "name": "SystemMathVecSqrtI32",   "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsqrt_i32" },
+    { "name": "SystemMathVecExpI32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vexp_i32" },
+    { "name": "SystemMathVecLogI32",    "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog_i32" },
+    { "name": "SystemMathVecLog10I32",  "returnType": "void", "params": ["Array<object>", "Array<object>"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog10_i32" },
+
+    // ── List 逐元素变换·零拷贝直传（*L 变体，2026-12-05）────────────
+    // SystemMathVec*L 直吃 List<T> 对象：params 走 object 槽（ResolveTypeName
+    // 不支持 List<...>，object 与数组声明同为非数值 PTR 直通），C 侧镜像
+    // List 字段（_length 首字段 / _list 末引用字段）免 toArray() /
+    // List(Array) 两次整块拷贝，dst 由 SL 侧 List(n) 容量构造、内核跑
+    // 完写回 dst._length。pow 追加标量 exponent（栈顶）。符号见
+    // cvm_math_lib/mathvec_vm_method_call.c 的 *l 导出。
+    { "name": "SystemMathVecSinF32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsin_f32l" },
+    { "name": "SystemMathVecCosF32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcos_f32l" },
+    { "name": "SystemMathVecTanF32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtan_f32l" },
+    { "name": "SystemMathVecAsinF32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vasin_f32l" },
+    { "name": "SystemMathVecAcosF32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vacos_f32l" },
+    { "name": "SystemMathVecAtanF32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vatan_f32l" },
+    { "name": "SystemMathVecSinhF32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsinh_f32l" },
+    { "name": "SystemMathVecCoshF32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcosh_f32l" },
+    { "name": "SystemMathVecTanhF32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtanh_f32l" },
+    { "name": "SystemMathVecSqrtF32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsqrt_f32l" },
+    { "name": "SystemMathVecExpF32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vexp_f32l" },
+    { "name": "SystemMathVecLogF32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog_f32l" },
+    { "name": "SystemMathVecLog10F32L", "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog10_f32l" },
+    { "name": "SystemMathVecAbsF32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vabs_f32l" },
+    { "name": "SystemMathVecFloorF32L", "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vfloor_f32l" },
+    { "name": "SystemMathVecCeilF32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vceil_f32l" },
+    { "name": "SystemMathVecRoundF32L", "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vround_f32l" },
+    { "name": "SystemMathVecPowF32L",   "returnType": "void", "params": ["object", "object", "Float32"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vpow_f32l" },
+
+    { "name": "SystemMathVecSinF64L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsin_f64l" },
+    { "name": "SystemMathVecCosF64L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcos_f64l" },
+    { "name": "SystemMathVecTanF64L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtan_f64l" },
+    { "name": "SystemMathVecAsinF64L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vasin_f64l" },
+    { "name": "SystemMathVecAcosF64L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vacos_f64l" },
+    { "name": "SystemMathVecAtanF64L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vatan_f64l" },
+    { "name": "SystemMathVecSinhF64L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsinh_f64l" },
+    { "name": "SystemMathVecCoshF64L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcosh_f64l" },
+    { "name": "SystemMathVecTanhF64L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtanh_f64l" },
+    { "name": "SystemMathVecSqrtF64L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsqrt_f64l" },
+    { "name": "SystemMathVecExpF64L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vexp_f64l" },
+    { "name": "SystemMathVecLogF64L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog_f64l" },
+    { "name": "SystemMathVecLog10F64L", "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog10_f64l" },
+    { "name": "SystemMathVecAbsF64L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vabs_f64l" },
+    { "name": "SystemMathVecFloorF64L", "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vfloor_f64l" },
+    { "name": "SystemMathVecCeilF64L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vceil_f64l" },
+    { "name": "SystemMathVecRoundF64L", "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vround_f64l" },
+    { "name": "SystemMathVecPowF64L",   "returnType": "void", "params": ["object", "object", "Float64"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vpow_f64l" },
+
+    { "name": "SystemMathVecSinI32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsin_i32l" },
+    { "name": "SystemMathVecCosI32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcos_i32l" },
+    { "name": "SystemMathVecTanI32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtan_i32l" },
+    { "name": "SystemMathVecAsinI32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vasin_i32l" },
+    { "name": "SystemMathVecAcosI32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vacos_i32l" },
+    { "name": "SystemMathVecAtanI32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vatan_i32l" },
+    { "name": "SystemMathVecSinhI32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsinh_i32l" },
+    { "name": "SystemMathVecCoshI32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vcosh_i32l" },
+    { "name": "SystemMathVecTanhI32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vtanh_i32l" },
+    { "name": "SystemMathVecSqrtI32L",  "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vsqrt_i32l" },
+    { "name": "SystemMathVecExpI32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vexp_i32l" },
+    { "name": "SystemMathVecLogI32L",   "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog_i32l" },
+    { "name": "SystemMathVecLog10I32L", "returnType": "void", "params": ["object", "object"], "isVariadic": false, "cvmFunction": "math_lib.dll!mathvm_vlog10_i32l" }
   ],
   "compile": {
     "optimize": false,

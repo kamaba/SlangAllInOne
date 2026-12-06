@@ -30,6 +30,32 @@ public class Text.Csv extends BaseCsv
         result.readFrom(path, hasHeader, delimiter)
         ret result
     }
+    #自动嗅探加载（UTF-8 BOM 剥离 + 分隔符嗅探，见 BaseCsv.parseAuto）；
+    #Excel 另存的 CSV 可免配置直读。
+    #为什么添加：既有 load 族均要求调用方预先知道分隔符与 BOM 状态，
+    #Excel 交换文件来源不可控——R 式数据交换需要免配置读入通道。
+    public static Csv loadAuto( string path )
+    {
+        Csv result = new()
+        if path == null || path.length == 0
+        {
+            ret result
+        }
+        if !SystemFileExists( path )
+        {
+            ret result
+        }
+        string text = SystemFileReadAllText( path )
+        if text == null
+        {
+            ret result
+        }
+        BaseCsv parsed = BaseCsv.parseAuto( text )
+        result._table = parsed._table
+        result._delimiter = parsed._delimiter
+        result._path = path
+        ret result
+    }
 
     # ---- 实例文件操作 ----
     #从文件读取并整体替换当前表（首行为表头，逗号分隔）
@@ -86,6 +112,22 @@ public class Text.Csv extends BaseCsv
             ret false
         }
         if !SystemFileWriteAllText(path, this.toCsvDelimited())
+        {
+            ret false
+        }
+        this._path = path
+        ret true
+    }
+    #另存为 Excel 友好 CSV（UTF-8 BOM + CRLF，见 BaseCsv.toCsvExcel）并记录关联路径。
+    #为什么添加：Excel 双击打开才不乱码的落地通道；与 loadAuto 构成
+    #「另存 → Excel 打开 → 另存回读」的完整交换环。
+    public bool saveAsExcelCsv( string path )
+    {
+        if path == null || path.length == 0
+        {
+            ret false
+        }
+        if !SystemFileWriteAllText( path, this.toCsvExcel() )
         {
             ret false
         }

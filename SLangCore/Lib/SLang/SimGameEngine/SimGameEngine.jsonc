@@ -4,7 +4,7 @@
     "desc": "SLang game engine scene/node/component layer - GameObject tree + Transform(TRS) + Scene + Behaviour lifecycle + headless Application frame loop; batching submits to SLangRender (see doc/)",
     "mainVersion": 0,
     "subVersion": 1,
-    "buildVersion": 8,
+    "buildVersion": 9,
     "buildSubVersion": 0
   },
   "source": {

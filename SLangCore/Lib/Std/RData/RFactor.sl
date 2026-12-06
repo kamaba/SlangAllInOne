@@ -116,4 +116,64 @@ public class RData.RFactor
         }
         ret res
     }
+
+    # ---- r5 新增：CSV 联动与频数表出口（doc/27 §4.2）----
+    #R 的 factor(c("a","b")) 文本通道：CSV 全部单元格按序展平为标签序列
+    #为什么添加：补齐 RVector.ofCsv 对应的因子侧入口，labels 不再只能来自 List<string>
+    public static RFactor ofCsv( string text )
+    {
+        List<string> labels = List<string>()
+        if text != null && text.length > 0
+        {
+            BaseCsv csv = BaseCsv.parseNoHeader( text )
+            Int32 r = 0
+            while r < csv.rowCount
+            {
+                Int32 c = 0
+                while c < csv.columnCount
+                {
+                    labels.add( csv.table.getStr( r, c, "" ) )
+                    c = c + 1
+                }
+                r = r + 1
+            }
+        }
+        ret RFactor.fromStrings( labels )
+    }
+
+    #编码序列还原为标签序列（R 的 as.character(factor) 语义）
+    public List<string> asStrings()
+    {
+        List<string> res = List<string>()
+        Int32 i = 0
+        while i < this.length()
+        {
+            res.add( this.labelAt( i ) )
+            i = i + 1
+        }
+        ret res
+    }
+
+    #R 的 table() 频数表：level/count 两列 RTable（Q8 定案；引擎 plotDf / QTable 灌数可直接消费）
+    #为什么添加：旧版只有 counts() 的裸 Int32 列表，缺结构化频数表出口
+    public RTable table()
+    {
+        RTable t = RTable.frame()
+        t.addFactorColumn( "level", this.levels() )
+        List<Float32> countVals = List<Float32>()
+        Int32 i = 0
+        while i < this.levelCount()
+        {
+            countVals.add( SystemConvertFloat32( this.countOf( i ) ) )
+            i = i + 1
+        }
+        t.addNumericColumn( "count", countVals )
+        ret t
+    }
+
+    #频数表 CSV 导出（复用 RTable.toCsvText 的 VM 转义，标签含逗号也安全）
+    public string toCsvText()
+    {
+        ret this.table().toCsvText()
+    }
 }

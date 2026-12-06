@@ -8,6 +8,11 @@
 - 属性访问器：`get` / `set`
 - 构造函数：使用特殊方法名 `_init_`
 
+**重要：S 语言的函数必须定义在 `class` 内**（即成员方法），文件顶层仅允许 `namespace` / `class` / `data` / `enum` 等类型声明，不允许直接定义函数。成员方法分为两类：
+
+- **实例成员方法**：不标 `static`，通过实例调用（`obj.fn(...)`），方法体内可用 `this` 访问实例字段；
+- **静态成员方法**：标注 `static`，通过类名调用（`Class.fn(...)`），无需实例。
+
 下面详细说明语言层面的约定与使用示例，便于开发者快速上手。
 
 ---
@@ -17,15 +22,22 @@
 成员函数的一般形式（函数定义在类内；文件顶层仅允许 namespace/class/data/enum 等类型声明）：
 
 ```s
-# 带返回类型的函数
-Int32 add(Int32 a, Int32 b) {
-    ret a + b;
+class Demo {
+    # 实例成员方法：通过实例调用，方法体内可用 this 访问实例字段
+    Int32 add(Int32 a, Int32 b) {
+        ret a + b;
+    }
+
+    # 静态成员方法：通过类名调用，无需实例
+    static Int32 sum(Int32 x, Int32 y) {
+        ret x + y;
+    }
 }
 
-# 成员方法（在 class 内，返回类型可省略）
-public Int32 sum(Int32 x, Int32 y) {
-    ret x + y;
-}
+# 使用
+var d = Demo()
+d.add(1, 2)        # 实例调用 → 3
+Demo.sum(3, 4)     # 类名调用 → 7
 ```
 
 - `ret` 是唯一的返回语句关键字（`ret;` 或 `ret 表达式;`）。`return` **不是**本语言的关键字：词法层即报错并阻断编译，报错信息指引改用 `ret`；此前 `return` 会作为普通标识符流入语义层，产生误导性报错。`foreach`/`using`/`struct` 等其他语言关键字的统一拦截见 [keywords.md](./keywords.md) §1.8。
@@ -45,15 +57,25 @@ public Int32 sum(Int32 x, Int32 y) {
 示例：
 
 ```s
-greet(String name = "Guest") {
-    Console.print("Hello " + name);
+class Greeter {
+    # 实例成员方法：带默认值参数
+    greet(String name = "Guest") {
+        Console.print("Hello " + name);
+    }
+
+    # 静态成员方法：可变参数
+    static sum(params Int32 nums) {
+        Int32 r = 0;
+        for v in nums { r += v; }
+        ret r;
+    }
 }
 
-sum(params Int32 nums) {
-    Int32 r = 0;
-    for v in nums { r += v; }
-    ret r;
-}
+# 使用
+var g = Greeter()
+g.greet()               # Hello Guest（省略默认参数）
+g.greet("SL")           # Hello SL
+Greeter.sum(1, 2, 3)    # 6
 ```
 
 规则与注意：
@@ -67,9 +89,13 @@ sum(params Int32 nums) {
 函数可以声明模板类型参数，类型参数表跟在**函数名之后**（不是 `fun<T>` 前缀），允许在调用时以具体类型实例化。模板也可以带约束（`extends` / `in` 风格的语法），编译器在解析阶段会检查约束。
 
 ```s
-T identity<T>(T x) { ret x; }
+class Boxes {
+    # 实例成员方法（模板：类型参数跟在函数名后）
+    T identity<T>(T x) { ret x; }
 
-T sumAll<T extends Number>(List<T> values) { /* ... */ }
+    # 静态成员方法（模板 + 约束：T 必须是 Number 及其子类）
+    static T sumAll<T extends Number>(List<T> values) { /* ... */ }
+}
 ```
 
 调用时可显式给出类型实参：`obj.GetComponent<string>()`、`Level1<float32>.min<float32>(1.3, 2.5)`（见 test/BaseTest/GenFunction.sl）。
@@ -89,8 +115,18 @@ T sumAll<T extends Number>(List<T> values) { /* ... */ }
 示例：
 
 ```s
-public abstract Int32 compareTo(Int32 other);
-public override Int32 compareTo(Int32 other) { ret this.value - other; }
+class Shape extends Comparable {
+    Int32 value = 0;
+
+    # 抽象方法在父类声明（无方法体），子类必须 override 实现
+    public override Int32 compareTo(Int32 other) { ret this.value - other; }
+
+    # final：子类不能再 override 本方法
+    public final Int32 twice() { ret this.value * 2; }
+
+    # static：类级别方法，无需实例即可调用
+    public static Int32 zero() { ret 0; }
+}
 ```
 
 ---
@@ -118,11 +154,20 @@ var p = Point(1, 2);
 `get` / `set` 是保留关键字（不能用作成员名），属性以特殊函数形式声明：getter 为「返回类型 + `get` + 属性名」、setter 为「`set` + 属性名(参数)」（见 Lib/Core/Object.sl、test/BaseTest/GenFunction.sl）：
 
 ```s
-# getter：返回类型后跟 get，再跟属性名
-public Int32 get Count() { ret this._count; }
+class Counter {
+    Int32 _count = 0;
 
-# setter：set 后跟属性名，可声明 void 返回类型
-public void set Count(Int32 v) { this._count = v; }
+    # getter：返回类型后跟 get，再跟属性名（实例成员）
+    public Int32 get Count() { ret this._count; }
+
+    # setter：set 后跟属性名，可声明 void 返回类型
+    public void set Count(Int32 v) { this._count = v; }
+}
+
+# 使用
+var c = Counter()
+c.Count = 5              # 走 setter
+Console.print(c.Count)   # 走 getter → 5
 ```
 
 只读属性可省略 setter；抽象属性可声明为 `abstract get int size();`（见 Lib/Core/Num.sl）。C# 风格的属性块（`Int32 Count { get {...} set {...} }`）不受支持。
@@ -160,16 +205,19 @@ class MethodRefDemo {
 }
 
 # 引用值类型统一为 Function（闭包基类），可与匿名函数混用同一形参
-callWith(Function f, Int32 x, Int32 y) {
-    ret f(x, y);
+class MethodRefUtil {
+    # 静态成员方法：形参声明为 Function，静态引用/实例引用/匿名闭包都可传入
+    static Int32 callWith(Function f, Int32 x, Int32 y) {
+        ret f(x, y);
+    }
 }
 
 class MethodRefTest {
     void fun() {
         var d = MethodRefDemo();
-        Int32 r1 = callWith(MethodRefDemo.staticAdd, 3, 4);   // 静态引用 → 7
-        Int32 r2 = callWith(d.instanceAdd, 2, 3);              // 实例引用 → 105（100+2+3）
-        Int32 r3 = callWith(function(Int32 a, Int32 b) { ret a * b; }, 4, 5);  // 匿名闭包 → 20
+        Int32 r1 = MethodRefUtil.callWith(MethodRefDemo.staticAdd, 3, 4);   # 静态引用 → 7
+        Int32 r2 = MethodRefUtil.callWith(d.instanceAdd, 2, 3);              # 实例引用 → 105（100+2+3）
+        Int32 r3 = MethodRefUtil.callWith(function(Int32 a, Int32 b) { ret a * b; }, 4, 5);  # 匿名闭包 → 20
     }
 }
 ```
@@ -203,12 +251,14 @@ class MethodRefTest {
 完整示例展示类方法、模板与构造：
 
 ```s
-# 成员函数（返回类型可省略）
-max(Int32 a, Int32 b) { ret a > b ? a : b; }
+class MathUtil {
+    # 实例成员函数（返回类型可省略）
+    max(Int32 a, Int32 b) { ret a > b ? a : b; }
 
-# 模板函数：类型参数跟在函数名后
-static T2 min<T2>(T2 t1, T2 t2) {
-    ret t2;
+    # 静态成员函数：模板，类型参数跟在函数名后
+    static T2 min<T2>(T2 t1, T2 t2) {
+        ret t2;
+    }
 }
 
 class Base {
@@ -222,8 +272,12 @@ class Child extends Base {
 
 class Example {
     static void Run() {
+        var m = MathUtil();
+        Console.print(m.max(1, 2));          # 实例调用 → 2
+        Console.print(MathUtil.min<int>(3, 1));  # 类名调用（模板实例化）→ 1
+
         var c = Child();
-        Console.print(c.value());
+        Console.print(c.value());            # 10
     }
 }
 ```

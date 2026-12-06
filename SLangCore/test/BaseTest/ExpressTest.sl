@@ -139,6 +139,7 @@ ExpressTest
         global.println("========== ExpressTest (start) ==========")
         
         ExpressTest.arithmeticExpressionTest()
+        ExpressTest.powExpressionTest()
         ExpressTest.comparisonExpressionTest()
         ExpressTest.logicalExpressionTest()
         ExpressTest.assignmentExpressionTest()
@@ -186,6 +187,46 @@ ExpressTest
 
         int h = (a + b) * (2 - 3) / 1
         global.println("(a + b) * (2 - 3) / 1 = " + h.toString())
+    }
+
+    static powExpressionTest()
+    {
+        global.println("----- powExpressionTest (** 幂运算) -----")
+
+        int p1 = 2 ** 10
+        if (p1 == 1024) { global.println("2 ** 10 == 1024 : OK") } else { global.println("2 ** 10 = " + p1.toString() + " : FAIL") }
+
+        int p2 = 2 ** 3 ** 2
+        if (p2 == 64) { global.println("2 ** 3 ** 2 == 64 (左结合) : OK") } else { global.println("2 ** 3 ** 2 = " + p2.toString() + " : FAIL") }
+
+        int p3 = 2 * 3 ** 4
+        if (p3 == 162) { global.println("2 * 3 ** 4 == 162 (** 高于 *) : OK") } else { global.println("2 * 3 ** 4 = " + p3.toString() + " : FAIL") }
+
+        int p4 = (2 * 3) ** 4
+        if (p4 == 1296) { global.println("(2 * 3) ** 4 == 1296 : OK") } else { global.println("(2 * 3) ** 4 = " + p4.toString() + " : FAIL") }
+
+        int p5 = 2 ** -3
+        if (p5 == 0) { global.println("2 ** -3 == 0 (整数负指数) : OK") } else { global.println("2 ** -3 = " + p5.toString() + " : FAIL") }
+
+        int p6 = -2 ** 2
+        if (p6 == 4) { global.println("-2 ** 2 == 4 (一元负号先结合) : OK") } else { global.println("-2 ** 2 = " + p6.toString() + " : FAIL") }
+
+        int p7 = 2 ** 0
+        if (p7 == 1) { global.println("2 ** 0 == 1 : OK") } else { global.println("2 ** 0 = " + p7.toString() + " : FAIL") }
+
+        Num f1 = 2.0 ** 0.5
+        if (f1 > 1.41421 && f1 < 1.41422) { global.println("2.0 ** 0.5 in (1.41421, 1.41422) : OK") } else { global.println("2.0 ** 0.5 = " + f1.toString() + " : FAIL") }
+
+        Num f2 = 2.0 ** -3
+        if (f2 > 0.12499 && f2 < 0.12501) { global.println("2.0 ** -3 ~= 0.125 : OK") } else { global.println("2.0 ** -3 = " + f2.toString() + " : FAIL") }
+
+        Num f3 = 2 ** 0.5
+        if (f3 > 1.41421 && f3 < 1.41422) { global.println("2 ** 0.5 (整 ** 浮) in (1.41421, 1.41422) : OK") } else { global.println("2 ** 0.5 = " + f3.toString() + " : FAIL") }
+
+        Int64 ib64 = 2
+        Int64 ie64 = 40
+        Int64 p8 = ib64 ** ie64
+        if (p8 == 1099511627776) { global.println("2 ** 40 == 1099511627776 (Int64 域) : OK") } else { global.println("2 ** 40 = " + p8.toString() + " : FAIL") }
     }
 
     static comparisonExpressionTest()

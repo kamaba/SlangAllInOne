@@ -9,6 +9,7 @@
 |------|------|------|
 | `fromStrings` | `static RFactor fromStrings(List<string> labels)` | 按首次出现顺序建立 levels，逐元素编码。 |
 | `fromCodes` | `static RFactor fromCodes(List<Int32> codes, List<string> levels)` | 由既有编码与 levels 直接构造。 |
+| `ofCsv` | `static RFactor ofCsv(string text)` | r5：逗号分隔字面量快路径（等价 R `factor(c("a","b"))`）。 |
 
 ```slang
 import Std;
@@ -35,6 +36,14 @@ string lab = f.labelAt( 1 )       // "Shanghai"
 | `countOf` | `Int32 countOf(Int32 level)` | 某编码出现次数。 |
 | `counts` | `List<Int32> counts()` | 各类别频数，顺序与 `levels()` 一致。 |
 | `levels` | `List<string> levels()` | 类别名列表副本。 |
+| `asStrings` | `List<string> asStrings()` | r5：逐元素类别名还原（`labelAt` 的整列版）。 |
+
+## 导出与统计表（r5）
+
+| 方法 | 签名 | 说明 |
+|------|------|------|
+| `table` | `RTable table()` | r5：频数表 → `RTable`（列 `level` / `count`），可直接喂柱状图或落盘。 |
+| `toCsvText` | `string toCsvText()` | r5：导出频数表 CSV（含 `level,count` 表头）。 |
 
 ## 使用技巧 / 注意事项
 
@@ -43,3 +52,4 @@ string lab = f.labelAt( 1 )       // "Shanghai"
 - `fromCodes` 不校验编码范围；若 `codeAt` 超出 levels 数量，`labelAt`
   返回空串。
 - 从 CSV 里取分类列更方便：`RData.RTable.factorByName("city")`。
+- `table()` 产出的 RTable 数值列可直接 `Plot.barplot( t.columnByName("count"), ... )`。

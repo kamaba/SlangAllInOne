@@ -473,4 +473,268 @@ public class PlotData
     {
         ret PlotData.layout( p.width, p.height, p.marginLeft, p.marginTop, p.marginRight, p.marginBottom, 16 )
     }
+
+    # ── doc/27 P3：多序列图汇总（分组/堆叠柱 · 堆叠面积 · 热力 · 表格）──
+    # 为什么添加：CSV 多列联动需要一次承载多序列的汇总入口；既有 pie/hist/
+    # fiveNumbers 都是单序列语义，无可扩展宿主（doc/27 D0 核对、D7 描述类先行）。
+
+    # 扁平向量 + 每序列长度 → 嵌套序列。跨模块边界只传基础列表（嵌套泛型
+    # 跨模块 IR 不可解析，见 DataFrame.fromColumns 注释），还原在引擎内完成；
+    # 与 Plot.boxplot 的「扁平 + sizes」同款契约
+    #（局部变量名不可用 out：out 为语言保留字，会致解析崩溃——同 data/range）
+    public static List<List<Float32>> splitSeries( List<Float32> flat, List<Int32> sizes )
+    {
+        List<List<Float32>> res = List<List<Float32>>()
+        if flat == null || sizes == null
+        {
+            ret res
+        }
+        Int32 off = 0
+        Int32 si = 0
+        while si < sizes.length
+        {
+            List<Float32> s = List<Float32>()
+            Int32 k = 0
+            Int32 n = sizes._getItem_( si )
+            while k < n && off + k < flat.length
+            {
+                s.add( flat._getItem_( off + k ) )
+                k = k + 1
+            }
+            res.add( s )
+            off = off + n
+            si = si + 1
+        }
+        ret res
+    }
+
+    # 分组/堆叠柱汇总：y 零基（堆叠取各组行和峰值，分组取全体最大值）
+    public static BarsGroupData bars( List<List<Float32>> series, List<string> seriesNames, List<string> groupLabels, bool stacked )
+    {
+        BarsGroupData d = BarsGroupData()
+        d.series = series
+        d.seriesNames = seriesNames
+        d.groupLabels = groupLabels
+        d.stacked = stacked
+        Int32 count = 0
+        if series != null
+        {
+            count = series.length
+        }
+        Int32 groups = 0
+        if groupLabels != null
+        {
+            groups = groupLabels.length
+        }
+        Float32 hi = 0.0f
+        if stacked
+        {
+            Int32 g = 0
+            while g < groups
+            {
+                Float32 acc = 0.0f
+                Int32 si = 0
+                while si < count
+                {
+                    List<Float32> s = series._getItem_( si )
+                    if g < s.length
+                    {
+                        acc = acc + s._getItem_( g )
+                    }
+                    si = si + 1
+                }
+                if acc > hi
+                {
+                    hi = acc
+                }
+                g = g + 1
+            }
+        }
+        else
+        {
+            Int32 si = 0
+            while si < count
+            {
+                List<Float32> s = series._getItem_( si )
+                Int32 g = 0
+                while g < s.length
+                {
+                    if s._getItem_( g ) > hi
+                    {
+                        hi = s._getItem_( g )
+                    }
+                    g = g + 1
+                }
+                si = si + 1
+            }
+        }
+        if hi <= 0.0f
+        {
+            hi = 1.0f
+        }
+        d.y = AxisRange.create( 0.0f, hi * 1.05f )
+        ret d
+    }
+
+    # 堆叠面积汇总：y 上界取逐点累计和峰值（matplotlib stackplot 恒堆叠）；
+    # xs 为 null 时横轴用 0..n-1
+    public static AreaData areaSeries( List<Float32> xs, List<List<Float32>> series, List<string> seriesNames )
+    {
+        AreaData d = AreaData()
+        d.xs = xs
+        d.series = series
+        d.seriesNames = seriesNames
+        Int32 count = 0
+        if series != null
+        {
+            count = series.length
+        }
+        Int32 n = 0
+        Int32 si = 0
+        while si < count
+        {
+            List<Float32> s0 = series._getItem_( si )
+            if s0.length > n
+            {
+                n = s0.length
+            }
+            si = si + 1
+        }
+        Float32 hi = 0.0f
+        Int32 i = 0
+        while i < n
+        {
+            Float32 acc = 0.0f
+            si = 0
+            while si < count
+            {
+                List<Float32> s = series._getItem_( si )
+                if i < s.length
+                {
+                    acc = acc + s._getItem_( i )
+                }
+                si = si + 1
+            }
+            if acc > hi
+            {
+                hi = acc
+            }
+            i = i + 1
+        }
+        if hi <= 0.0f
+        {
+            hi = 1.0f
+        }
+        d.y = AxisRange.create( 0.0f, hi * 1.05f )
+        if xs != null && xs.length > 0
+        {
+            d.x = PlotData.dataRange( xs, 0.02f )
+        }
+        else
+        {
+            d.x = AxisRange.create( 0.0f, SystemConvertFloat32( n - 1 ) )
+        }
+        ret d
+    }
+
+    # 热力网格汇总：values 行优先展平（rows×cols）；min/max 预汇总供色带归一
+    public static HeatGridData heatGrid( List<Float32> values, Int32 rows, Int32 cols, List<string> rowLabels, List<string> colLabels )
+    {
+        HeatGridData d = HeatGridData()
+        d.rows = rows
+        d.cols = cols
+        d.values = values
+        d.rowLabels = rowLabels
+        d.colLabels = colLabels
+        Float32 lo = 0.0f
+        Float32 hi = 1.0f
+        if values != null && values.length > 0
+        {
+            lo = values._getItem_( 0 )
+            hi = lo
+            Int32 i = 1
+            while i < values.length
+            {
+                Float32 v = values._getItem_( i )
+                if v < lo
+                {
+                    lo = v
+                }
+                if v > hi
+                {
+                    hi = v
+                }
+                i = i + 1
+            }
+            if hi <= lo
+            {
+                hi = lo + 1.0f
+            }
+        }
+        d.minV = lo
+        d.maxV = hi
+        ret d
+    }
+
+    # 表格网格汇总：cells 行优先展平（rowCount×colCount）
+    public static TableGridData tableGrid( List<string> headers, List<string> cells, Int32 colCount )
+    {
+        TableGridData d = TableGridData()
+        d.headers = headers
+        d.cells = cells
+        d.colCount = colCount
+        if colCount > 0 && cells != null
+        {
+            d.rowCount = cells.length / colCount
+        }
+        ret d
+    }
+}
+
+# ── doc/27 P3 新增描述类 ─────────────────────────────────────────────────────
+# 为什么添加（D0「复用优先」核对结论）：既有描述类 AxisRange/BoxData/BarData/
+# HistData/PieData/LegendData 只承载单序列图型；分组/堆叠柱、堆叠面积、热力
+# 网格、表格网格四类图的承载结构在库内无对应物（PlotSeries 是 PlotMpl 状态机
+# 的系列记录，职责不同不可复用），按 doc/27 D7「描述类先行」新增；渲染小件
+# 全部落在既有 ChartParts，不新建渲染类。
+
+# 分组/堆叠柱状：series[si][g] = 第 si 序列第 g 组；y 为零基纵轴范围
+public class BarsGroupData
+{
+    List<string> groupLabels = null
+    List<List<Float32>> series = null
+    List<string> seriesNames = null
+    bool stacked = false
+    AxisRange y = null
+}
+
+# 堆叠面积：xs 共享横坐标（null → 0..n-1）；series 逐层堆叠
+public class AreaData
+{
+    List<Float32> xs = null
+    List<List<Float32>> series = null
+    List<string> seriesNames = null
+    AxisRange x = null
+    AxisRange y = null
+}
+
+# 热力网格：values 行优先展平（rows×cols）；minV/maxV 为预汇总归一范围
+public class HeatGridData
+{
+    Int32 rows = 0
+    Int32 cols = 0
+    List<Float32> values = null
+    Float32 minV = 0.0f
+    Float32 maxV = 1.0f
+    List<string> rowLabels = null
+    List<string> colLabels = null
+}
+
+# 表格网格：cells 行优先展平（rowCount×colCount）；headers 为列头
+public class TableGridData
+{
+    List<string> headers = null
+    List<string> cells = null
+    Int32 colCount = 0
+    Int32 rowCount = 0
 }

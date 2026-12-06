@@ -57,6 +57,36 @@ public class SimRDataTest
         ret l
     }
 
+    # 简易子串查找（SL String 无 indexOf；同 SimStatsPlotTest 模式）
+    static Int32 indexOfSub( string s, string sub )
+    {
+        Int32 n = s.length
+        Int32 m = sub.length
+        if m == 0 || n < m
+        {
+            ret -1
+        }
+        Int32 i = 0
+        while i <= n - m
+        {
+            Int32 j = 0
+            while j < m
+            {
+                if SystemStringCharCodeAt( s, i + j ) != SystemStringCharCodeAt( sub, j )
+                {
+                    j = m + 1
+                }
+                j = j + 1
+            }
+            if j == m
+            {
+                ret i
+            }
+            i = i + 1
+        }
+        ret -1
+    }
+
     public static void run()
     {
         Console.println( "  [RData] RVector: NA / statistics / slice / diff" )
@@ -139,6 +169,119 @@ public class SimRDataTest
         check( table.factorByName( "city" ).counts().length() == 2, "RTable factor counts" )
         check( table.head( 2 ).rowCount() == 2, "RTable head" )
         check( table.columnByName( "nope" ) == null, "RTable missing column returns null" )
+
+        Console.println( "  [RData] RTable r5: frame / matrix / cell edit / insert" )
+        RData.RTable fr = RData.RTable.frame()
+        check( fr.columnCount() == 0 && fr.rowCount() == 0, "frame starts empty" )
+        List<Float32> fx = List<Float32>()
+        fx.add( 1.0f )
+        fx.add( 2.0f )
+        fx.add( 3.0f )
+        List<string> fg = List<string>()
+        fg.add( "a" )
+        fg.add( "b" )
+        fr.addNumericColumn( "x", fx )
+        fr.addFactorColumn( "g", fg )
+        check( fr.rowCount() == 3 && fr.columnCount() == 2, "frame grows to longest column" )
+        check( fr.cell( 2, 0 ) == 3.0f, "addNumericColumn full column" )
+        check( fr.cell( 2, 1 ) == 0.0f, "short factor column reads 0 numerically" )
+        check( fr.stringAt( 1, 2 ) == "", "short factor column pads empty text" )
+        check( fr.has( "x" ) && fr.has( "g" ), "frame column names registered" )
+
+        List<Float32> flat6 = List<Float32>()
+        Int32 m6 = 0
+        while m6 < 6
+        {
+            flat6.add( SystemConvertFloat32( m6 + 1 ) )
+            m6 = m6 + 1
+        }
+        RData.RTable byRow = RData.RTable.matrix( flat6, 2, 3, true )
+        check( byRow.rowCount() == 2 && byRow.columnCount() == 3, "matrix shape" )
+        check( byRow.nameAt( 1 ) == "V2", "matrix default names" )
+        check( byRow.cell( 0, 0 ) == 1.0f && byRow.cell( 0, 2 ) == 3.0f && byRow.cell( 1, 0 ) == 4.0f, "matrix byRow fill" )
+        RData.RTable byCol = RData.RTable.matrix( flat6, 2, 3, false )
+        check( byCol.cell( 1, 0 ) == 2.0f && byCol.cell( 0, 1 ) == 3.0f && byCol.cell( 1, 2 ) == 6.0f, "matrix byCol fill" )
+
+        RData.RTable ce = RData.RTable.fromCsvText( "a,b,c\n1,2,3\n4,5,6\n" )
+        ce.setCell( 0, 1, 12.5f )
+        check( ce.cell( 0, 1 ) == 12.5f, "setCell numeric readback" )
+        check( ce.cellStr( 0, 1 ) == SystemConvertString( 12.5f ), "setCell string readback self-consistent" )
+        check( ce.columnByName( "b" ).at( 0 ) == 12.5f, "setCell refreshes column projection" )
+        ce.setCellStr( 1, 2, "9" )
+        check( ce.cell( 1, 2 ) == 9.0f && ce.cellStr( 1, 2 ) == "9", "setCellStr dual channel" )
+
+        RData.RTable ir = RData.RTable.fromCsvText( "a,b,c\n1,2,3\n" )
+        check( ir.insertCellRight( 0, 1, "X" ), "insertCellRight in-range ok" )
+        check( ir.columnCount() == 3, "insertCellRight keeps column count" )
+        check( ir.cellStr( 0, 0 ) == "1" && ir.cellStr( 0, 1 ) == "X" && ir.cellStr( 0, 2 ) == "2", "insertCellRight shifts right, drops tail" )
+        check( !ir.insertCellRight( 5, 0, "z" ), "insertCellRight out-of-range rejected" )
+
+        RData.RTable idn = RData.RTable.fromCsvText( "a,b\n1,2\n3,4\n5,6\n" )
+        check( idn.insertCellDown( 0, 0, "9" ), "insertCellDown in-range ok" )
+        check( idn.rowCount() == 3, "insertCellDown keeps row count" )
+        check( idn.cellStr( 0, 0 ) == "9" && idn.cellStr( 1, 0 ) == "1" && idn.cellStr( 2, 0 ) == "3", "insertCellDown shifts down, drops tail" )
+        check( idn.cellStr( 2, 1 ) == "6", "insertCellDown leaves other columns" )
+
+        RData.RTable live = RData.RTable.fromCsvText( "city,sales,profit\n1,10,2.5\n2,20,3.0\n1,15,4.5\n" )
+        Int32 liveSum = 0
+        Int32 li = 0
+        while li < 1000
+        {
+            liveSum = liveSum + live.stringAt( 2, 2 ).length
+            li = li + 1
+        }
+        check( liveSum == 3000, "stringAt x1000 live-reference stable" )
+        live.setCell( 0, 1, 99.0f )
+        check( live.cell( 0, 1 ) == 99.0f && live.stringAt( 1, 0 ).length >= 2, "stringAt sees setCell writes" )
+
+        string tricky = "name,note\nalice,\"hello, world\"\nbob,\"two words\"\n"
+        RData.RTable t1 = RData.RTable.fromCsvText( tricky )
+        check( t1.stringAt( 1, 0 ) == "hello, world", "csv quoted comma field" )
+        string rtText = t1.toCsvText()
+        RData.RTable t2 = RData.RTable.fromCsvText( rtText )
+        check( t2.rowCount() == 2 && t2.stringAt( 1, 0 ) == "hello, world", "csv roundtrip preserves quoted field" )
+        # 数值通道 roundtrip：纯数值列经 toCsvText → fromCsvText 后 cell 保真
+        #（tricky 表全文本列，cell 走 NA 语义，不承担数值断言）
+        RData.RTable nt1 = RData.RTable.fromCsvText( "v\n7.5\n" )
+        RData.RTable nt2 = RData.RTable.fromCsvText( nt1.toCsvText() )
+        check( nt2.cell( 0, 0 ) == 7.5f, "csv roundtrip numeric channel" )
+
+        RData.RTable sv = RData.RTable.fromCsvText( "a,b\n1,2\n3,4\n" )
+        check( sv.saveCsv( "tmp_sim_rdata_rt.csv" ), "saveCsv writes file" )
+        RData.RTable sv2 = RData.RTable.fromCsvFile( "tmp_sim_rdata_rt.csv" )
+        check( sv2.rowCount() == 2 && sv2.cell( 1, 0 ) == 3.0f && sv2.cell( 1, 1 ) == 4.0f, "saveCsv + fromCsvFile roundtrip" )
+        SystemFileDelete( "tmp_sim_rdata_rt.csv" )
+
+        Console.println( "  [RData] r5 CSV text exports: ofCsv / toCsvText / toLists" )
+        RData.RVector oc = RData.RVector.ofCsv( "1,2,3.5" )
+        check( oc.length() == 3 && oc.at( 2 ) == 3.5f, "RVector ofCsv" )
+        RData.RVector ocNA = RData.RVector.create( SimRDataTest.nums() )
+        ocNA.setNA( 1, true )
+        check( RData.RVector.ofCsv( ocNA.toCsvText() ).length() == 4, "RVector toCsvText NA as empty field" )
+        check( oc.head( 2 ).length() == 2 && oc.tail( 2 ).at( 0 ) == 2.0f, "RVector head/tail" )
+        check( v.variance() > 1.66f && v.variance() < 1.68f, "RVector variance (n-1)" )
+        check( v.sd() > 1.28f && v.sd() < 1.30f, "RVector sd" )
+        check( v.median() == 2.5f, "RVector median" )
+
+        RData.RFactor fc2 = RData.RFactor.ofCsv( "a,b,a" )
+        check( fc2.length() == 3 && fc2.levelCount() == 2, "RFactor ofCsv" )
+        check( fc2.asStrings()._getItem_( 1 ) == "b", "RFactor asStrings" )
+        RData.RTable ft = fc2.table()
+        check( ft.rowCount() == 2 && ft.nameAt( 0 ) == "level" && ft.nameAt( 1 ) == "count", "RFactor table columns" )
+        check( ft.cell( 0, 1 ) == 2.0f && ft.cell( 1, 1 ) == 1.0f, "RFactor table counts" )
+        check( SimRDataTest.indexOfSub( fc2.toCsvText(), "count" ) > 0, "RFactor toCsvText exports table" )
+
+        check( SimRDataTest.indexOfSub( ts.toCsvText(), "value" ) == 0, "RTimeSeries toCsvText header" )
+        List<Float32> tsOut = List<Float32>()
+        ts.toLists( tsOut )
+        check( tsOut.length == 4 && tsOut._getItem_( 2 ) == 3.0f, "RTimeSeries toLists" )
+
+        check( SimRDataTest.indexOfSub( fc.toCsvText(), "mean,lower,upper" ) == 0, "RForecast toCsvText header" )
+        List<Float32> fMean = List<Float32>()
+        List<Float32> fLower = List<Float32>()
+        List<Float32> fUpper = List<Float32>()
+        fc.toLists( fMean, fLower, fUpper )
+        check( fMean.length == 3 && fLower._getItem_( 1 ) == 1.5f && fUpper._getItem_( 2 ) == 6.0f, "RForecast toLists" )
 
         Console.println( "  [RData] RDataChart: mapping + RenderTexture" )
         DrawCanvas c1 = RDataChart.plotVector( v.values(), "vector" )

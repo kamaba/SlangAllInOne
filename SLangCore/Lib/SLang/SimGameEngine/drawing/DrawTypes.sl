@@ -227,4 +227,22 @@ public class DrawTypes
         if k == 6 { ret DrawTypes.rgb( 255, 255, 0 ) }
         ret DrawTypes.rgb( 128, 128, 128 )
     }
+
+    # 热力色带 RdBu（doc/27 P3；matplotlib 热力图惯例）：t∈[0,1]，
+    # 0=蓝(59,76,192) → 0.5=白(247,247,247) → 1=红(180,4,38)。
+    # 为什么添加：palette(i) 是 8 色分类色环，库内无连续数值→颜色
+    # 映射（doc/27 D7）；插值直接复用既有 blendOver，不另写混色函数。
+    public static Int32 heatColor( Float32 t )
+    {
+        if t < 0.0f { t = 0.0f }
+        if t > 1.0f { t = 1.0f }
+        Int32 lo = DrawTypes.rgb( 59, 76, 192 )
+        Int32 mid = DrawTypes.rgb( 247, 247, 247 )
+        Int32 hi = DrawTypes.rgb( 180, 4, 38 )
+        if t <= 0.5f
+        {
+            ret DrawTypes.blendOver( mid, t / 0.5f, lo )
+        }
+        ret DrawTypes.blendOver( hi, ( t - 0.5f ) / 0.5f, mid )
+    }
 }

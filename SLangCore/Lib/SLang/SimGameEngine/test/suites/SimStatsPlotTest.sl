@@ -464,6 +464,172 @@ class SimStatsPlotTest
         check( "ascii bar non-empty", asciiBar.length > 20 )
         check( "ascii bar has @", SimStatsPlotTest.indexOf( asciiBar, "@" ) >= 0 )
 
+        # ── 6 r5 新图族：grouped/stacked bar · area · heatmap · table grid ──
+        List<Float32> qFlat = List<Float32>()
+        qFlat.add( 1.0f )
+        qFlat.add( 2.0f )
+        qFlat.add( 3.0f )
+        qFlat.add( 4.0f )
+        List<Int32> qSizes = List<Int32>()
+        qSizes.add( 2 )
+        qSizes.add( 2 )
+        List<string> qSer = List<string>()
+        qSer.add( "A" )
+        qSer.add( "B" )
+        List<string> qLab = List<string>()
+        qLab.add( "G1" )
+        qLab.add( "G2" )
+        StatsPlot.PlotCanvas qGrp = StatsPlot.Plot.barplotGrouped( qFlat, qSizes, qSer, qLab, "Grouped" )
+        check( "barplotGrouped painted >500", qGrp.nonWhiteCount( 0, 0, 720, 480 ) > 500 )
+        StatsPlot.PlotCanvas qStk = StatsPlot.Plot.barplotStacked( qFlat, qSizes, qSer, qLab, "Stacked" )
+        check( "barplotStacked painted >500", qStk.nonWhiteCount( 0, 0, 720, 480 ) > 500 )
+        List<Float32> qXs = List<Float32>()
+        qXs.add( 0.0f )
+        qXs.add( 1.0f )
+        qXs.add( 2.0f )
+        qXs.add( 3.0f )
+        StatsPlot.PlotCanvas qArea = StatsPlot.Plot.areaplot( qXs, qFlat, qSizes, qSer, "Area" )
+        check( "areaplot painted >300", qArea.nonWhiteCount( 0, 0, 720, 480 ) > 300 )
+
+        List<Float32> qHmVals = List<Float32>()
+        qHmVals.add( 0.0f )
+        qHmVals.add( 1.0f )
+        qHmVals.add( 1.0f )
+        qHmVals.add( 0.0f )
+        List<string> qHmR = List<string>()
+        qHmR.add( "r1" )
+        qHmR.add( "r2" )
+        List<string> qHmC = List<string>()
+        qHmC.add( "c1" )
+        qHmC.add( "c2" )
+        StatsPlot.PlotCanvas qHm = StatsPlot.Plot.heatmap( qHmVals, 2, 2, qHmR, qHmC, "Heat" )
+        check( "heatmap painted >2000", qHm.nonWhiteCount( 0, 0, 720, 480 ) > 2000 )
+        Int32 qMultiColor = 0
+        Int32 qFirstPix = 0
+        Int32 qY = 40
+        while qY < 460
+        {
+            Int32 qP = qHm.pixelAt( 200, qY )
+            if qP != 0xFFFFFFFF
+            {
+                if qFirstPix == 0
+                {
+                    qFirstPix = qP
+                }
+                else
+                {
+                    if qP != qFirstPix
+                    {
+                        qMultiColor = 1
+                        qY = 100000
+                    }
+                }
+            }
+            qY = qY + 8
+        }
+        check( "heatmap paints more than one color", qMultiColor == 1 )
+
+        StatsPlot.PlotCanvas qGrid = StatsPlot.Plot.tableGridCsv( csv, 10, "Grid" )
+        check( "tableGridCsv painted >150", qGrid.nonWhiteCount( 0, 0, 720, 480 ) > 150 )
+
+        # ── 7 r5 PlotMpl df 族 + PyPlot 门面转发 ──
+        StatsPlot.PlotMpl.figure( 320, 240 )
+        StatsPlot.PlotMpl.plotDf( df, "sales", "profit", "sp" )
+        StatsPlot.PlotCanvas qDfLine = StatsPlot.PlotMpl.render()
+        check( "mpl plotDf canvas non-null", qDfLine != null )
+        if qDfLine != null
+        {
+            check( "mpl plotDf paints >50", qDfLine.nonWhiteCount( 0, 0, 320, 240 ) > 50 )
+        }
+        StatsPlot.PlotMpl.close()
+
+        StatsPlot.PlotMpl.figure( 320, 240 )
+        StatsPlot.PlotMpl.plotDfAll( df )
+        StatsPlot.PlotCanvas qDfAll = StatsPlot.PlotMpl.render()
+        check( "mpl plotDfAll canvas non-null", qDfAll != null )
+        StatsPlot.PlotMpl.close()
+
+        StatsPlot.PlotMpl.figure( 320, 240 )
+        StatsPlot.PlotMpl.barDf( df )
+        StatsPlot.PlotCanvas qDfBar = StatsPlot.PlotMpl.render()
+        check( "mpl barDf canvas non-null", qDfBar != null )
+        StatsPlot.PlotMpl.close()
+
+        StatsPlot.PlotMpl.figure( 320, 240 )
+        StatsPlot.PlotMpl.histDf( df, 4 )
+        StatsPlot.PlotCanvas qDfHist = StatsPlot.PlotMpl.render()
+        check( "mpl histDf canvas non-null", qDfHist != null )
+        StatsPlot.PlotMpl.close()
+
+        StatsPlot.PlotMpl.figure( 320, 240 )
+        StatsPlot.PlotMpl.pieDf( df, "city" )
+        StatsPlot.PlotCanvas qDfPie = StatsPlot.PlotMpl.render()
+        check( "mpl pieDf canvas non-null", qDfPie != null )
+        StatsPlot.PlotMpl.close()
+
+        StatsPlot.PlotCanvas qDfBox = StatsPlot.PlotMpl.boxplotDf( df )
+        check( "boxplotDf canvas non-null", qDfBox != null )
+        if qDfBox != null
+        {
+            check( "boxplotDf paints >50", qDfBox.nonWhiteCount( 0, 0, 320, 240 ) > 50 )
+        }
+
+        PyPlot.figure( 320, 240 )
+        PyPlot.plotDf( df, "sales", "profit", "py" )
+        StatsPlot.PlotCanvas qPyDf = StatsPlot.PlotMpl.render()
+        check( "PyPlot facade routes plotDf", qPyDf != null )
+        PyPlot.close()
+
+        # ── 8 r5 CSV 桥：plotCsvColumns 与手工拆列 Plot.scatter 像素一致 ──
+        List<Float32> qIdx = List<Float32>()
+        qIdx.add( 0.0f )
+        qIdx.add( 1.0f )
+        qIdx.add( 2.0f )
+        List<Float32> qSales = List<Float32>()
+        qSales.add( 10.0f )
+        qSales.add( 20.0f )
+        qSales.add( 15.0f )
+        DrawCanvas qCsvA = RDataChart.plotCsvColumns( csv, "", "sales", "t" )
+        StatsPlot.PlotCanvas qCsvB = StatsPlot.Plot.scatter( qIdx, qSales, "t" )
+        check( "plotCsvColumns total whites match manual scatter", qCsvA.nonWhiteCount( 0, 0, 720, 480 ) == qCsvB.nonWhiteCount( 0, 0, 720, 480 ) )
+        Int32 qGridDiff = 0
+        Int32 qgy = 0
+        while qgy < 480
+        {
+            Int32 qgx = 0
+            while qgx < 720
+            {
+                if qCsvA.nonWhiteCount( qgx, qgy, 72, 48 ) != qCsvB.nonWhiteCount( qgx, qgy, 72, 48 )
+                {
+                    qGridDiff = qGridDiff + 1
+                }
+                qgx = qgx + 72
+            }
+            qgy = qgy + 48
+        }
+        check( "plotCsvColumns grid blocks identical (diff=" + qGridDiff + ")", qGridDiff == 0 )
+        DrawCanvas qCsvXY = RDataChart.plotCsvColumns( csv, "sales", "profit", "xy" )
+        check( "plotCsvColumns x/y mode painted", qCsvXY.nonWhiteCount( 0, 0, 720, 480 ) > 100 )
+        DrawCanvas qCsvNull = RDataChart.plotCsvColumns( "", "sales", "sales", "empty" )
+        check( "plotCsvColumns empty text guarded", qCsvNull != null )
+
+        qGrp.free()
+        qStk.free()
+        qArea.free()
+        qHm.free()
+        qGrid.free()
+        qDfLine.free()
+        qDfAll.free()
+        qDfBar.free()
+        qDfHist.free()
+        qDfPie.free()
+        qDfBox.free()
+        qPyDf.free()
+        qCsvA.free()
+        qCsvB.free()
+        qCsvXY.free()
+        qCsvNull.free()
+
         cBar.free()
         cb2.free()
         cLine.free()

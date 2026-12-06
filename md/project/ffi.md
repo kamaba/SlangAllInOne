@@ -76,12 +76,12 @@ cvm 运行层(C)
 配置带来的两个注入产物：
 
 ```sl
-// 1) global.dllImport.<alias> —— FFI.Library 实例（免写长路径）
+# 1) global.dllImport.<alias> —— FFI.Library 实例（免写长路径）
 var lib = global.dllImport.CLangdll
 var add = lib.lookupFunction<int,int,int>( "simplelanguage_addtest" )
 
-// 2) global.<funcName> —— functions 段注入的库函数变量
-var r = global.libaddfunc( 20, 22 )     // == 42
+# 2) global.<funcName> —— functions 段注入的库函数变量
+var r = global.libaddfunc( 20, 22 )     # == 42
 ```
 
 > `dllImports` 会随模块导出（`module.json` 的同名段），引用方加载本模块时自动合并别名，
@@ -98,7 +98,7 @@ var lib = FFI.Library( "../../source/CLangdll/x64/Debug/CLangdll.dll" )
 if ( lib.isValid )
 {
     Int64 addfn = lib.getSymbol( "simplelanguage_addtest" )
-    Int64 r = SystemFFICallI32( addfn, "i32,i32->i32", 20, 22 )   // 42
+    Int64 r = SystemFFICallI32( addfn, "i32,i32->i32", 20, 22 )   # 42
     lib.release()
 }
 ```
@@ -139,18 +139,18 @@ SystemFFICallF8E5M2( fn,   "f8e5m2->f8e5m2", 2.0fe5 )
 ```sl
 var lib = FFI.Library( path )
 
-// 显式 sig
+# 显式 sig
 Func<int,int,int> addf = lib.getFunction( "simplelanguage_addtest", "i32,i32->i32" )
 
-// 只传 name —— 编译期从左侧函数类型定义推导 sig 并注入
+# 只传 name —— 编译期从左侧函数类型定义推导 sig 并注入
 Func<int,int,int> addg = lib.getFunction( "simplelanguage_addtest" )
-AddFuncTA         addta = lib.getFunction( "simplelanguage_addtest" )   // typealias 同样可推导
+AddFuncTA         addta = lib.getFunction( "simplelanguage_addtest" )   # typealias 同样可推导
 
-// 模板形态：lookupFunction<Ret, P...>( name ) -> 内部改写为 getFunction
+# 模板形态：lookupFunction<Ret, P...>( name ) -> 内部改写为 getFunction
 var addl = lib.lookupFunction<Int64,Int64,Int64>( "sl_add" )
 Func<Int64,string> strlenf = lib.lookupFunction<Int64,string>( "sl_strlen_utf8" )
 
-addf( 20, 22 )      // 42
+addf( 20, 22 )      # 42
 ```
 
 > `getSymbol` 返回裸地址；当它被赋给函数类型变量时，前端同样改写为 `getFunction` 并注入推导 sig。
@@ -194,8 +194,8 @@ Memory.writeI32( p, 0, -100 );  Memory.writeI64( p, 8, 9000000000 )
 Float64 total = SystemFFICallF64( structSum, "ptr->f64", p )
 Memory.free( p )
 
-Int64 addr = Memory.dataToNativeStruct<FFICBook>( "SLBookStruct", book )   // data -> C struct
-FFICBook b = Memory.nativeStructToData<FFICBook>( addr )                   // C struct -> data
+Int64 addr = Memory.dataToNativeStruct<FFICBook>( "SLBookStruct", book )   # data -> C struct
+FFICBook b = Memory.nativeStructToData<FFICBook>( addr )                   # C struct -> data
 ```
 
 ### 2.6 结构体布局与双向 marshal：`FFI.Struct`（0.0.49 / P0-T3）
@@ -212,28 +212,28 @@ VM 适配 `src/vm/system_method_call/ffi_system_method.c`（6 个 `SystemFFIStru
 
 ```sl
 Int32 id = FFI.Struct.define( "i32 width, i32 height, f64 ratio, utf8 name" )
-// 同 sig 二次 define 幂等返回同一 id；SL 类型名（Int32...）与空串解析失败返回 <=0
-// 推导（x64）：width@0 height@4 ratio@8 name@16，total_size 24（与 C sizeof 一致）
+# 同 sig 二次 define 幂等返回同一 id；SL 类型名（Int32...）与空串解析失败返回 <=0
+# 推导（x64）：width@0 height@4 ratio@8 name@16，total_size 24（与 C sizeof 一致）
 ```
 
 **API 一览**（静态 + 实例两形态）：
 
 ```sl
-// 静态
-Int32 FFI.Struct.define( string sig )         // 布局注册（幂等），<=0 失败
-Int32 FFI.Struct.size( Int32 id )             // sizeof；-1 未注册
-Int64 FFI.Struct.alloc( Int32 id )            // 分配 native 块，0 失败
-bool  FFI.Struct.free( Int64 addr )           // 释放本分配器产出的块
-Int64 FFI.Struct.marshalOut( object src, Int32 id )   // SL 对象 -> 新 native 块
-bool  FFI.Struct.marshalIn( Int64 addr, Int32 id, object target )  // native 块 -> SL 对象
+# 静态
+Int32 FFI.Struct.define( string sig )         # 布局注册（幂等），<=0 失败
+Int32 FFI.Struct.size( Int32 id )             # sizeof；-1 未注册
+Int64 FFI.Struct.alloc( Int32 id )            # 分配 native 块，0 失败
+bool  FFI.Struct.free( Int64 addr )           # 释放本分配器产出的块
+Int64 FFI.Struct.marshalOut( object src, Int32 id )   # SL 对象 -> 新 native 块
+bool  FFI.Struct.marshalIn( Int64 addr, Int32 id, object target )  # native 块 -> SL 对象
 
-// 实例（_init_(id) 即分配）
+# 实例（_init_(id) 即分配）
 var blk = FFI.Struct( id )
-blk.address        // Int64：块地址（free 后归 0）
-blk.layoutId       // Int32：布局 id
-blk.marshalOut( obj )      // 产【新块】并返回其地址（不写本块！须单独 free）
-blk.marshalIn( obj )       // 从本块 this.address 读入
-blk.free()                 // 成功后 address == 0，重复 free 返回 false
+blk.address        # Int64：块地址（free 后归 0）
+blk.layoutId       # Int32：布局 id
+blk.marshalOut( obj )      # 产【新块】并返回其地址（不写本块！须单独 free）
+blk.marshalIn( obj )       # 从本块 this.address 读入
+blk.free()                 # 成功后 address == 0，重复 free 返回 false
 ```
 
 **marshal 语义三要点**：
@@ -293,18 +293,18 @@ public class FFI.Library extends Object
 {
     Int64 _handle = 0
 
-    public void _init_()                    // 空句柄
-    public void _init_( string path )       // 按路径加载（引用计数 +1），失败句柄为 0
-    public void _init_( Int64 handle )      // 以已有句柄包装（@DllStaticImport 静态绑定辅助）
+    public void _init_()                    # 空句柄
+    public void _init_( string path )       # 按路径加载（引用计数 +1），失败句柄为 0
+    public void _init_( Int64 handle )      # 以已有句柄包装（@DllStaticImport 静态绑定辅助）
 
-    get Int64 handle()                      // 句柄（诊断用）
-    get bool  isValid()                     // 句柄 != 0
+    get Int64 handle()                      # 句柄（诊断用）
+    get bool  isValid()                     # 句柄 != 0
 
-    public Int64 getSymbol( string name )                    // 符号地址，0 = 未找到
-    public Function getFunction( string name, string sig )   // 包装为可调用 Function 值，失败 null
-    public Int32 addRef()                                    // 引用 +1，返回新计数
-    public Int32 refcount()                                  // 当前计数，-1 = 句柄无效
-    public bool release()                                    // 引用 -1
+    public Int64 getSymbol( string name )                    # 符号地址，0 = 未找到
+    public Function getFunction( string name, string sig )   # 包装为可调用 Function 值，失败 null
+    public Int32 addRef()                                    # 引用 +1，返回新计数
+    public Int32 refcount()                                  # 当前计数，-1 = 句柄无效
+    public bool release()                                    # 引用 -1
 }
 ```
 
@@ -318,11 +318,11 @@ public class FFI.Library extends Object
 
 ```sl
 var lib  = FFI.Library( path )
-int r0   = lib.refcount()          // 已有静态引用时 r0 >= 1
-lib.addRef()                       // -> r0+1
-var lib2 = FFI.Library( path )     // 同路径去重：共享句柄，refcount -> r0+2
-lib2.release()                     // -> r0+1，lib2 仍 isValid
-lib.release()                      // -> r0，句柄保持有效
+int r0   = lib.refcount()          # 已有静态引用时 r0 >= 1
+lib.addRef()                       # -> r0+1
+var lib2 = FFI.Library( path )     # 同路径去重：共享句柄，refcount -> r0+2
+lib2.release()                     # -> r0+1，lib2 仍 isValid
+lib.release()                      # -> r0，句柄保持有效
 
 var bad = FFI.Library( "no_such_library_zzz.dll" )
 bad.isValid == false ; bad.release() == false
@@ -339,11 +339,11 @@ public class FFI.StaticLibrary extends Object
 {
     static List<Library> s_staticLibs = List<Library>()
 
-    public static Int32 libraryCount()                                  // 当前已加载（未卸载）库个数
-    public static Library GetStaticLib( string name )                   // 按静态名取预载库，未注册 null
-    public static Int64 createCallback( string method, string sig )     // SL 静态方法 -> trampoline 地址
-    public static bool freeCallback( Int64 addr )                       // 释放回调槽
-    public static Function bindFunction( string path, string symbol, string sig )   // @DllImport 辅助
+    public static Int32 libraryCount()                                  # 当前已加载（未卸载）库个数
+    public static Library GetStaticLib( string name )                   # 按静态名取预载库，未注册 null
+    public static Int64 createCallback( string method, string sig )     # SL 静态方法 -> trampoline 地址
+    public static bool freeCallback( Int64 addr )                       # 释放回调槽
+    public static Function bindFunction( string path, string symbol, string sig )   # @DllImport 辅助
 }
 ```
 
@@ -353,8 +353,8 @@ public class FFI.StaticLibrary extends Object
 
 ```sl
 var lib  = FFI.StaticLibrary.GetStaticLib( "CLangdll" )
-var lib2 = FFI.StaticLibrary.GetStaticLib( "CLangdll" )   // 同一实例（内部 List 去重）
-FFI.StaticLibrary.GetStaticLib( "no_such_static_lib" )    // null
+var lib2 = FFI.StaticLibrary.GetStaticLib( "CLangdll" )   # 同一实例（内部 List 去重）
+FFI.StaticLibrary.GetStaticLib( "no_such_static_lib" )    # null
 ```
 
 静态名必须在 `dllImports` 里配了 `"static"`，否则返回 `null`。
@@ -381,13 +381,13 @@ C# `[DllImport("lib")] static extern ...` 风格的**运行时 attribute**（han
 @DllImport( "../../source/CLangdll/x64/Debug/CLangdll.dll", "simplelanguage_addtest" )
 static int s_dllAdd( int a, int b )
 {
-    ret a + b           // fallback：与 dll 等价的 SL 实现
+    ret a + b           # fallback：与 dll 等价的 SL 实现
 }
 
-@DllImport( "CLangdll", "sl_mul2", "i64->i64" )      // 第 1 实参可用 dllImports 别名
+@DllImport( "CLangdll", "sl_mul2", "i64->i64" )      # 第 1 实参可用 dllImports 别名
 static Int64 s_dllMul2( Int64 v ) { ret v * 2 }
 
-@DllImport( "CLangdll", "sl_book_alloc", "i32,f32,i32,utf8->ptr" )   // Ptr 不可推导 -> 手写 sig
+@DllImport( "CLangdll", "sl_book_alloc", "i32,f32,i32,utf8->ptr" )   # Ptr 不可推导 -> 手写 sig
 static Int64 s_bookAlloc( int id, float price, int pages, string title ) { ret 0 }
 ```
 
@@ -666,8 +666,8 @@ Void / F64 类（读 XMM0 全 64 位）/ F32 类（读 XMM0 低 32 位）/ 默�
 两种形态：
 
 ```sl
-SystemFFIMakeFunction( fn, "i32,i32->i32" )          // 含 "->" -> s1 即完整 sig
-SystemFFIMakeFunction( fn, "Int32", "Int32", "Int32" ) // 分离形态：返回类型 + 各参数类型
+SystemFFIMakeFunction( fn, "i32,i32->i32" )          # 含 "->" -> s1 即完整 sig
+SystemFFIMakeFunction( fn, "Int32", "Int32", "Int32" ) # 分离形态：返回类型 + 各参数类型
 ```
 
 生成的对象带 magic `'NATF'`；解释器的 `CallClosure` 分支先逆序保存实参、弹闭包对象，
@@ -916,39 +916,39 @@ entry->native_fn == NULL（回退路径）:
 ## 12. 速查
 
 ```sl
-// ── 命令式 ─────────────────────────────────────────────
+# ── 命令式 ─────────────────────────────────────────────
 var lib = FFI.Library( path )
 Int64 fn = lib.getSymbol( "sym" )
 Int64 r  = SystemFFICallI32( fn, "i32,i32->i32", 20, 22 )
-Func<int,int,int> f = lib.getFunction( "sym" )          // sig 编译期推导
+Func<int,int,int> f = lib.getFunction( "sym" )          # sig 编译期推导
 lib.release()
 
-// ── 全局能力 ───────────────────────────────────────────
+# ── 全局能力 ───────────────────────────────────────────
 FFI.StaticLibrary.libraryCount()
-FFI.StaticLibrary.GetStaticLib( "静态名" )               // 预载库，未注册 null
+FFI.StaticLibrary.GetStaticLib( "静态名" )               # 预载库，未注册 null
 FFI.StaticLibrary.createCallback( "methodId", "i64,i64->i64" )
 FFI.StaticLibrary.freeCallback( addr )
 
-// ── 声明式 ─────────────────────────────────────────────
+# ── 声明式 ─────────────────────────────────────────────
 @DllImport( "别名或路径", "符号" [, "sig"] )
-static int f( int a, int b ) { ret a + b }              // 函数体 = fallback
+static int f( int a, int b ) { ret a + b }              # 函数体 = fallback
 
 @DllStaticImport( "静态名", "符号" [, "sig"] )
-static int g( int a, int b ) { ret a + b }              // 函数体 = fallback
+static int g( int a, int b ) { ret a + b }              # 函数体 = fallback
 
-// ── 配置驱动 ───────────────────────────────────────────
-global.dllImport.<alias>        // FFI.Library 实例
-global.<funcName>( ... )        // dllImports functions 段注入的库函数
+# ── 配置驱动 ───────────────────────────────────────────
+global.dllImport.<alias>        # FFI.Library 实例
+global.<funcName>( ... )        # dllImports functions 段注入的库函数
 
-// ── 结构体布局（T3）───────────────────────────────────
+# ── 结构体布局（T3）───────────────────────────────────
 Int32 id = FFI.Struct.define( "i32 width, f64 ratio, utf8 name" )
-Int64 blk = FFI.Struct.alloc( id )                    // 或 var blk = FFI.Struct( id )
-Int64 out = FFI.Struct.marshalOut( obj, id )          // SL -> 新 native 块（单独 free）
-FFI.Struct.marshalIn( blk, id, obj )                  // native -> SL（按字段名）
+Int64 blk = FFI.Struct.alloc( id )                    # 或 var blk = FFI.Struct( id )
+Int64 out = FFI.Struct.marshalOut( obj, id )          # SL -> 新 native 块（单独 free）
+FFI.Struct.marshalIn( blk, id, obj )                  # native -> SL（按字段名）
 FFI.Struct.free( out );  blk.free()
 
-// ── 契约校验（T5）─────────────────────────────────────
-slang ffi-check <X.dll>.slffi.json [--dll <X.dll>]    // schema + DLL 导出表比对
-// dll 同目录放 .slffi.json -> @DllImport/@DllStaticImport 编译期签名校验
-//（21483 符号未登记 / 21484 签名不兼容 / 21485 契约损坏）
+# ── 契约校验（T5）─────────────────────────────────────
+slang ffi-check <X.dll>.slffi.json [--dll <X.dll>]    # schema + DLL 导出表比对
+# dll 同目录放 .slffi.json -> @DllImport/@DllStaticImport 编译期签名校验
+#（21483 符号未登记 / 21484 签名不兼容 / 21485 契约损坏）
 ```

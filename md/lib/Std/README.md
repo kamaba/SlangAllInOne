@@ -90,6 +90,7 @@
 | `Timer` | class | [OS/Timer.sl](OS/Timer.md) |  | Timer 提供高精度时钟和延时功能，类似 Dart 的 Stopwatch、C# 的 Stopwatch、Swift 的 DispatchSourceTime… |
 | `Codecs` | class | [Text/Codecs.sl](Text/Codecs.md) |  | SLang 标准库类型 Codecs（详见源文件）。 |
 | `Text` | class | [Text/Csv.sl](Text/Csv.md) |  | CSV 文件操作门面：在 BaseCsv（内存解析/序列化/表操作基础能力）之上扩展文件读写。 BaseCsv 只提供基础方法；本类补充文件进出（load/re… |
+| `Text` | class | [Text/Excel.sl](Text/Excel.md) |  | Excel 双向交换门面（doc/27 r5）：SpreadsheetML 2003 XML（Excel 双击可开）与 CSV 互通；fromCsvText/fromExcelXml/load（按内容自动路由） / saveAs / saveAsCsv / toExcelXml。 extends BaseCsv，门面与 Csv 同构。 |
 | `Text` | class | [Text/Json.sl](Text/Json.md) |  | JSON 文件操作门面：在 BaseJson（内存解析/序列化/树操作基础能力）之上扩展文件读写。 BaseJson 只处理文本；本类补充文件进出（load/r… |
 | `RegExpCharSet` | class | [Text/RegExp.sl](Text/RegExp.md) |  | RegExpCharSet - 字符集合（[...] 与 \d\w\s 的公共载体） ASCII 部分（码点 0..127）用 128 槽 0/1 表；非 AS… |
 | `RegExpInst` | class | [Text/RegExp.sl](Text/RegExp.md) |  | RegExpInst - 编译后的指令（字段含义随 op 变化，见 RegExp 类操作码注释） |

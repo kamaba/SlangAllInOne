@@ -29,20 +29,20 @@ S 语言支持多种形式定义类：
 ```s
 # 简写形式
 MyClass {
-    Int32 x = 0;           // 成员变量（字段）
+    Int32 x = 0;           # 成员变量（字段）
     String name = "";
 
-    // 构造函数
+    # 构造函数
     _init_(Int32 a) { this.x = a; }
 
-    // 实例方法
+    # 实例方法
     Int32 getX() { ret this.x; }
 
-    // 静态方法
+    # 静态方法
     static Int32 Zero() { ret 0; }
 }
 
-// 显式 class 关键字
+# 显式 class 关键字
 class OtherClass { }
 ```
 
@@ -329,7 +329,7 @@ class List<T> extends Object {
     clear() { ... }
 }
 
-// 继承、接口、final
+# 继承、接口、final
 final class MyFinalClass { }
 class Child extends Parent { }
 class MultiImpl extends Base interface IA, IB { }

@@ -63,6 +63,52 @@ public class BaseCsv extends Object
     {
         ret BaseCsv(csvText, hasHeader, delimiter)
     }
+    #自动嗅探解析：剥 UTF-8 BOM 后按首行统计逗号/分号/制表符频次定分隔符
+    #（平票逗号优先）；Excel 另存的 CSV 可免配置直读。
+    #为什么添加：Excel 导出 CSV 携带 UTF-8 BOM，严格 parse 会把 BOM 并入
+    #首列名；欧洲本地化 Excel 用分号分隔——R 式数据交换需要免配置读入。
+    public static BaseCsv parseAuto( string csvText )
+    {
+        if csvText == null || csvText.length == 0
+        {
+            ret BaseCsv.parse( csvText )
+        }
+        #剥 UTF-8 BOM（EF BB BF = 239 187 191；CharCodeAt 为 UTF-8 字节语义）
+        if csvText.length >= 3
+        {
+            if SystemStringCharCodeAt( csvText, 0 ) == 239 && SystemStringCharCodeAt( csvText, 1 ) == 187 && SystemStringCharCodeAt( csvText, 2 ) == 191
+            {
+                csvText = SystemStringRange( csvText, 3, csvText.length )
+            }
+        }
+        Int32 commas = 0
+        Int32 semis = 0
+        Int32 tabs = 0
+        Int32 i = 0
+        Int32 n = csvText.length
+        while i < n
+        {
+            Int32 c = SystemStringCharCodeAt( csvText, i )
+            if c == 10 || c == 13
+            {
+                break
+            }
+            if c == 44 { commas += 1 }
+            elif c == 59 { semis += 1 }
+            elif c == 9 { tabs += 1 }
+            i += 1
+        }
+        string delim = ","
+        if semis > commas && semis >= tabs
+        {
+            delim = ";"
+        }
+        elif tabs > commas && tabs > semis
+        {
+            delim = "\t"
+        }
+        ret BaseCsv.parseDelimited( csvText, true, delim )
+    }
 
     # ---- 基础属性 ----
     #内部表活引用（可直接使用 Table 全部能力）
@@ -353,6 +399,43 @@ public class BaseCsv extends Object
     public string toCsvNoHeader()
     {
         ret SystemTableCsvToString(this._table, false, this._delimiter)
+    }
+    #序列化为 Excel 友好 CSV：UTF-8 BOM + CRLF 行尾。
+    #为什么添加：Excel 直接打开无 BOM 的 UTF-8 CSV 时非 ASCII 文本乱码、
+    #且旧版 Excel 只认 CRLF 行尾；SystemStringSetChar 为字节语义（0-255），
+    #BOM 三字节 239/187/191 须逐位构出；行尾借 split 的 LF 切割逐段补 \r，
+    #并剥已有尾部 \r 防止 \r\r\n 重复。
+    public string toCsvExcel()
+    {
+        StringBuilder sb = StringBuilder()
+        string bom = SystemStringSetChar( "   ", 0, 239 )
+        bom = SystemStringSetChar( bom, 1, 187 )
+        bom = SystemStringSetChar( bom, 2, 191 )
+        sb.write( bom )
+        string body = this.toCsvDelimited()
+        if body == null || body.length == 0
+        {
+            ret sb.toString()
+        }
+        Array<string> lines = SystemStringSplit( body, "\n" )
+        Int32 n = lines.length
+        Int32 i = 0
+        while i < n
+        {
+            string line = lines[i]
+            Int32 el = SystemStringLength( line )
+            if el > 0 && SystemStringCharCodeAt( line, el - 1 ) == 13
+            {
+                line = SystemStringRange( line, 0, el - 1 )
+            }
+            if i > 0
+            {
+                sb.write( "\r\n" )
+            }
+            sb.write( line )
+            i += 1
+        }
+        ret sb.toString()
     }
 
     # ---- 显示 ----

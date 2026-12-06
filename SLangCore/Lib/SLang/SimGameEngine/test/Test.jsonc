@@ -4,7 +4,7 @@
     "desc": "SimGameEngine unified test harness - fifteen suites (Engine/Batch/Collision/Module/Systems/Ffi/Physics/Anim/2D/Volume/Import/Gjk/Shape/Time/SceneAdditive) in one project, suite selection via Test.runSuite constant (0=all, 1..15=single)",
     "mainVersion": 0,
     "subVersion": 0,
-    "buildVersion": 7,
+    "buildVersion": 8,
     "buildSubVersion": 0
   },
   "source": {
@@ -31,6 +31,11 @@
   },
   "compileFiles": {
     "files": [
+      // PyPlot 门面（matplotlib plt）由消费方编译：引擎 compileFiles 不含
+      // PyPlot.sl（savefig 依赖 SLangImage，引擎主模块不引用该模块），先例
+      // test/Other/PyPlot/PyPlot.jsonc；此处直接引引擎源文件保持单一来源，
+      // priority 8 先于全部套件（9）与入口（10）
+      { "path": "../drawing/PyPlot.sl", "group": "scene", "tag": "base", "ignore": false, "priority": 8 },
       // 套件源码在前（被 Test.sl 依赖），入口最后
       { "path": "suites/SimEngineTest.sl", "group": "scene", "tag": "base", "ignore": false, "priority": 1 },
       { "path": "suites/SimBatchTest.sl", "group": "scene", "tag": "base", "ignore": false, "priority": 2 },
@@ -57,6 +62,7 @@
       { "path": "suites/SimDrawingTest.sl", "group": "scene", "tag": "base", "ignore": false, "priority": 9 },
       { "path": "suites/SimStatsPlotTest.sl", "group": "scene", "tag": "base", "ignore": false, "priority": 9 },
       { "path": "suites/SimRDataTest.sl", "group": "scene", "tag": "base", "ignore": false, "priority": 9 },
+      { "path": "suites/SimCsvExcelTest.sl", "group": "scene", "tag": "base", "ignore": false, "priority": 9 },
       { "path": "Test.sl", "group": "scene", "tag": "base", "ignore": false, "priority": 10 }
     ]
   },
@@ -73,14 +79,21 @@
     }
   },
   "references": [
-    // 顺序规则：Core/Std/Math 必须在最前（doc/10 §1.3，跨模块静态 mangle 根因）
+    // 顺序规则：Core/Std/Math 必须在最前（doc/10 §1.3，跨模块静态 mangle 根因）；
+    // SLangRender/SLangAudio/SLangImage 必须在 SimGameEngine 之前——引擎
+    // slb 内嵌引用与消费方引用的装载顺序会影响 FFI 静态绑定表（@DllStaticImport
+    // 收集）：引擎先装载时 Render v2 管线族（beginFrame/renderFrame 等）
+    // 静默回落 SL 兜底体（恒 false，err=ok，lastStage=0；v1 RenderContext 族
+    // 不受影响）——GLPipeProbe 探针 A/B 实证（2026-12-04，doc/27 P4）。
     { "path": "../../../../Lib/Core", "name": "Core" },
     { "path": "../../../../Lib/Std", "name": "Std" },
     { "path": "../../../../Lib/Math", "name": "Math" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SimGameEngine/SimGameEngine.module.slb", "name": "SimGameEngine" },
-    // SimModuleTest/SimSystemsTest 需要 Render/Audio（不使用者无影响）
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangRender/SLangRender.module.json", "name": "SLangRender" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangAudio/SLangAudio.module.json", "name": "SLangAudio" }
+    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangRender/SLangRender.module.slb", "name": "SLangRender" },
+    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangAudio/SLangAudio.module.slb", "name": "SLangAudio" },
+    // SLangImage：compileFiles 内的 PyPlot.sl（savefig PNG 编码）依赖本模块，
+    // 引擎主模块不引用它（见 SimGameEngine.jsonc drawing/PyPlot.sl 注释）
+    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangImage/SLangImage.module.slb", "name": "SLangImage" },
+    { "path": "D:/project/lang/SlangAllInOne/out/export/SimGameEngine/SimGameEngine.module.slb", "name": "SimGameEngine" }
   ],
   "struct": [
   ],

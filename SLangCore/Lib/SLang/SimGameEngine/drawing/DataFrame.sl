@@ -507,6 +507,42 @@ namespace StatsPlot
             ret Stats.table( v )
         }
 
+        # CSV 文本（doc/27 P3）：表头行 + 数据行，数值经 DrawMath.format。
+        # 为什么添加：CSV 文本是 Excel/RTable 联动的跨模块稳定边界（doc/27 D9），
+        # DataFrame 此前只有入口（fromCsv）没有出口；这里补齐双向。
+        public string toCsvText()
+        {
+            StringBuilder sb = StringBuilder()
+            Int32 c = 0
+            while c < this._names.length
+            {
+                if c > 0
+                {
+                    sb.write( "," )
+                }
+                sb.write( this._names._getItem_( c ) )
+                c = c + 1
+            }
+            sb.write( "\n" )
+            Int32 r = 0
+            while r < this.rowCount()
+            {
+                Int32 q = 0
+                while q < this._cols.length
+                {
+                    if q > 0
+                    {
+                        sb.write( "," )
+                    }
+                    sb.write( DrawMath.format( this._cols._getItem_( q )._getItem_( r ) ) )
+                    q = q + 1
+                }
+                sb.write( "\n" )
+                r = r + 1
+            }
+            ret sb.toString()
+        }
+
         # ── 内部 ───────────────────────────────────────────
         _init_()
         {

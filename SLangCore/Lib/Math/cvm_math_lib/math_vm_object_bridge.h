@@ -55,6 +55,45 @@ SLVM_EC_BEGIN
     (*(uint32*)((uint8*)(obj) + MATHVM_OBJ_MEMBER_DATA_SIZE_OFFSET))
 
 /* ------------------------------------------------------------------ */
+/* VMArray 布局镜像（2026-12-05，mathvec 批量变换用）                    */
+/* ------------------------------------------------------------------ */
+/* vm_array.h 的 struct VMArray = { VMObject object; uint32_t length;
+ * uint unit_length; RuntimeType* element_runtime_type; void* data;
+ * SL_DEBUG 调试视图追加在 data 之后，不影响以上偏移 }。
+ * 当前 VMObject（vm_object.h）为 4 字段：header(8B) + member_data +
+ * member_data_size(u32) + bind_runtime_type，x64 共 32B / wasm32 共 20B
+ * （注意：本文件上方 2026-10 的注释描述的是旧 6 字段布局，其
+ * member_data@8 / member_data_size@16 两偏移未变，矩阵链路不受影响）。
+ * x64：  length@32  unit@36  element_rt@40  data@48
+ * wasm32：length@20  unit@24  element_rt@28  data@32
+ * 校验依据：unit_length 是元素槽字节数（vm_array_element_byte_size），
+ * Float32/Int32 数组=4、Float64 数组=8，作运行期元素类型兜底校验。 */
+#if defined(__wasm__) || defined(__EMSCRIPTEN__)
+#define MATHVM_ARR_LENGTH_OFFSET        20
+#define MATHVM_ARR_UNIT_LENGTH_OFFSET   24
+#define MATHVM_ARR_DATA_OFFSET          32
+#else
+#define MATHVM_ARR_LENGTH_OFFSET        32
+#define MATHVM_ARR_UNIT_LENGTH_OFFSET   36
+#define MATHVM_ARR_DATA_OFFSET          48
+#endif
+
+#define MATHVM_ARR_LENGTH(obj) \
+    (*(uint32*)((uint8*)(obj) + MATHVM_ARR_LENGTH_OFFSET))
+#define MATHVM_ARR_UNIT_LENGTH(obj) \
+    (*(uint32*)((uint8*)(obj) + MATHVM_ARR_UNIT_LENGTH_OFFSET))
+#define MATHVM_ARR_DATA(obj) \
+    (*(void**)((uint8*)(obj) + MATHVM_ARR_DATA_OFFSET))
+
+/* 弹出栈顶数组槽（引用以 PTR 槽压栈，与对象同一弹法），只做指针
+ * 层防御（地址 >= 0x10000、data 非空）；元素类型由调用方按
+ * MATHVM_ARR_UNIT_LENGTH 校验。 */
+static int32 mathvm_pop_array(VM* vm, void** out_arr)
+{
+    return mathvm_pop_object(vm, out_arr);
+}
+
+/* ------------------------------------------------------------------ */
 /* 对象槽弹出                                                          */
 /* ------------------------------------------------------------------ */
 /* 弹出栈顶对象槽：

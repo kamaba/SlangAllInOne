@@ -187,4 +187,169 @@ public class RData.RVector
         }
         ret r
     }
+
+    # ---- r5 新增：CSV 快进快出（doc/27 §4.1）----
+    #R 的 c() 文本通道："1,2,3.5" 直转数值向量
+    #为什么添加：旧版只有按列名取的 fromCsvColumn，缺整行文本直入的轻量构造
+    public static RVector ofCsv( string text )
+    {
+        List<Float32> vals = List<Float32>()
+        if text == null || text.length == 0 { ret RVector.create( vals ) }
+        BaseCsv csv = BaseCsv.parseNoHeader( text )
+        Int32 c = 0
+        while c < csv.columnCount
+        {
+            vals.add( SystemConvertFloat32( csv.table.getFloat( 0, c, 0.0f ) ) )
+            c = c + 1
+        }
+        ret RVector.create( vals )
+    }
+
+    #单行 CSV 导出（NA 输出空字段，配合 ofCsv roundtrip）
+    public string toCsvText()
+    {
+        string res = ""
+        Int32 i = 0
+        while i < this.length()
+        {
+            if i > 0 { res = res + "," }
+            if !this.isNA( i )
+            {
+                res = res + SystemConvertString( this.at( i ) )
+            }
+            i = i + 1
+        }
+        ret res
+    }
+
+    # ---- r5 新增：R 式取段与统计量 ----
+    #取头 n 个（保留 names 镜像；slice 原语义不动）
+    public RVector head( Int32 n )
+    {
+        RVector r = this.slice( 0, n )
+        r._takeNamesFrom( this, 0 )
+        ret r
+    }
+
+    #取尾 n 个（起点自动钳 0）
+    public RVector tail( Int32 n )
+    {
+        Int32 start = this.length() - n
+        if start < 0 { start = 0 }
+        RVector r = this.slice( start, n )
+        r._takeNamesFrom( this, start )
+        ret r
+    }
+
+    #样本方差（分母 n-1，R 语义；非 NA 数目 < 2 返回 0）
+    public Float32 variance()
+    {
+        Int32 n = this.length() - this.countNA()
+        if n < 2 { ret 0.0f }
+        Float32 m = this.mean()
+        Float32 acc = 0.0f
+        Int32 i = 0
+        while i < this.length()
+        {
+            if !this.isNA( i )
+            {
+                Float32 d = this.at( i ) - m
+                acc = acc + d * d
+            }
+            i = i + 1
+        }
+        ret acc / SystemConvertFloat32( n - 1 )
+    }
+
+    #样本标准差 = sqrt(样本方差)（R 语义）
+    public Float32 sd()
+    {
+        ret RVector._sqrtF( this.variance() )
+    }
+
+    #中位数（非 NA 排序后：奇取正中，偶取中间两数均值）
+    public Float32 median()
+    {
+        List<Float32> kept = List<Float32>()
+        Int32 i = 0
+        while i < this.length()
+        {
+            if !this.isNA( i )
+            {
+                kept.add( this.at( i ) )
+            }
+            i = i + 1
+        }
+        if kept.length == 0 { ret 0.0f }
+        List<Float32> sorted = RVector._sortF( kept )
+        Int32 n = sorted.length
+        Int32 mid = n / 2
+        if mid + mid == n
+        {
+            ret ( sorted._getItem_( mid - 1 ) + sorted._getItem_( mid ) ) * 0.5f
+        }
+        ret sorted._getItem_( mid )
+    }
+
+    #head/tail 保名：按起点从源向量截取 names 镜像
+    void _takeNamesFrom( RVector src, Int32 from )
+    {
+        if src._names == null { ret }
+        List<string> ns = List<string>()
+        Int32 i = 0
+        while i < this.length()
+        {
+            Int32 j = from + i
+            if j >= 0 && j < src._names.length
+            {
+                ns.add( src._names._getItem_( j ) )
+            }
+            else
+            {
+                ns.add( "" )
+            }
+            i = i + 1
+        }
+        this._names = ns
+    }
+
+    #升序拷贝（median 用；类内实现避免 Std -> Math 反向依赖，Color.sl 同款先例）
+    static List<Float32> _sortF( List<Float32> src )
+    {
+        List<Float32> res = List<Float32>()
+        Int32 i = 0
+        while i < src.length
+        {
+            res.add( src._getItem_( i ) )
+            i = i + 1
+        }
+        Int32 j = 1
+        while j < res.length
+        {
+            Float32 key = res._getItem_( j )
+            Int32 k = j - 1
+            while k >= 0 && res._getItem_( k ) > key
+            {
+                res._setItem_( k + 1, res._getItem_( k ) )
+                k = k - 1
+            }
+            res._setItem_( k + 1, key )
+            j = j + 1
+        }
+        ret res
+    }
+
+    #牛顿迭代开方（sd 用；为什么类内实现：Std 不可引用 Math.Mathf.sqrt —— 反向依赖被 Color.sl 禁止）
+    static Float32 _sqrtF( Float32 x )
+    {
+        if x <= 0.0f { ret 0.0f }
+        Float32 g = x
+        Int32 it = 0
+        while it < 24
+        {
+            g = ( g + x / g ) * 0.5f
+            it = it + 1
+        }
+        ret g
+    }
 }

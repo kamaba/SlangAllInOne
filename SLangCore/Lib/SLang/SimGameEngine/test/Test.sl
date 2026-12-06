@@ -33,6 +33,7 @@ import Std;
 #       23 = SimDrawingTest      基础绘图（RGBA8 画布图元）+ R 风格图表（plot/hist/barplot/boxplot/pie/abline/legend）
 #       24 = SimStatsPlotTest    StatsPlot 合并入引擎（DataFrame/Stats/Plot/PlotCanvas/PlotIo，原 66 项断言）
 #       25 = SimRDataTest        Std.RData 统计数据结构 + 引擎映射/chart + RenderTexture
+#       26 = SimCsvExcelTest     CSV/Excel 双向交换底座（parseAuto 嗅探/BOM/toExcelXml/roundtrip）
 #   2. 注释开关：把 runAll() 里不想要的 runXxx() 调用行注释掉即可
 # 汇总：每套跑完打印各自 PASS=/FAIL=，入口末尾打印 TOTAL 并统一判退出码
 #      （任何 FAIL → OS.Kernel.exit(1)；原各套不再单独退出）
@@ -45,7 +46,7 @@ public class Test
     static Int32 _pass = 0
     static Int32 _fail = 0
 
-    # ── 选套开关：0=全部；1..25=单套（套件表见文件头注释）──
+    # ── 选套开关：0=全部；1..26=单套（套件表见文件头注释）──
     static Int32 runSuite = 0
 
     static bool selected( Int32 no )
@@ -382,9 +383,22 @@ public class Test
         _fail = _fail + SimRDataTest.failCount()
     }
 
+    static void runCsvExcel()
+    {
+        if !selected( 26 )
+        {
+            ret
+        }
+        Console.println( "" )
+        Console.println( "----- [26] SimCsvExcelTest -----" )
+        SimCsvExcelTest.run()
+        _pass = _pass + SimCsvExcelTest.passCount()
+        _fail = _fail + SimCsvExcelTest.failCount()
+    }
+
     public static void run()
     {
-        Console.println( "=== SimGameEngine Test harness (runSuite=" + runSuite.toString() + "; 0=all, 1..25=single) ===" )
+        Console.println( "=== SimGameEngine Test harness (runSuite=" + runSuite.toString() + "; 0=all, 1..26=single) ===" )
         runEngine()
         runBatch()
         runCollision()
@@ -410,6 +424,7 @@ public class Test
         runDrawing()
         runStatsPlot()
         runRData()
+        runCsvExcel()
         Console.println( "" )
         Console.println( "=== TOTAL PASS=" + _pass.toString() + " FAIL=" + _fail.toString() + " ===" )
         if _fail > 0

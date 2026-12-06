@@ -157,6 +157,7 @@
     <ClCompile Include="float64_4x4_vm_method_call.c" />
     <ClCompile Include="float16_3x3_vm_method_call.c" />
     <ClCompile Include="float16_4x4_vm_method_call.c" />
+    <ClCompile Include="mathvec_vm_method_call.c" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

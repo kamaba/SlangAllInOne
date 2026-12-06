@@ -86,4 +86,33 @@ public class RData.RForecast
     {
         ret this.upperAt( index ) - this.lowerAt( index )
     }
+
+    # ---- r5 新增：CSV 联动与基础列表导出（doc/27 D11：薄容器只补出口）----
+    #三列 CSV（表头 mean,lower,upper，逐行三值）
+    #为什么添加：预测结果缺落盘/交换通道，落盘后可直接被 RTable.fromCsvText 读回
+    public string toCsvText()
+    {
+        string res = "mean,lower,upper"
+        Int32 i = 0
+        while i < this.count()
+        {
+            res = res + "\n" + SystemConvertString( this.meanAt( i ) ) + "," + SystemConvertString( this.lowerAt( i ) ) + "," + SystemConvertString( this.upperAt( i ) )
+            i = i + 1
+        }
+        ret res
+    }
+
+    #三序列导出到调用方列表（追加语义；直喂 RDataChart.plotForecast —— 只收基础列表）
+    public void toLists( List<Float32> outMean, List<Float32> outLower, List<Float32> outUpper )
+    {
+        Int32 n = this.count()
+        Int32 i = 0
+        while i < n
+        {
+            if outMean != null { outMean.add( this.meanAt( i ) ) }
+            if outLower != null { outLower.add( this.lowerAt( i ) ) }
+            if outUpper != null { outUpper.add( this.upperAt( i ) ) }
+            i = i + 1
+        }
+    }
 }

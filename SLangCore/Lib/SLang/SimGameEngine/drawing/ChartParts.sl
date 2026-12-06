@@ -721,4 +721,306 @@ public class ChartParts
             i = i + 1
         }
     }
+
+    # ── doc/27 P3：多序列柱 / 堆叠面积 / 热力 / 表格（渲染小件）──
+    # 为什么添加：既有 bars 只画单序列类目柱，无多序列分组/堆叠、无连续色带
+    # 网格、无表格快照；本层职责是「汇总结构 → 像素」，归属此处（doc/27 D7）。
+
+    # 分组柱：每组一个 slot，组内按序列并列（R barplot beside=TRUE）
+    public static void barsGrouped( DrawCanvas c, PlotFrame f, BarsGroupData d, Int32 fg )
+    {
+        Int32 groups = 0
+        if d.groupLabels != null { groups = d.groupLabels.length }
+        Int32 count = 0
+        if d.series != null { count = d.series.length }
+        if groups < 1 || count < 1 { ret }
+        Int32 slot = ( f.right() - f.left() + 1 ) / groups
+        if slot < 2 { ret }
+        Int32 inGroup = slot * 7 / 10
+        if inGroup < 1 { inGroup = 1 }
+        Int32 barW = inGroup / count
+        if barW < 1 { barW = 1 }
+        Int32 baseY = f.mapY( 0.0f )
+        Int32 g = 0
+        while g < groups
+        {
+            Int32 slotX = f.left() + slot * g + ( slot - inGroup ) / 2
+            Int32 si = 0
+            while si < count
+            {
+                List<Float32> s = d.series._getItem_( si )
+                if g < s.length
+                {
+                    Float32 v = s._getItem_( g )
+                    Int32 by = f.mapY( v )
+                    Int32 x0 = slotX + barW * si
+                    if by <= baseY
+                    {
+                        c.fillRect( x0, by, barW, baseY - by + 1, DrawTypes.palette( si ) )
+                    }
+                    else
+                    {
+                        c.fillRect( x0, baseY, barW, by - baseY + 1, DrawTypes.palette( si ) )
+                    }
+                }
+                si = si + 1
+            }
+            string lab = d.groupLabels._getItem_( g )
+            if lab != null && lab.length > 0
+            {
+                c.text( slotX + inGroup / 2 - lab.length * 2, f.bottom() + 6, lab, fg )
+            }
+            g = g + 1
+        }
+    }
+
+    # 堆叠柱：同槽纵向累计（R barplot 默认 stacked）
+    public static void barsStacked( DrawCanvas c, PlotFrame f, BarsGroupData d, Int32 fg )
+    {
+        Int32 groups = 0
+        if d.groupLabels != null { groups = d.groupLabels.length }
+        Int32 count = 0
+        if d.series != null { count = d.series.length }
+        if groups < 1 || count < 1 { ret }
+        Int32 slot = ( f.right() - f.left() + 1 ) / groups
+        if slot < 1 { ret }
+        Int32 barW = slot * 7 / 10
+        if barW < 1 { barW = 1 }
+        Int32 baseY = f.mapY( 0.0f )
+        Int32 g = 0
+        while g < groups
+        {
+            Int32 slotX = f.left() + slot * g + ( slot - barW ) / 2
+            Float32 acc = 0.0f
+            Int32 si = 0
+            while si < count
+            {
+                List<Float32> s = d.series._getItem_( si )
+                if g < s.length
+                {
+                    Float32 v = s._getItem_( g )
+                    Int32 yTop = f.mapY( acc + v )
+                    Int32 yBot = f.mapY( acc )
+                    if yBot >= yTop
+                    {
+                        c.fillRect( slotX, yTop, barW, yBot - yTop + 1, DrawTypes.palette( si ) )
+                    }
+                    acc = acc + v
+                }
+                si = si + 1
+            }
+            string lab = d.groupLabels._getItem_( g )
+            if lab != null && lab.length > 0
+            {
+                c.text( slotX + barW / 2 - lab.length * 2, f.bottom() + 6, lab, fg )
+            }
+            g = g + 1
+        }
+    }
+
+    # 堆叠面积：逐层 fillPolygon（顶边正序 + 底边逆序），再描顶层边线
+    public static void areaSeries( DrawCanvas c, PlotFrame f, AreaData d )
+    {
+        Int32 count = 0
+        if d.series != null { count = d.series.length }
+        if count < 1 { ret }
+        Int32 n = 0
+        Int32 si = 0
+        while si < count
+        {
+            Int32 len = d.series._getItem_( si ).length
+            if len > n { n = len }
+            si = si + 1
+        }
+        if n < 1 { ret }
+        # cum[si][i] = 前 si+1 层第 i 点累计和（短序列补 0）
+        List<List<Float32>> cum = List<List<Float32>>()
+        Int32 q = 0
+        while q < n
+        {
+            Float32 acc = 0.0f
+            List<Float32> row = List<Float32>()
+            Int32 s2 = 0
+            while s2 < count
+            {
+                List<Float32> s = d.series._getItem_( s2 )
+                if q < s.length { acc = acc + s._getItem_( q ) }
+                row.add( acc )
+                s2 = s2 + 1
+            }
+            cum.add( row )
+            q = q + 1
+        }
+        Int32 sIdx = 0
+        while sIdx < count
+        {
+            # top[i] = 前 sIdx+1 层在第 i 点的累计和（cum 按点建行，此处转置取列）
+            List<Float32> top = List<Float32>()
+            Int32 i3 = 0
+            while i3 < n
+            {
+                top.add( cum._getItem_( i3 )._getItem_( sIdx ) )
+                i3 = i3 + 1
+            }
+            List<Float32> px = List<Float32>()
+            List<Float32> py = List<Float32>()
+            Int32 i = 0
+            while i < n
+            {
+                Float32 xv = SystemConvertFloat32( i )
+                if d.xs != null && i < d.xs.length { xv = d.xs._getItem_( i ) }
+                px.add( SystemConvertFloat32( f.mapX( xv ) ) )
+                py.add( SystemConvertFloat32( f.mapY( top._getItem_( i ) ) ) )
+                i = i + 1
+            }
+            # 底边逆序（首层底边为 0 基线）
+            Int32 j = n - 1
+            while j >= 0
+            {
+                Float32 xv2 = SystemConvertFloat32( j )
+                if d.xs != null && j < d.xs.length { xv2 = d.xs._getItem_( j ) }
+                Float32 bv = 0.0f
+                if sIdx > 0 { bv = cum._getItem_( j )._getItem_( sIdx - 1 ) }
+                px.add( SystemConvertFloat32( f.mapX( xv2 ) ) )
+                py.add( SystemConvertFloat32( f.mapY( bv ) ) )
+                j = j - 1
+            }
+            c.fillPolygon( px, py, DrawTypes.palette( sIdx + 1 ) )
+            # 描顶边（相邻像素连线）
+            Int32 t = 1
+            while t < n
+            {
+                c.line( px._getItem_( t - 1 ) as Int32, py._getItem_( t - 1 ) as Int32, px._getItem_( t ) as Int32, py._getItem_( t ) as Int32, DrawTypes.palette( sIdx + 1 ) )
+                t = t + 1
+            }
+            sIdx = sIdx + 1
+        }
+    }
+
+    # 热力网格：逐格色块（RdBu 色带归一）+ 行列标签
+    public static void heatmap( DrawCanvas c, PlotFrame f, HeatGridData d, Int32 fg )
+    {
+        if d == null || d.rows < 1 || d.cols < 1 { ret }
+        Int32 iw = ( f.right() - f.left() + 1 ) / d.cols
+        Int32 ih = ( f.bottom() - f.top() + 1 ) / d.rows
+        if iw < 1 { iw = 1 }
+        if ih < 1 { ih = 1 }
+        Float32 span = d.maxV - d.minV
+        Int32 r = 0
+        while r < d.rows
+        {
+            Int32 q2 = 0
+            while q2 < d.cols
+            {
+                if d.values != null && r * d.cols + q2 < d.values.length
+                {
+                    Float32 t = 0.0f
+                    if span > 0.0f { t = ( d.values._getItem_( r * d.cols + q2 ) - d.minV ) / span }
+                    c.fillRect( f.left() + iw * q2, f.top() + ih * r, iw, ih, DrawTypes.heatColor( t ) )
+                }
+                q2 = q2 + 1
+            }
+            r = r + 1
+        }
+        # 列标签（底部，放得下才画）
+        if d.colLabels != null
+        {
+            Int32 q3 = 0
+            while q3 < d.cols && q3 < d.colLabels.length
+            {
+                string lab = d.colLabels._getItem_( q3 )
+                if lab != null && lab.length > 0 && lab.length * 2 < iw + 6
+                {
+                    c.text( f.left() + iw * q3 + iw / 2 - lab.length * 2, f.bottom() + 6, lab, fg )
+                }
+                q3 = q3 + 1
+            }
+        }
+        # 行标签（左侧，放得下才画）
+        if d.rowLabels != null
+        {
+            Int32 r2 = 0
+            while r2 < d.rows && r2 < d.rowLabels.length
+            {
+                string lab2 = d.rowLabels._getItem_( r2 )
+                if lab2 != null && lab2.length > 0 && lab2.length * DrawTypes.GLYPH_ADVANCE < ih + 10
+                {
+                    c.text( f.left() - 6 - lab2.length * DrawTypes.GLYPH_ADVANCE, f.top() + ih * r2 + ih / 2 - 2, lab2, fg )
+                }
+                r2 = r2 + 1
+            }
+        }
+    }
+
+    # 表格快照：表头黑底白字 + 斑马纹 + 网格线（Excel 预览风）
+    public static void tableGrid( DrawCanvas c, PlotFrame f, TableGridData d, Int32 fg )
+    {
+        if d == null || d.colCount < 1 || d.cells == null { ret }
+        Int32 rows = d.rowCount + 1
+        Int32 rowH = ( f.bottom() - f.top() + 1 ) / rows
+        Int32 colW = ( f.right() - f.left() + 1 ) / d.colCount
+        if rowH < 1 { rowH = 1 }
+        if colW < 1 { colW = 1 }
+        Int32 x0 = f.left()
+        Int32 y0 = f.top()
+        # 表头底色
+        c.fillRect( x0, y0, colW * d.colCount, rowH, DrawTypes.black() )
+        # 数据行斑马纹（奇数行浅灰）
+        Int32 r = 0
+        while r < d.rowCount
+        {
+            if r % 2 == 1
+            {
+                c.fillRect( x0, y0 + rowH * ( r + 1 ), colW * d.colCount, rowH, DrawTypes.rgb( 245, 245, 245 ) )
+            }
+            r = r + 1
+        }
+        # 网格线
+        Int32 q4 = 0
+        while q4 <= d.colCount
+        {
+            c.line( x0 + colW * q4, y0, x0 + colW * q4, y0 + rowH * rows, fg )
+            q4 = q4 + 1
+        }
+        Int32 rr = 0
+        while rr <= rows
+        {
+            c.line( x0, y0 + rowH * rr, x0 + colW * d.colCount, y0 + rowH * rr, fg )
+            rr = rr + 1
+        }
+        # 表头文本（白字）
+        if d.headers != null
+        {
+            Int32 q5 = 0
+            while q5 < d.colCount && q5 < d.headers.length
+            {
+                string h = d.headers._getItem_( q5 )
+                if h != null
+                {
+                    c.text( x0 + colW * q5 + 6, y0 + 4, h, DrawTypes.white() )
+                }
+                q5 = q5 + 1
+            }
+        }
+        # 数据文本
+        Int32 r3 = 0
+        while r3 < d.rowCount
+        {
+            Int32 q6 = 0
+            while q6 < d.colCount
+            {
+                Int32 idx = r3 * d.colCount + q6
+                if idx < d.cells.length
+                {
+                    string v = d.cells._getItem_( idx )
+                    if v != null
+                    {
+                        c.text( x0 + colW * q6 + 6, y0 + rowH * ( r3 + 1 ) + 4, v, fg )
+                    }
+                }
+                q6 = q6 + 1
+            }
+            r3 = r3 + 1
+        }
+    }
 }

@@ -1,0 +1,75 @@
+{
+  // CsvTableQt —— doc/27 r5 D10 ②：CSV → RTable → QTableWidget 灌数演示
+  // 构建：slang compile CsvTableQt.jsonc --format binary+json
+  // 发布：slang publish CsvTableQt.sp --mode both --cvm Release
+  "project": {
+    "name": "CsvTableQt",
+    "desc": "QT demo: Std.RData.RTable saveCsv -> fromCsvFile -> QTableWidget setHeaders/setItem fill + setCellStr live edit (doc/27 r5 D10)",
+    "mainVersion": 0,
+    "subVersion": 0,
+    "buildVersion": 1,
+    "buildSubVersion": 0
+  },
+  "source": { "root": "." },
+  "compile": {
+    "optimize": false,
+    "target": "x64",
+    "debug": true,
+    "isUseForceSemiColonInLineEnd": false,
+    "isForceUseClassKey": false,
+    "isSupportDoublePlus": false,
+    "requireSameNumericTypes": false
+  },
+  "compileFiles": {
+    "files": [
+      { "path": "CsvTableQt.sl", "group": "game", "tag": "game", "ignore": false, "priority": 0 }
+    ]
+  },
+  "references": [
+    // 目录形态直指源码工程（本 jsonc 位于 SLangCore\samples\GameTest\
+    // CsvTableQt\，上 3 级即 SLangCore，同层 Lib\Core / Lib\Std）；
+    // SLangQT 用文件形态直引产物（目录形态空壳遮蔽教训见 QTTest.jsonc 注释）
+    { "path": "../../../Lib/Core", "name": "Core" },
+    { "path": "../../../Lib/Std", "name": "Std" },
+    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangQT/SLangQT.module.slb", "name": "SLangQT" }
+  ],
+  "struct": [
+    { "class": "CsvTableQt" }
+  ],
+  "export": {
+    "moduleName": "CsvTableQt",
+    "outputDir": "D:\\project\\lang\\SlangAllInOne\\out\\export",
+    "versionMain": 0,
+    "versionSub": 0,
+    "versionPatch": 1,
+    "includeMetadata": true,
+    "debugText": {
+      "outputDir": "", "code": false, "token": false, "node": false,
+      "file": false, "meta": false, "ir": false
+    }
+  },
+  "publish": {
+    "mode": "both",
+    "gui": true,
+    "outputDir": "publish",
+    "config": "Release"
+  },
+  // Qt 运行库部署（RDataGallery 同款）：发布自带 Qt dll + 平台插件，
+  // 不引用系统 Qt 安装
+  "qtRuntime": {
+    "enabled": true,
+    "qt6Dir": "C:\\Qt\\6.8.1\\msvc2022_64",
+    "debugRuntime": false,
+    "targetDir": "lib/windows",
+    "modules": [],
+    "plugins": {
+      "platforms": ["qwindows", "qoffscreen", "qminimal"],
+      "styles": ["qmodernwindowsstyle"],
+      "imageformats": ["qgif", "qico", "qjpeg"],
+      "iconengines": [], "sqldrivers": [], "tls": [], "networkinformation": [], "generic": []
+    },
+    "extraBinDlls": ["opengl32sw.dll"]
+  },
+  "global": { "imports": [ "Std.Console" ] },
+  "compileFilter": { "isAllGroup": true, "isAllTag": true }
+}

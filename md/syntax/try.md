@@ -50,7 +50,7 @@
 ```sl
 [修饰符] [返回类型] 函数名(参数列表) throws
 {
-    // 函数体：可以使用 throw 抛出异常
+    # 函数体：可以使用 throw 抛出异常
 }
 ```
 
@@ -149,29 +149,29 @@ Int32 safeDivide(Int32 a, Int32 b) throws
 ```sl
 label LabelName
 {
-    // 异常捕获块
-    // 在这里使用 try expr 标记可能抛出异常的调用
+    # 异常捕获块
+    # 在这里使用 try expr 标记可能抛出异常的调用
     try riskyFunc()
 }
 catch EnumType e
 {
-    // 匹配 EnumType 类型的错误，e 为绑定的错误变量
+    # 匹配 EnumType 类型的错误，e 为绑定的错误变量
 }
 catch EnumType
 {
-    // 匹配 EnumType 类型的错误，不绑定变量
+    # 匹配 EnumType 类型的错误，不绑定变量
 }
 catch e
 {
-    // 兜底：捕获所有未匹配的错误，绑定到 e
+    # 兜底：捕获所有未匹配的错误，绑定到 e
 }
 catch
 {
-    // 兜底：捕获所有未匹配错误，不绑定变量
+    # 兜底：捕获所有未匹配错误，不绑定变量
 }
 finally
 {
-    // 无论是否异常都会执行
+    # 无论是否异常都会执行
 }
 ```
 

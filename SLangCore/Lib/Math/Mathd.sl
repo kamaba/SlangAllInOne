@@ -703,4 +703,594 @@ public class Mathd
         }
         ret r
     }
+
+    # ── List / Array 逐元素变换（2026-12-04 用户需求：List 级 sin/cos
+    # 等扩展；2026-12-05 下沉 C99 批量 + 同日零拷贝直传）─────────
+    # Float64 纯通道（Float32 / Int32 通道见 Mathf.sl）。实现为
+    # systemCall 批量原语（cvm_math_lib/mathvec_vm_method_call.c），
+    # 整批 C 标量 libm 循环，与标量 mathd_* 语义完全一致；替代逐元素
+    # SL 解释循环。*L 变体零拷贝直传：C 侧直接镜像 List<T> 的
+    # _length/_list 字段读写其内部数组（布局契约见 List.sl 头部），
+    # 消灭 toArray() / List(Array) 两次 O(n) 整块拷贝——SL 侧仅
+    # List(n) 容量构造，内核跑完由 C 写回 dst._length。Array<T> 重载
+    # 直传数组本体，全程零拷贝。返回新 List/Array 不改入参；null/空
+    # 入参返回空容器。无 SL fallback（math_lib.dll 由 dllImports 静态预载）。
+
+    public static List<Float64> sin( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecSinF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> cos( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecCosF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> tan( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecTanF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> asin( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecAsinF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> acos( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecAcosF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> atan( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecAtanF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> sinh( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecSinhF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> cosh( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecCoshF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> tanh( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecTanhF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> sqrt( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecSqrtF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> exp( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecExpF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> log( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecLogF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> log10( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecLog10F64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> abs( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecAbsF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> floor( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecFloorF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> ceil( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecCeilF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> round( List<Float64> values )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecRoundF64L( values, dst )
+        ret dst
+    }
+
+    public static List<Float64> pow( List<Float64> values, Float64 exponent )
+    {
+        if values == null
+        {
+            ret List<Float64>()
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret List<Float64>()
+        }
+        List<Float64> dst = List<Float64>( n )
+        SystemMathVecPowF64L( values, dst, exponent )
+        ret dst
+    }
+
+    # ── Array 逐元素变换（2026-12-05 用户需求：数组直操作重载；数组本体
+    # 直传批量通道，全程零拷贝。空/null 语义与 List 重载一致）──
+    public static Array<Float64> sin( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecSinF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> cos( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecCosF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> tan( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecTanF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> asin( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecAsinF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> acos( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecAcosF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> atan( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecAtanF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> sinh( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecSinhF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> cosh( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecCoshF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> tanh( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecTanhF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> sqrt( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecSqrtF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> exp( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecExpF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> log( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecLogF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> log10( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecLog10F64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> abs( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecAbsF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> floor( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecFloorF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> ceil( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecCeilF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> round( Array<Float64> values )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecRoundF64( values, dst )
+        ret dst
+    }
+
+    public static Array<Float64> pow( Array<Float64> values, Float64 exponent )
+    {
+        if values == null
+        {
+            ret Array<Float64>( 0 )
+        }
+        Int32 n = values.length
+        if n <= 0
+        {
+            ret Array<Float64>( 0 )
+        }
+        Array<Float64> dst = Array<Float64>( n )
+        SystemMathVecPowF64( values, dst, exponent )
+        ret dst
+    }
 }

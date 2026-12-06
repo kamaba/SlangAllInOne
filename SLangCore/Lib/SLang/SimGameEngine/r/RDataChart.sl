@@ -143,4 +143,60 @@ public class RDataChart
         c.text( left + 12, top + 26, "LOWER/UPPER 80%", DrawTypes.palette( 2 ) )
         ret c
     }
+
+    # ── doc/27 P3：CSV 文本桥 → 两列散点（R plot(df$A, df$B)）──
+    # 为什么添加：上方五接口只收基础列表，Std 侧列名直取需逐列手工拆再传；
+    # 以 CSV 文本（doc/27 D9 跨模块稳定边界）一次直取两列。作图复用
+    # StatsPlot.Plot.scatter（散点 + 拟合线）；xCol 空串时 x 取行号（R plot(df$y)）。
+    public static DrawCanvas plotCsvColumns( string csvText, string xCol, string yCol, string title )
+    {
+        if csvText == null || csvText.length == 0
+        {
+            ret DrawCanvas.create( 560, 360 )
+        }
+        BaseCsv csv = BaseCsv.parseAuto( csvText )
+        Array<string> names = csv.columnNames()
+        Int32 cols = names.length
+        if cols < 1
+        {
+            ret DrawCanvas.create( 560, 360 )
+        }
+        Int32 xi = -1
+        Int32 yi = -1
+        Int32 q = 0
+        while q < cols
+        {
+            if names[ q ] == yCol
+            {
+                yi = q
+            }
+            if names[ q ] == xCol
+            {
+                xi = q
+            }
+            q = q + 1
+        }
+        if yi < 0
+        {
+            ret DrawCanvas.create( 560, 360 )
+        }
+        Int32 rows = csv.rowCount
+        List<Float32> xs = List<Float32>()
+        List<Float32> ys = List<Float32>()
+        Int32 r = 0
+        while r < rows
+        {
+            ys.add( SystemConvertFloat32( csv.table.getFloat( r, yi, 0.0d ) ) )
+            if xi >= 0
+            {
+                xs.add( SystemConvertFloat32( csv.table.getFloat( r, xi, 0.0d ) ) )
+            }
+            else
+            {
+                xs.add( SystemConvertFloat32( r ) )
+            }
+            r = r + 1
+        }
+        ret StatsPlot.Plot.scatter( xs, ys, title )
+    }
 }

@@ -16,7 +16,7 @@ class Box<T> {
     _init_(T v) { this.value = v; }
 }
 
-// 使用：Box<Int32> 在编译/元模型阶段生成具体 Box<Int32>
+# 使用：Box<Int32> 在编译/元模型阶段生成具体 Box<Int32>
 var b = Box<Int32>(10);
 ```
 

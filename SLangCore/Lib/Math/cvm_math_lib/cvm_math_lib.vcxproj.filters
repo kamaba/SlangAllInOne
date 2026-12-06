@@ -36,5 +36,8 @@
     <ClCompile Include="float16_4x4_vm_method_call.c">
       <Filter>源文件</Filter>
     </ClCompile>
+    <ClCompile Include="mathvec_vm_method_call.c">
+      <Filter>源文件</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

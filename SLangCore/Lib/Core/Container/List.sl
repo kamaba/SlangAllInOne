@@ -1,4 +1,16 @@
 
+# List —— 泛型列表容器。
+#
+# ★ 字段布局镜像契约（2026-12-05，math_lib.dll 依赖）：
+#   本类前 5 个字段的声明顺序被 C 侧零拷贝通道镜像（cvm_math_lib/
+#   mathvec_vm_method_call.c 的 List<T> 镜像段，SystemMathVec*L
+#   systemCalls 直传 List 对象免 toArray 拷贝）：
+#     - _length 必须保持首字段：C 侧读 member_data[0] 取逻辑长度、
+#       内核跑完写回 dst._length；
+#     - _list 必须保持末字段（引用字段）：C 侧按
+#       member_data_size - sizeof(void*) 定位内部数组（_list 之前追加
+#       新字段不破坏镜像，夹在中间或置后则破坏）。
+#   改动本字段块顺序前必须同步更新该镜像段与 MathRTest 回归。
 public class List<T> interface Core.IIterable<T>, Core.IIterator<T>, IList<T>
 {
     int _length = 0

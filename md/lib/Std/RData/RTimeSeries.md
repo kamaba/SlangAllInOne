@@ -40,6 +40,13 @@ Float32 t1 = ts.timeAt( 1 )   // 2024.25
 | `diff` | `RTimeSeries diff()` | 一阶差分，长度减 1；起点/频率不变。 |
 | `window` | `RTimeSeries window(Int32 from, Int32 count)` | 截取窗口；新起点 = `timeAt(from)`。 |
 
+## 导出（r5）
+
+| 方法 | 签名 | 说明 |
+|------|------|------|
+| `toCsvText` | `string toCsvText()` | 导出 CSV（表头 `time,value`；time 列即 `timeAt` 换算值）。 |
+| `toLists` | `void toLists(List<Float32> outValues)` | 值序列导出到既有列表（引擎绘图桥用的基础列表通道，D9 边界铁律）。 |
+
 ## 使用技巧 / 注意事项
 
 - `frequency` 是“每单位时间的采样数”，季度数据传 `4`、月度传 `12`；

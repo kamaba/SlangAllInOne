@@ -185,6 +185,155 @@ namespace StatsPlot
             Plot.title( c, title )
             ret c
         }
+
+        # ── 分组/堆叠柱（doc/27 P3；R barplot beside=TRUE / stacked）──
+        # 为什么添加：CSV 多列联动需要一次画多序列类目柱；既有 barplot 只收单序列。
+        # 跨模块契约同 boxplot：多序列以「扁平向量 + sizes 每序列长度」传入
+        #（嵌套泛型不可跨模块，还原在 PlotData.splitSeries 引擎内完成；D8/D9）。
+        public static PlotCanvas barplotGrouped( List<Float32> flat, List<Int32> sizes, List<string> seriesNames, List<string> groupLabels, string title )
+        {
+            ret Plot._barsMulti( flat, sizes, seriesNames, groupLabels, false, title )
+        }
+
+        public static PlotCanvas barplotStacked( List<Float32> flat, List<Int32> sizes, List<string> seriesNames, List<string> groupLabels, string title )
+        {
+            ret Plot._barsMulti( flat, sizes, seriesNames, groupLabels, true, title )
+        }
+
+        static PlotCanvas _barsMulti( List<Float32> flat, List<Int32> sizes, List<string> seriesNames, List<string> groupLabels, bool stacked, string title )
+        {
+            PlotCanvas c = Plot.blank()
+            Int32 groups = 0
+            if groupLabels != null
+            {
+                groups = groupLabels.length
+            }
+            if flat == null || sizes == null || groups == 0
+            {
+                ret c
+            }
+            BarsGroupData d = PlotData.bars( PlotData.splitSeries( flat, sizes ), seriesNames, groupLabels, stacked )
+            PlotFrame f = Plot.axes( c, d.y )
+            if stacked
+            {
+                ChartParts.barsStacked( c, f, d, DrawTypes.black() )
+            }
+            else
+            {
+                ChartParts.barsGrouped( c, f, d, DrawTypes.black() )
+            }
+            if seriesNames != null && seriesNames.length > 0
+            {
+                List<string> texts = List<string>()
+                List<Int32> cols = List<Int32>()
+                Int32 i = 0
+                while i < seriesNames.length
+                {
+                    texts.add( seriesNames._getItem_( i ) )
+                    cols.add( DrawTypes.palette( i ) )
+                    i = i + 1
+                }
+                ChartParts.legend( c, f, PlotData.legend( texts, cols, DrawTypes.black() ), DrawTypes.LEGEND_TOPRIGHT, DrawTypes.black() )
+            }
+            Plot.title( c, title )
+            ret c
+        }
+
+        # ── 堆叠面积（matplotlib stackplot）──
+        # 为什么添加：多序列累计带状图库内无对应工厂；契约同上（flat + sizes）。
+        public static PlotCanvas areaplot( List<Float32> xs, List<Float32> flat, List<Int32> sizes, List<string> seriesNames, string title )
+        {
+            PlotCanvas c = Plot.blank()
+            if flat == null || sizes == null || sizes.length == 0
+            {
+                ret c
+            }
+            AreaData d = PlotData.areaSeries( xs, PlotData.splitSeries( flat, sizes ), seriesNames )
+            PlotFrame f = ChartParts.frame( c, Plot.area(), d.x, d.y, 5, false, false )
+            ChartParts.areaSeries( c, f, d )
+            if seriesNames != null && seriesNames.length > 0
+            {
+                List<string> texts = List<string>()
+                List<Int32> cols = List<Int32>()
+                Int32 i = 0
+                while i < seriesNames.length
+                {
+                    texts.add( seriesNames._getItem_( i ) )
+                    cols.add( DrawTypes.palette( i + 1 ) )
+                    i = i + 1
+                }
+                ChartParts.legend( c, f, PlotData.legend( texts, cols, DrawTypes.black() ), DrawTypes.LEGEND_TOPRIGHT, DrawTypes.black() )
+            }
+            Plot.title( c, title )
+            ret c
+        }
+
+        # ── 热力图（R image / matplotlib imshow）──
+        # 为什么添加：连续数值矩阵 → 色块网格库内无对应物；values 行优先展平
+        #（rows×cols）保持基础列表边界（D9），不收嵌套泛型。
+        public static PlotCanvas heatmap( List<Float32> values, Int32 rows, Int32 cols, List<string> rowLabels, List<string> colLabels, string title )
+        {
+            PlotCanvas c = Plot.blank()
+            if values == null || rows < 1 || cols < 1
+            {
+                ret c
+            }
+            HeatGridData d = PlotData.heatGrid( values, rows, cols, rowLabels, colLabels )
+            # 热力图不画数轴：网格按行列均分，x∈0..cols，y∈0..rows
+            PlotFrame f = PlotFrame.create( Plot.area(), AxisRange.create( 0.0f, SystemConvertFloat32( cols ) ), AxisRange.create( 0.0f, SystemConvertFloat32( rows ) ) )
+            ChartParts.heatmap( c, f, d, DrawTypes.black() )
+            Plot.title( c, title )
+            ret c
+        }
+
+        # ── 表格成图（Excel 预览风；doc/27 D10 引擎侧联动）──
+        # 为什么添加：QT 表格窗归示例层，引擎侧以表格快照图承载同一诉求；
+        # 入口收 CSV 文本（D9 跨模块稳定边界），解析复用 Core 的 BaseCsv.parseAuto。
+        # maxRows<=0 全量；标签放不下由 ChartParts 守卫自动省略。
+        public static PlotCanvas tableGridCsv( string csvText, Int32 maxRows, string title )
+        {
+            PlotCanvas c = Plot.blank()
+            if csvText == null || csvText.length == 0
+            {
+                ret c
+            }
+            BaseCsv csv = BaseCsv.parseAuto( csvText )
+            Array<string> names = csv.columnNames()
+            Int32 cols = names.length
+            if cols < 1
+            {
+                ret c
+            }
+            Int32 rows = csv.rowCount
+            if maxRows > 0 && rows > maxRows
+            {
+                rows = maxRows
+            }
+            List<string> headers = List<string>()
+            Int32 q = 0
+            while q < cols
+            {
+                headers.add( names[ q ] )
+                q = q + 1
+            }
+            List<string> cells = List<string>()
+            Int32 r = 0
+            while r < rows
+            {
+                Int32 q2 = 0
+                while q2 < cols
+                {
+                    cells.add( csv.getStr( r, q2, "" ) )
+                    q2 = q2 + 1
+                }
+                r = r + 1
+            }
+            TableGridData d = PlotData.tableGrid( headers, cells, cols )
+            PlotFrame f = PlotFrame.create( PlotLayout.create( 20, 44, Plot.W - 40, Plot.H - 44 - 16 ), AxisRange.create( 0.0f, 1.0f ), AxisRange.create( 0.0f, 1.0f ) )
+            ChartParts.tableGrid( c, f, d, DrawTypes.black() )
+            Plot.title( c, title )
+            ret c
+        }
     }
 
     # ── mpl 状态机核心（v2.25 合并）──────────────────────────
@@ -697,6 +846,158 @@ namespace StatsPlot
             PlotMpl._add( "pie", null, values, labels, "" )
         }
 
+        # ── DataFrame 直录（doc/27 P3；pandas/R plot(df$x, df$y)）──
+        # 为什么添加：CSV → DataFrame → 图的引擎内闭环；DataFrame 是引擎同模块
+        # 类型，可作形参（嵌套泛型限制见 DataFrame.fromColumns；doc/27 D8）。
+        public static void plotDf( DataFrame df, string xCol, string yCol, string legend )
+        {
+            if df == null
+            {
+                ret
+            }
+            if df.has( xCol ) == false || df.has( yCol ) == false
+            {
+                ret
+            }
+            PlotMpl.plot( df.column( xCol ), df.column( yCol ), legend )
+        }
+
+        # 全数值列多系列（R matplot / pandas df.plot()）：x 取行号 0..n-1
+        public static void plotDfAll( DataFrame df )
+        {
+            if df == null
+            {
+                ret
+            }
+            Int32 c = 0
+            while c < df.colCount()
+            {
+                PlotMpl.plot( PlotData.indexSeq( df.rowCount() ), df.columnAt( c ), df.nameAt( c ) )
+                c = c + 1
+            }
+        }
+
+        # 柱状：每列一个 bar 系列，类目取行号；默认堆叠（R barplot(matrix)）
+        public static void barDf( DataFrame df )
+        {
+            PlotMpl.barDf( df, true )
+        }
+
+        # 柱状：stacked=true 逐列堆叠——复用直方图堆叠基线 _histStackBase
+        #（bottom=前列累计，渲染走 _drawSeries 的 bottoms 非空分支）；
+        # false 并列请用 Plot.barplotGrouped（会话内并列多 bar 序列会重叠）
+        public static void barDf( DataFrame df, bool stacked )
+        {
+            if df == null
+            {
+                ret
+            }
+            Int32 n = df.rowCount()
+            if n < 1
+            {
+                ret
+            }
+            Int32 c = 0
+            while c < df.colCount()
+            {
+                PlotMpl._add( "bar", null, df.columnAt( c ), null, df.nameAt( c ) )
+                PlotSeries s = PlotMpl._series._getItem_( PlotMpl._series.length - 1 )
+                s.barWidth = 0.6f
+                if stacked
+                {
+                    if PlotMpl._histStackBase == null || PlotMpl._histStackBase.length != n
+                    {
+                        PlotMpl._histStackBase = List<Float32>()
+                        Int32 q = 0
+                        while q < n
+                        {
+                            PlotMpl._histStackBase.add( 0.0f )
+                            q = q + 1
+                        }
+                    }
+                    List<Float32> bot = List<Float32>()
+                    Int32 j = 0
+                    while j < n
+                    {
+                        bot.add( PlotMpl._histStackBase._getItem_( j ) )
+                        PlotMpl._histStackBase._setItem_( j, PlotMpl._histStackBase._getItem_( j ) + s.ys._getItem_( j ) )
+                        j = j + 1
+                    }
+                    s.bottoms = bot
+                }
+                c = c + 1
+            }
+        }
+
+        # 直方图：每列一叠、列名作图例标签（pandas df.hist()）
+        public static void histDf( DataFrame df, Int32 bins )
+        {
+            if df == null
+            {
+                ret
+            }
+            Int32 c = 0
+            while c < df.colCount()
+            {
+                HistParams p = HistParams()
+                p.bins = bins
+                p.legendText = df.nameAt( c )
+                PlotMpl.hist( df.columnAt( c ), p )
+                c = c + 1
+            }
+        }
+
+        # 箱线：每列一组（复用 Plot.boxplot 工厂，独立画布，非会话叠加）
+        public static PlotCanvas boxplotDf( DataFrame df )
+        {
+            List<Float32> flat = List<Float32>()
+            List<Int32> sizes = List<Int32>()
+            List<string> names = List<string>()
+            if df != null
+            {
+                Int32 c = 0
+                while c < df.colCount()
+                {
+                    List<Float32> col = df.columnAt( c )
+                    Int32 i = 0
+                    while i < col.length
+                    {
+                        flat.add( col._getItem_( i ) )
+                        i = i + 1
+                    }
+                    if col.length > 0
+                    {
+                        sizes.add( col.length )
+                        names.add( df.nameAt( c ) )
+                    }
+                    c = c + 1
+                }
+            }
+            ret Plot.boxplot( flat, sizes, names, "" )
+        }
+
+        # 饼图：取一列数值，行号作类目标签（R pie(df$col)）
+        public static void pieDf( DataFrame df, string colName )
+        {
+            if df == null || df.has( colName ) == false
+            {
+                ret
+            }
+            List<Float32> vals = df.column( colName )
+            if vals == null || vals.length == 0
+            {
+                ret
+            }
+            List<string> labs = List<string>()
+            Int32 i = 0
+            while i < vals.length
+            {
+                labs.add( SystemConvertString( i ) )
+                i = i + 1
+            }
+            PlotMpl.pie( vals, labs )
+        }
+
         static void _add( string kind, List<Float32> xs, List<Float32> ys, List<string> labels, string legendLabel )
         {
             PlotMpl._add( kind, xs, ys, labels, legendLabel, DrawTypes.MK_CIRCLE )
@@ -952,7 +1253,15 @@ namespace StatsPlot
 
             if s.kind == "bar"
             {
-                ChartParts.bars( c, f, s.ys, s.labels, s.color, 0.6f, false, true, DrawTypes.black() )
+                # doc/27 P3：bottoms 非空 → 堆叠柱，复用直方图逐箱基线小件
+                if s.bottoms != null
+                {
+                    ChartParts.histBars( c, f, s.ys, s.bottoms, s.bottom, s.labels, s.color, s.barWidth, DrawTypes.HIST_ALIGN_MID, false, DrawTypes.black() )
+                }
+                else
+                {
+                    ChartParts.bars( c, f, s.ys, s.labels, s.color, 0.6f, false, true, DrawTypes.black() )
+                }
                 ret
             }
 

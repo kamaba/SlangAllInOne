@@ -5,7 +5,7 @@
     "desc": "Standard library module",
     "mainVersion": 0,
     "subVersion": 1,
-    "buildVersion": 3,
+    "buildVersion": 4,
     "buildSubVersion": 0
   },
   "source": {
@@ -34,6 +34,8 @@
       { "path": "Text/Yaml.sl", "group": "std", "tag": "text", "ignore": false, "priority": 0 },
       { "path": "Text/Toml.sl", "group": "std", "tag": "text", "ignore": false, "priority": 0 },
       { "path": "Text/RegExp.sl", "group": "std", "tag": "text", "ignore": false, "priority": 0 },
+      // ---- Text/Excel.sl：Excel 双向交换门面（SpreadsheetML 2003 + CSV 互通；doc/27 D0 唯一预准新建）----
+      { "path": "Text/Excel.sl", "group": "std", "tag": "text", "ignore": false, "priority": 0 },
       { "path": "OS/DateTime.sl", "group": "std", "tag": "os", "ignore": false, "priority": 0 },
       { "path": "OS/Timer.sl", "group": "std", "tag": "os", "ignore": false, "priority": 0 },
       { "path": "OS/Process.sl", "group": "std", "tag": "os", "ignore": false, "priority": 0 },
@@ -136,9 +138,10 @@
             { "class": "StdErrStream" }
           ]
       },
-      { "namespace": "Text", "children": 
+      { "namespace": "Text", "children":
          [
              { "class": "Csv" },
+             { "class": "Excel" },
              { "class": "Json" },
              { "class": "Xml" },
              { "class": "Yaml" },

@@ -45,6 +45,7 @@ chart.free()
 | `RDataChart.barFactor(counts, levels, title)` | `List<Float32>` + `List<string>`（由 `RFactor.counts()/levels()` 得到） | 480×320 条形图 |
 | `RDataChart.plotSeries(values, start, frequency, title)` | `RTimeSeries` 的三个取值 | 折线图，标题带时间轴参数 |
 | `RDataChart.plotCsvColumn(values, columnName, title)` | `RTable` 列取值 + 列名 | 列图表；`values == null` 返回提示画布 |
+| `RDataChart.plotCsvColumns(csvText, title, xCol, yCol)` | **CSV 文本整表**（doc/27 r5 CSV 桥） | 720×480 散点图 + 最小二乘拟合线；与手工拆列 `Plot.scatter` 像素一致 |
 | `RDataChart.plotForecast(mean, lower, upper, title)` | `RForecast` 三条序列 | **560×360 置信带预测图** |
 
 所有接口返回 `DrawCanvas`，用毕调 `free()`。

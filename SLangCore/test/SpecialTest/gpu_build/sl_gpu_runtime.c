@@ -204,6 +204,10 @@ void mgpuLaunchKernel(void* fn,
     ensure_ctors();
     if (!fn) { trace("mgpuLaunchKernel: null function"); return; }
     if (!ensure_cuda()) return;
+#ifdef SLGPU_TRACE
+    fprintf(stderr, "[slgpu] launch fn=%p grid=(%lld,%lld,%lld) block=(%lld,%lld,%lld)\n",
+            fn, gx, gy, gz, bx, by, bz);
+#endif
     CUresult r = p_cuLaunchKernel((CUfunction)fn,
                                   (unsigned)gx, (unsigned)gy, (unsigned)gz,
                                   (unsigned)bx, (unsigned)by, (unsigned)bz,
@@ -236,6 +240,10 @@ void* slgpuMalloc(long long bytes)
     if (bytes <= 0) return 0;
     CUresult r = p_cuMemAlloc(&d, (unsigned long long)bytes);
     trace_result("cuMemAlloc", r);
+#ifdef SLGPU_TRACE
+    fprintf(stderr, "[slgpu] malloc bytes=%lld dev=%llu %s\n",
+            bytes, (unsigned long long)d, r == 0 ? "ok" : "FAIL");
+#endif
     return r == 0 ? (void*)d : 0;
 }
 
@@ -243,6 +251,9 @@ void slgpuMemcpyHtoD(void* dst, const void* src, long long bytes)
 {
     ensure_ctors();
     if (!dst || !src || bytes <= 0) return;
+#ifdef SLGPU_TRACE
+    fprintf(stderr, "[slgpu] HtoD dst=%p src=%p bytes=%lld\n", dst, src, bytes);
+#endif
     p_cuMemcpyHtoD((CUdeviceptr)dst, src, (unsigned long long)bytes);
 }
 
@@ -250,6 +261,9 @@ void slgpuMemcpyDtoH(void* dst, const void* src, long long bytes)
 {
     ensure_ctors();
     if (!dst || !src || bytes <= 0) return;
+#ifdef SLGPU_TRACE
+    fprintf(stderr, "[slgpu] DtoH dst=%p src=%p bytes=%lld\n", dst, src, bytes);
+#endif
     p_cuMemcpyDtoH(dst, (CUdeviceptr)src, (unsigned long long)bytes);
 }
 

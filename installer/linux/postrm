@@ -1,0 +1,10 @@
+#!/bin/sh
+# postrm - purge-time cleanup of the files postinst created outside dpkg's
+# package-file tracking (symlink + profile.d env script). On "remove"
+# (upgrade or keep-configs) they stay; on "purge" they go.
+set -e
+if [ "$1" = "purge" ]; then
+    rm -f /usr/local/bin/slang
+    rm -f /etc/profile.d/slang.sh
+fi
+exit 0

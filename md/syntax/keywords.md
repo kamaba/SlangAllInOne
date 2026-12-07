@@ -26,6 +26,7 @@
 | `extern` | 外部声明（FFI 体系）；类级显式导出标记（`extern class/data/enum`，恒导出） | [../project/ffi.md](../project/ffi.md)、[class.md](./class.md) §1.5.1 |
 | `bind` | 绑定 | [bind.md](./bind.md) |
 | `label` | 标签 | [labelgoto.md](./labelgoto.md) |
+| `global` / `local` | 工程级全局访问（`global.println()`、`global.data`）/ 文件级局部块 | [global.md](./global.md)、[local.md](./local.md) |
 
 ### 1.2 修饰符
 
@@ -35,12 +36,12 @@
 | `const` | 常量 |
 | `mut` | 可变标注 |
 | `final` | 终态（不可继承/覆盖） |
-| `static` | 静态（也是编译期条件前缀，见 §3.3） |
+| `static` | 静态（也是编译期条件 `static if` 的前缀，已恢复可用，见 §3.3） |
 | `inline` | 内联标记（函数修饰符） |
 | `partial` | 分部类 |
 | `override` | 覆写 |
 | `params` | 变长参数（如 `waitAll(params Array<Task>)`） |
-| `tr` | Transience（保留字；当前无文档与测试用例，同样禁止作标识符） |
+| `tr` | Transience（词法保留；`tr value;` 返回值 / switch 表达式用法暂不实现，禁止作标识符） |
 
 ### 1.3 控制流
 
@@ -50,19 +51,22 @@
 | `while` / `dowhile` / `for` / `in` | 循环与遍历 | [forwhiledowhile.md](./forwhiledowhile.md) |
 | `out` | 泛型协变标注（`IIterator<out T>`）；`in` 兼作逆变标注 | [template.md](./template.md) |
 | `switch` / `case` / `default` | 分支 | [switch.md](./switch.md) |
-| `next` | 循环内 = continue；switch case 体内 = 显式贯穿 fall-through | [switch.md](./switch.md) |
+| `next` | 循环内 = continue；switch case 体内 = 执行完后从下一个 case 重新匹配（有外围循环时循环优先） | [switch.md](./switch.md) |
 | `continue` / `break` | 循环控制 | [forwhiledowhile.md](./forwhiledowhile.md) |
 | `goto` | 跳转（配合 `label`） | [labelgoto.md](./labelgoto.md) |
 | `ret` | 返回语句（见 §3.1；`return` 不是关键字，词法层拦截报错，见 §1.8） | — |
 
 ```sl
-function max(int a, int b)
+class MathUtil
 {
-    if (a > b)
+    static int max(int a, int b)
     {
-        ret a          # 用 ret 返回，不要写 return
+        if (a > b)
+        {
+            ret a          # 用 ret 返回，不要写 return
+        }
+        ret b
     }
-    ret b
 }
 ```
 
@@ -83,22 +87,29 @@ function max(int a, int b)
 | `this` / `base` | 当前实例 / 基类 |
 | `null` / `true` / `false` | 字面量 |
 | `get` / `set` | 属性访问器。**禁止用作成员名 / 方法名**（词法即报错） |
-| `function` | 函数 / 闭包表达式 |
+| `function` | 闭包定义 / 闭包表达式（成员方法声明写作「返回类型 方法名(...)」，不写 `function`） |
 | `await` / `spawn` / `yield` | 协程语法糖（见 §3.2） |
 
 ### 1.6 类型关键字（保留类型词）
 
 以下词是保留类型词，与 Core 类型类的对应关系如下：
 
-| 类型词 | 实际类型 | 类型词 | 实际类型 |
-|--------|----------|--------|----------|
-| `object` / `Object` | `Object` | `long` | `Int64` |
-| `byte` | `UInt8` | `ulong` | `UInt64` |
-| `sbyte` | `Int8` | `bool` | `Boolean` |
-| `short` | `Int16` | `half` | `Float16` |
-| `ushort` | `UInt16` | `float` | `Float32` |
-| `int` | `Int32` | `double` | `Float64` |
-| `uint` | `UInt32` | `string` | `String` |
+| 类型词 | 实际类型 |
+|--------|----------|
+| `object` / `Object` | `Object` |
+| `long` | `Int64` |
+| `byte` | `UInt8` |
+| `ulong` | `UInt64` |
+| `sbyte` | `Int8` |
+| `bool` | `Boolean` |
+| `short` | `Int16` |
+| `half` | `Float16` |
+| `ushort` | `UInt16` |
+| `float` | `Float32` |
+| `int` | `Int32` |
+| `double` | `Float64` |
+| `uint` | `UInt32` |
+| `string` | `String` |
 
 ### 1.7 非词法保留（可作标识符，但有使用限制）
 
@@ -127,8 +138,10 @@ function max(int a, int b)
 | `impl` | `class` + `extends` / `interface` |
 | `trait` | `interface`（[interface.md](./interface.md)） |
 | `pub` | `public` |
-| `unless` | `if not ( ... )` |
-| `until` | `while not ( ... )` |
+| `unless` | `if !( ... )`（SL 用 `!` 作逻辑非，没有 `not` 运算符） |
+| `until` | `while !( ... )`（同上） |
+
+> 编译器当前对 `unless` / `until` 的报错指引文本仍写着 `if not(...)` / `while not(...)`，但 SL 没有 `not` 运算符，应以 `!` 为准（编译器指引待修正）。
 
 > `@csharp(){}` 等内嵌语言块体内的 `using` / `return` 等**不受上述拦截影响**（块体按原样捕获）。
 
@@ -144,12 +157,14 @@ function max(int a, int b)
 | `?.` | 空条件访问：对象为 null 时短路返回 null |
 | `..` | 区间语法糖，构造 `Range`（见 [range.md](./range.md)） |
 | `=>` | lambda 表达式（见 §3.4） |
-| `===` / `!==` | 值等 / 值不等比较（内容比较） |
+| `!` | 逻辑非（SL 没有 `not` 运算符） |
 | `? :` | 三元条件 |
 | `@` | 属性前缀：`@Nickname`、`@DllImport` 等（见 [attribute.md](./attribute.md)） |
 | `$` | 字符串插值前缀（见 §3.5） |
 | `#` | 行注释 |
-| `#! ... !#` | 块注释 |
+| `#! ... !#` / `##! ... !##` | 块注释（后者可嵌套） |
+
+> `===` / `!==` **不是合法运算符**，写出来会编译报错；相等判断用 `==` / `!=`，对象逻辑相等用 `equals()`。
 
 ---
 
@@ -160,42 +175,58 @@ function max(int a, int b)
 | 糖 | 语义 |
 |----|---------------|
 | `ret` | 从函数返回 |
-| `next`（switch case 体内） | 显式贯穿到下一个 case（不写则隐式 break） |
-| `tr` | Transience（保留，当前无实际用例） |
+| `next`（switch case 体内） | case 体执行完后重新匹配后续 case（不写则命中即退出；有外围循环时等价 continue） |
+| `tr` | Transience（词法保留；`tr value;` 返回值 / switch 表达式用法暂不实现） |
 
 ### 3.2 协程三件套（前端展开为 `Coroutine` 调用）
 
 | 糖 | 展开为 |
 |----|--------|
 | `yield;` | `Coroutine.yieldNow()` |
-| `await expr` | `Coroutine.awaitTask(expr)` |
-| `spawn f(实参...)` | `Coroutine.spawnClosureN(...)`（挂起当前协程，异步执行 f） |
+| `await expr` | `Coroutine.awaitTask(expr)`；操作数为调用形态且返回非 Task 时，先自动 spawn 再等待 |
+| `spawn E` | 函数值变量 → `Coroutine.spawnClosureN(f, 实参...)`；静态方法名 / 实例链 → `Coroutine.spawnClosure0(合成包装闭包)`。立即返回 Task，**不挂起当前协程** |
 
 详见 [coroutine.md](./coroutine.md)。
 
-### 3.3 编译期条件 `static if`（已废弃）
+### 3.3 编译期条件 `static if`（可用）
 
-> **已废弃**（attribute 重构，旧隔离机制收编）：现在写 `static if` 报 **Error**，该语句按普通 `if` 继续解析（退化为运行期逻辑）。
-> 迁移：成员/类裁剪用 `@Exclude` attribute（标注即不参与编译）；整文件剔除用 jsonc `compileFiles.ignore`；配置值保留 `global.macro.X` 运行期只读访问。详见 [static-if.md](../project/static-if.md)。
+`static if` / `static elif` / `static else` 是编译期条件编译：条件在编译期求值，只把选中分支接入语句链，未选中分支不参与语义分析与 IR。它是**语句级**构造，写在函数体内（不能用于类成员层裁剪；成员级无条件隔离用 `@Exclude` attribute，整文件剔除用 jsonc `compileFiles.ignore`）。配置值通过 `global.macro.X` 只读访问，详见 [static-if.md](../project/static-if.md)。
 
 ### 3.4 表达式糖
 
 | 糖 | 语义 |
 |----|------|
-| `try? expr` / `try! expr` | try 的表达式前缀形式（详见 [try.md](./try.md)） |
+| `try? expr` | 异常时返回 null（类型 `T?`） |
+| `try! expr` | 意图标注，异常向周围传播（当前实现同 `try`） |
 | `a ?? b` | a 为 null 时取 b |
 | `a?.member` | a 为 null 时短路返回 null |
-| `a..b` | 构造 `Range`（`NumberArrayLink`） |
+| `1..100` | 两端为数字字面量时构造 `Range`；变量端点用 `range(a, b)` |
 | `x => expr` | lambda |
-| `a === b` / `a !== b` | 值等 / 值不等（区别于引用等的 `==`） |
+
+详见 [try.md](./try.md)、[range.md](./range.md)。相等判断用 `==` / `!=`（对象为引用比较），逻辑相等用 `equals()`；`===` / `!==` 非法。
 
 ### 3.5 字符串插值
 
 ```sl
-a = "print a=$a4";          # $var
-b = "print c1.a1=$c1.a1";   # $obj.member
-c = "sum=${ a + b }";       # ${expr}
-d = f"""x=${ a + 1 }""";    # 三引号 f 形式仅支持 ${expr}
+class Point
+{
+    int a1 = 3
+}
+
+class StringDemo
+{
+    static demo()
+    {
+        int a4 = 7
+        int x = 1
+        int y = 2
+        Point c1 = new()
+        string a = "print a=$a4"          # $变量
+        string b = "print c1.a1=$c1.a1"   # $对象.成员
+        string c = "sum=${ x + y }"       # ${表达式}
+        string d = f"""x=${ x + 1 }"""    # 多行 f 串仅支持 ${expr}
+    }
+}
 ```
 
 详见 [string.md](./string.md)。
@@ -204,9 +235,14 @@ d = f"""x=${ a + 1 }""";    # 三引号 f 形式仅支持 ${expr}
 
 ```sl
 # 行注释
+
 #! 块注释
    可跨行
 !#
+
+##! 可嵌套块注释
+    #! 内层块注释 !#
+!##
 ```
 
 ### 3.7 @Nickname 别名
@@ -218,15 +254,31 @@ d = f"""x=${ a + 1 }""";    # 三引号 f 形式仅支持 ${expr}
 | `coro` | `Coroutine` |
 | `Float8_E4M3` | `Float8` |
 
+Core / Math 下还注册了 `half`、`Decimal`、`BigInt`、`C32`、`Vector2/3/4` 等大量别名，此处仅列举部分。
+
 ### 3.8 小写容器构造糖
 
-`map(...)` / `list(...)` / `stack(...)` / `hashset(...)` / `queue(...)` / `tuple(...)` / `array(...)` / `range(...)` 作为**链首裸调用**时，会被展开为对应容器构造（`Map(...)` / `List(...)` …）：
+`map(...)` / `list(...)` / `stack(...)` / `hashset(...)` / `queue(...)` / `tuple(...)` / `array(...)` / `range(...)` 作为**链首裸调用**时，会被展开为对应容器构造（`Map(...)` / `List(...)` …）。`<...>` 是模板参数（缺省时按默认类型推导），`( )` 里是**构造函数实参**（容量 / 数组 / 区间），**不是元素初始值列表**：
 
 ```sl
-var nums = list(1, 2, 3)              # 展开为 List(1, 2, 3)
-var kv = map("a", 1, "b", 2)         # 展开为 Map("a", 1, "b", 2)
-var r = range(0, 10)                 # 展开为 Range
+class ContainerDemo
+{
+    static demo()
+    {
+        var nums = list<int>()          # List<int>，空表
+        nums.add(1)
+        nums.add(2)
+
+        var kv = map<string,int>()      # Map<string,int>，空表
+        kv.add("a", 1)
+        kv.add("b", 2)
+
+        var r = range(0, 10)            # Range<int>，[0,10)
+    }
+}
 ```
+
+`list(8)` / `map(8)` 中的 `8` 表示**容量**；带初始值可用 `list(array)`、`list(range(...))`，或构造后逐个 `add()`。
 
 由此带来的命名约束（编译期检查，编译报错）：
 
@@ -236,10 +288,11 @@ var r = range(0, 10)                 # 展开为 Range
 
 ### 3.9 成员变量定义期名称冲突自检
 
-编译器在定义期会对成员名做名称冲突检查，成员名需避开两类名称：
+编译器在定义期会对成员名做名称冲突检查，成员名需避开三类名称：
 
 1. **语言关键字**（含基本类型关键字 `int` / `string` / `object` 等）：成员名必须是普通标识符；
-2. **当前文件 `import` 下可索引到的类名 / 命名空间名称**：裸名解析时 import 平面先于类成员命中，重名成员会被遮蔽产生歧义。例如 `import Std;` 后成员名不能用 `Std`，`import Std:IO;` 后不能用 `IO` 及 Std 根下的顶层名称。
+2. **当前文件 `import` 下可索引到的类名 / 命名空间名称**：裸名解析时 import 平面先于类成员命中，重名成员会被遮蔽产生歧义。例如 `import Std;` 后成员名不能用 `Std`，`import Std:IO;` 后不能用 `IO` 及 Std 根下的顶层名称；
+3. **8 个小写容器构造糖名与 `error` / `errmsg` 保留名**（见 §3.8，LID 11042）。
 
 > jsonc 注入成员（`global.data` / `global.macro` / `dllImports`）走限定名访问（如 `global.dllImport.<alias>`），不参与裸名解析，不受此约束。
 
@@ -269,9 +322,9 @@ var r = range(0, 10)                 # 展开为 Range
 
 | 分类 | 类型 |
 |------|------|
-| 容器 | `Array<T>`、`List<T>`、`Map<T1,T2>`、`HashSet<T>`、`Queue<T>`、`Stack<T>`、`LinkedList<T>`、`StringBuilder` |
+| 容器 | `Array<T>`、`List<T>`、`Map<TKey,TValue>`、`HashSet<T>`、`Queue<T>`、`Stack<T>`、`LinkedList<T>`、`StringBuilder` |
 | 树/表 | `Tree<T>`、`TreeNode<T>`、`BinaryTree<T>`、`BinarySearchTree<T>`、`BinaryNode<T>`、`Table` |
-| 文本/序列化 | `BaseJson`、`JsonValue`、`Json`、`BaseCsv`、`BaseToml`、`BaseYaml`、`Serialize`、`Utf8Codec`、`JsonCodec<T>`、`BinaryCodec`、`ProtocalBuffers`（Pb 系）、`Lz4` |
+| 文本/序列化 | `BaseJson`、`JsonValue`、`BaseCsv`、`BaseToml`、`BaseYaml`、`Serialize`、`Utf8Codec`、`JsonCodec<T>`、`BinaryCodec`、`ProtocalBuffers`（Pb 系）、`Lz4`（`Json` 在 Std 模块，全称 `Std.Text.Json`） |
 | 接口 | `IClone`、`IClone<T>`、`IIterator`、`IIterable`、`IIterator<out T>`、`IIterable<T>`、`IList<T>`、`IMap<T1,T2>`、`Iterater`、`Iterater<T>` |
 
 ### 4.4 协程与并发
@@ -280,21 +333,21 @@ var r = range(0, 10)                 # 展开为 Range
 |------|------|
 | `Coroutine`（别名 `coro`） | 协程管理器（spawn/waitAll/waitAny…） |
 | `Task` | 协程对象（handle/awaitTask/cancel/status/isDead） |
-| `CoroutineStatus` | 状态枚举（0=Created…4=Dead） |
-| `CoroutineBlockReason` | 阻塞原因枚举（0=None…5=IO） |
-| `Channel` / `Channel<T>` | 通道 |
+| `CoroutineStatus` | 状态常量类（0=Created…4=Dead） |
+| `CoroutineBlockReason` | 阻塞原因常量类（0=None…5=IO） |
+| `Channel<T>` | 通道（仅泛型版本，无裸 `Channel`） |
 
 ### 4.5 IO 与 Stream
 
 | 分类 | 类型 |
 |------|------|
 | 字节 | `ByteBuffer`、`ByteStream`(abstract)、`MemoryStream`、`LengthPrefix` |
-| Stream | `Stream`(abstract)、`Stream<T>`(abstract)、`StreamIterator<T>`、`StreamSubscription`、`StreamController<T>`、`StreamSink<T>`、`StreamTransformer<S,T>` |
-| Codec | `ChunkedConversionSink`、`Converter<S,T>`、`Codec<S,T>`、`ProtoCodec` / `ProtoCodec<T>` |
+| Stream | `Stream<T>`(abstract)、`StreamIterator<T>`、`StreamSubscription`、`StreamController<T>`、`StreamSink<T>`、`StreamTransformer<S,T>` |
+| Codec | `ChunkedConversionSink<T>`、`Converter<S,T>`、`Codec<S,T>`、`ProtoCodec<T>` |
 
 ### 4.6 其他
 
-`Attribute`、`Nickname`、`AOT`、`Error` 及 `CoreError` / `MathOpError` / `BufferError` / `StreamIOError` / `SeekOrigin` / `Lz4Error` 等错误枚举。
+`Attribute`、`Nickname`、`AOT`、`Error` 及 `CoreError` / `MathOpError` / `BufferError` / `StreamIOError` / `Lz4Error` 等错误枚举；`SeekOrigin` 是定位枚举（非错误枚举）。
 
 > 注意：`_` 下划线开头的实现类（如 `_MapStream<T>`）是 Core 内部私有类，不应在业务代码中使用。
 
@@ -313,7 +366,7 @@ var r = range(0, 10)                 # 展开为 Range
 | `current` | 当前平台环境 |
 | `env` / `custom` / `sys` / `legacy` | 环境变量体系 |
 | `OSVersionNumber` | 版本号 |
-| `probe` / `Probe*` 系列 | 探测器（ProbeOSVersion / ProbeCpu / ProbeRender…） |
+| `probe` / `Probe*` 系列 | 探测器（ProbeOSVersionNumber / ProbeCpu / ProbeRender…） |
 | `Cpu` / `Ai` / `Render` / `Network` / `Script` / `Embedded` / `Device` / `DeviceInfo` / `Override` | 环境域对象 |
 
 详见 [../project/environment-guide.md](../project/environment-guide.md)。
@@ -327,4 +380,4 @@ jsonc `platform` 段关键字全表见 [../project/environment-guide.md](../proj
 
 ## 6) 系统方法
 
-`println` / `print` 等系统方法由 Core 标准库注册（涵盖转换、协程、字节缓冲、通道、内存、JSON、Lz4 等数百个），语言侧统一通过全局调用使用。使用说明见 [system_method.md](./system_method.md)。
+系统方法由工程 `.jsonc` 的 `systemCalls[]` 注册（Core.jsonc 约 498 条，涵盖转换、协程、字节缓冲、通道、内存、JSON、Lz4 等），底层名如 `SystemPrintln` / `SystemPrint`；应用层通过标准库包装类调用（如 `Console.println(x)` / `Console.print(x)`），`.sp` 中也可经 `Project{}` 包装成 `global.println(x)`。使用说明见 [system_method.md](./system_method.md)、[global.md](./global.md)。

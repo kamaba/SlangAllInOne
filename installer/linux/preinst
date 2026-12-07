@@ -1,0 +1,9 @@
+#!/bin/sh
+# preinst - clean-replace upgrade (dpkg does not delete files that were in a
+# previous package version but are gone from the new one). Wipe the packaged
+# trees BEFORE unpack so no stale dll/slb from an old version survives;
+# user-created data (/opt/slang/modules, /opt/slang/spm.json) is preserved -
+# same upgrade policy as the Windows installer's [InstallDelete].
+set -e
+rm -rf /opt/slang/bin /opt/slang/lib /opt/slang/md /opt/slang/plugin
+exit 0

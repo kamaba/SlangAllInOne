@@ -4,10 +4,18 @@
 # 用法见 doc/02-Usage.md §2；实现说明见 doc/01-Design.md §5.2/§5.3。
 # v0.1 约束：全部数值列（Float32）；分组键必为数值列；
 #            CSV 首行表头、分隔符单字符、缺行丢弃。
+# v0.2 扩展：pandas 性能优化篇方法族（runoob pandas/pandas-optimization）——
+#            向量化 mutate / apply·applyMap 族（applyColumn/applyColumnValues/
+#            applyMap/applyMapWith）/ 索引快查 locIndex·locRow / 条件赋值
+#            setValue·setWhere（免链式赋值陷阱，配 copy）/ 分块加载 fromCsvRange /
+#            键合并 merge（inner/left/right/outer）/ category 编码 codesOf·levelsOf。
+#            数值 dtype 降级（int64→int16）与 numba/Dask 属类型系统/运行时层，
+#            全列 Float32 固定布局无对应物，不设接口。
 # =========================================================================
 
 import Core;
 import Std;
+import Math;
 
 namespace StatsPlot
 {
@@ -83,6 +91,20 @@ namespace StatsPlot
 
         public static DataFrame fromCsv( string text, string sep )
         {
+            ret DataFrame.fromCsvRange( text, sep, 0, -1 )
+        }
+
+        # 分块加载（pandas pd.read_csv(chunksize=)：大数据集分窗解析，
+        # 调用方循环取块——skipRows 每轮 += 块大小，直到返回 0 行）。
+        # takeRows < 0 表示从 skipRows 取到末尾；缺行（列数不足被丢弃的行）
+        # 不计入块行号
+        public static DataFrame fromCsvRange( string text, Int32 skipRows, Int32 takeRows )
+        {
+            ret DataFrame.fromCsvRange( text, ",", skipRows, takeRows )
+        }
+
+        public static DataFrame fromCsvRange( string text, string sep, Int32 skipRows, Int32 takeRows )
+        {
             Int32 sepCode = 44
             if sep != null && sep.length > 0
             {
@@ -99,6 +121,7 @@ namespace StatsPlot
             Int32 fieldStart = 0
             Int32 i = 0
             bool firstLineDone = false
+            Int32 dataRowIdx = 0
             while i <= len
             {
                 Int32 c = -1
@@ -134,7 +157,11 @@ namespace StatsPlot
                 {
                     if firstLineDone && cur != null && cur.length > 0 && cur.length >= names.length
                     {
-                        cols.add( cur )
+                        if DataFrame._rowInRange( dataRowIdx, skipRows, takeRows )
+                        {
+                            cols.add( cur )
+                        }
+                        dataRowIdx = dataRowIdx + 1
                     }
                     if c == 13 && i + 1 < len
                     {
@@ -155,7 +182,10 @@ namespace StatsPlot
             # 收尾：无换行结尾的最后一行
             if firstLineDone && cur != null && cur.length > 0 && cur.length >= names.length
             {
-                cols.add( cur )
+                if DataFrame._rowInRange( dataRowIdx, skipRows, takeRows )
+                {
+                    cols.add( cur )
+                }
             }
             # 上面的 cols 是按行收集的（一行一列），用 fromRows 转置回列式
             ret DataFrame.fromRows( names, cols )
@@ -507,6 +537,407 @@ namespace StatsPlot
             ret Stats.table( v )
         }
 
+        # ── pandas 性能优化扩展（runoob pandas/pandas-optimization）──
+        # v0.2：网页方法族映射；SLang 无 lambda/委托，op 一律字符串分发
+        #（沿用 summarise 的约定），见底部 _unaryOp/_binaryOp。
+
+        # 向量化派生列（pandas df['C'] = df['A'] + df['B']，网页 §向量化操作
+        # 优于逐行循环）：op ∈ add/sub/mul/div/pow/min/max（div 分母 0 得 0）。
+        # 任一源列缺失返回原表；返回表经 copy，与原表不共享列引用
+        public DataFrame mutate( string newName, string aName, string op, string bName )
+        {
+            List<Float32> a = this.column( aName )
+            List<Float32> b = this.column( bName )
+            if a == null || b == null
+            {
+                ret this
+            }
+            Int32 n = a.length
+            if b.length < n
+            {
+                n = b.length
+            }
+            List<Float32> col = List<Float32>()
+            Int32 i = 0
+            while i < n
+            {
+                col.add( DataFrame._binaryOp( op, a._getItem_( i ), b._getItem_( i ) ) )
+                i = i + 1
+            }
+            DataFrame d = this.copy()
+            d._names.add( newName )
+            d._cols.add( col )
+            ret d
+        }
+
+        # 列级元素运算取值（pandas df['A'].apply(f) 的取值形态）：
+        # 返回新算的列，不改表；源列缺失返回 null
+        public List<Float32> applyColumnValues( string srcName, string op )
+        {
+            List<Float32> src = this.column( srcName )
+            if src == null
+            {
+                ret null
+            }
+            List<Float32> vals = List<Float32>()
+            Int32 i = 0
+            while i < src.length
+            {
+                vals.add( DataFrame._unaryOp( op, src._getItem_( i ) ) )
+                i = i + 1
+            }
+            ret vals
+        }
+
+        # 列级运算挂新列（pandas df['D'] = df['A'].apply(lambda x: x ** 2)，
+        # 网页 §apply()）：返回表 = copy + 新列（op 见 _unaryOp）
+        public DataFrame applyColumn( string newName, string srcName, string op )
+        {
+            List<Float32> vals = this.applyColumnValues( srcName, op )
+            if vals == null
+            {
+                ret this
+            }
+            DataFrame d = this.copy()
+            d._names.add( newName )
+            d._cols.add( vals )
+            ret d
+        }
+
+        # 全表元素级运算（pandas df.applymap(f)，网页 §applymap()）：
+        # 每列逐元素 op（见 _unaryOp），返回新表
+        public DataFrame applyMap( string op )
+        {
+            List<List<Float32>> cols = List<List<Float32>>()
+            Int32 nc = this.colCount()
+            Int32 c = 0
+            while c < nc
+            {
+                List<Float32> src = this._cols._getItem_( c )
+                List<Float32> col = List<Float32>()
+                Int32 r = 0
+                while r < src.length
+                {
+                    col.add( DataFrame._unaryOp( op, src._getItem_( r ) ) )
+                    r = r + 1
+                }
+                cols.add( col )
+                c = c + 1
+            }
+            DataFrame d = DataFrame()
+            d._names = this._names
+            d._cols = cols
+            ret d
+        }
+
+        # 全表元素级与常量运算（pandas df.applymap(lambda x: x * 10)）：
+        # op ∈ add/sub/mul/div/pow/min/max（k 为常量操作数）
+        public DataFrame applyMapWith( string op, Float32 k )
+        {
+            List<List<Float32>> cols = List<List<Float32>>()
+            Int32 nc = this.colCount()
+            Int32 c = 0
+            while c < nc
+            {
+                List<Float32> src = this._cols._getItem_( c )
+                List<Float32> col = List<Float32>()
+                Int32 r = 0
+                while r < src.length
+                {
+                    col.add( DataFrame._binaryOp( op, src._getItem_( r ), k ) )
+                    r = r + 1
+                }
+                cols.add( col )
+                c = c + 1
+            }
+            DataFrame d = DataFrame()
+            d._names = this._names
+            d._cols = cols
+            ret d
+        }
+
+        # 键快查行号（pandas set_index('A') 后 df.loc[2] 的索引查找面，
+        # 网页 §使用合适的索引：键查找走 loc 族，避免全表 filter 重建）：
+        # 返回首个命中行号，未命中 -1
+        public Int32 locIndex( string keyName, Float32 key )
+        {
+            List<Float32> v = this.column( keyName )
+            if v == null
+            {
+                ret -1
+            }
+            Int32 i = 0
+            while i < v.length
+            {
+                if v._getItem_( i ) == key
+                {
+                    ret i
+                }
+                i = i + 1
+            }
+            ret -1
+        }
+
+        # 键快查整行（pandas df.loc[2] → 行 Series；本实现为行值列表），
+        # 未命中返回 null
+        public List<Float32> locRow( string keyName, Float32 key )
+        {
+            Int32 r = this.locIndex( keyName, key )
+            if r < 0
+            {
+                ret null
+            }
+            ret this.rowValues( r )
+        }
+
+        # 深拷贝（pandas df.copy()）：names 与每列全复制。head/tail/filter/
+        # sortBy 等只读方法共享原列引用（零拷贝）；原地修改
+        #（setValue/setWhere）前先 copy，避免旁改共享列
+        public DataFrame copy()
+        {
+            DataFrame d = DataFrame()
+            d._names = List<string>()
+            d._cols = List<List<Float32>>()
+            Int32 nc = this.colCount()
+            Int32 c = 0
+            while c < nc
+            {
+                d._names.add( this._names._getItem_( c ) )
+                List<Float32> src = this._cols._getItem_( c )
+                List<Float32> col = List<Float32>()
+                Int32 r = 0
+                while r < src.length
+                {
+                    col.add( src._getItem_( r ) )
+                    r = r + 1
+                }
+                d._cols.add( col )
+                c = c + 1
+            }
+            ret d
+        }
+
+        # 单元格原地赋值（pandas df.loc[r, 'A'] = v）
+        public void setValue( Int32 row, string name, Float32 value )
+        {
+            Int32 ci = this.columnIndex( name )
+            if ci < 0
+            {
+                ret
+            }
+            List<Float32> col = this._cols._getItem_( ci )
+            if row >= 0 && row < col.length
+            {
+                col._setItem_( row, value )
+            }
+        }
+
+        # 条件批量赋值（pandas df.loc[mask, 'A'] = 0 —— 网页 §避免链式赋值：
+        # 链式写法 df['A'][mask] = 0 引发 SettingWithCopy 警告且可能丢改，
+        # 正确面即本入口；which 与行数等长，超出列长自动截断）
+        public void setWhere( string name, List<bool> which, Float32 value )
+        {
+            Int32 ci = this.columnIndex( name )
+            if ci < 0
+            {
+                ret
+            }
+            List<Float32> col = this._cols._getItem_( ci )
+            Int32 n = which.length
+            if n > col.length
+            {
+                n = col.length
+            }
+            Int32 i = 0
+            while i < n
+            {
+                if which._getItem_( i )
+                {
+                    col._setItem_( i, value )
+                }
+                i = i + 1
+            }
+        }
+
+        # 键合并（pandas pd.merge(df1, df2, on='ID', how='inner')，网页 §合并
+        # 操作优化）：how ∈ inner（键交集）/ left（本表全保留）/ right（other
+        # 全保留）/ outer（全保留，缺失侧补 0）；键列输出仅一份居首；两表非键
+        # 重名列加后缀 _x（本表）/_y（other），同 pandas 默认。other 同键多行
+        # 时逐行配对展开。O(n*m) 朴素键查找——中小表够用
+        public DataFrame merge( DataFrame other, string on, string how )
+        {
+            if other == null
+            {
+                ret null
+            }
+            Int32 ka = this.columnIndex( on )
+            Int32 kb = other.columnIndex( on )
+            if ka < 0 || kb < 0
+            {
+                ret null
+            }
+            bool wantLeft = ( how == "left" )
+            bool wantRight = ( how == "right" )
+            bool wantOuter = ( how == "outer" )
+            # 输出列：on 键居首 + 本表其余列（重名加 _x）+ other 其余列（重名加 _y）
+            List<string> names = List<string>()
+            names.add( on )
+            Int32 ncA = this.colCount()
+            Int32 c = 0
+            while c < ncA
+            {
+                if c != ka
+                {
+                    string nm = this._names._getItem_( c )
+                    if nm != on && other.has( nm )
+                    {
+                        nm = nm + "_x"
+                    }
+                    names.add( nm )
+                }
+                c = c + 1
+            }
+            Int32 ncB = other.colCount()
+            c = 0
+            while c < ncB
+            {
+                if c != kb
+                {
+                    string nm = other._names._getItem_( c )
+                    if nm != on && this.has( nm )
+                    {
+                        nm = nm + "_y"
+                    }
+                    names.add( nm )
+                }
+                c = c + 1
+            }
+            # 行配对：内层全配对展开 + 按需补未匹配行
+            List<List<Float32>> rows = List<List<Float32>>()
+            List<Float32> keysA = this._cols._getItem_( ka )
+            List<Float32> keysB = other._cols._getItem_( kb )
+            Int32 na = this.rowCount()
+            Int32 nb = other.rowCount()
+            Int32 ra = 0
+            while ra < na
+            {
+                Float32 kv = keysA._getItem_( ra )
+                bool matched = false
+                Int32 rb = 0
+                while rb < nb
+                {
+                    if keysB._getItem_( rb ) == kv
+                    {
+                        rows.add( DataFrame._mergeRow( this, other, ka, kb, ra, rb ) )
+                        matched = true
+                    }
+                    rb = rb + 1
+                }
+                if !matched && ( wantLeft || wantOuter )
+                {
+                    rows.add( DataFrame._mergeRow( this, other, ka, kb, ra, -1 ) )
+                }
+                ra = ra + 1
+            }
+            if wantRight || wantOuter
+            {
+                Int32 rb2 = 0
+                while rb2 < nb
+                {
+                    Float32 kv = keysB._getItem_( rb2 )
+                    bool matched = false
+                    Int32 ra2 = 0
+                    while ra2 < na
+                    {
+                        if keysA._getItem_( ra2 ) == kv
+                        {
+                            matched = true
+                            break
+                        }
+                        ra2 = ra2 + 1
+                    }
+                    if !matched
+                    {
+                        rows.add( DataFrame._mergeRow( this, other, ka, kb, -1, rb2 ) )
+                    }
+                    rb2 = rb2 + 1
+                }
+            }
+            ret DataFrame.fromRows( names, rows )
+        }
+
+        # 类别编码（pandas astype('category') 的核心收益，网页 §category 类型：
+        # 重复值以小整数码代替原值存储）：返回每行其值的类别码
+        #（按首次出现顺序编号 0..k-1）；源列缺失返回空表
+        public List<Float32> codesOf( string name )
+        {
+            List<Float32> v = this.column( name )
+            List<Float32> codes = List<Float32>()
+            if v == null
+            {
+                ret codes
+            }
+            List<Float32> levels = List<Float32>()
+            Int32 i = 0
+            while i < v.length
+            {
+                Float32 x = v._getItem_( i )
+                Int32 li = -1
+                Int32 j = 0
+                while j < levels.length
+                {
+                    if levels._getItem_( j ) == x
+                    {
+                        li = j
+                        break
+                    }
+                    j = j + 1
+                }
+                if li < 0
+                {
+                    levels.add( x )
+                    li = levels.length - 1
+                }
+                codes.add( SystemConvertFloat32( li ) )
+                i = i + 1
+            }
+            ret codes
+        }
+
+        # 类别去重值（pandas cat.categories；按首次出现顺序），
+        # 与 codesOf 配对即 pandas factorize
+        public List<Float32> levelsOf( string name )
+        {
+            List<Float32> v = this.column( name )
+            List<Float32> levels = List<Float32>()
+            if v == null
+            {
+                ret levels
+            }
+            Int32 i = 0
+            while i < v.length
+            {
+                Float32 x = v._getItem_( i )
+                bool found = false
+                Int32 j = 0
+                while j < levels.length
+                {
+                    if levels._getItem_( j ) == x
+                    {
+                        found = true
+                        break
+                    }
+                    j = j + 1
+                }
+                if !found
+                {
+                    levels.add( x )
+                }
+                i = i + 1
+            }
+            ret levels
+        }
+
         # CSV 文本（doc/27 P3）：表头行 + 数据行，数值经 DrawMath.format。
         # 为什么添加：CSV 文本是 Excel/RTable 联动的跨模块稳定边界（doc/27 D9），
         # DataFrame 此前只有入口（fromCsv）没有出口；这里补齐双向。
@@ -544,6 +975,154 @@ namespace StatsPlot
         }
 
         # ── 内部 ───────────────────────────────────────────
+        # 一元元素运算（apply 族 op 集；网页 §apply()/applymap()——SLang 无
+        # lambda/委托，沿用 summarise 的字符串分发约定；未知 op 原样透传）
+        static Float32 _unaryOp( string op, Float32 x )
+        {
+            if op == "square"
+            {
+                ret x * x
+            }
+            if op == "sqrt"
+            {
+                ret Mathf.sqrt( x )
+            }
+            if op == "abs"
+            {
+                ret Mathf.abs( x )
+            }
+            if op == "neg"
+            {
+                ret 0.0f - x
+            }
+            if op == "log"
+            {
+                ret Mathf.log( x )
+            }
+            if op == "exp"
+            {
+                ret Mathf.exp( x )
+            }
+            if op == "floor"
+            {
+                ret Mathf.floor( x )
+            }
+            if op == "ceil"
+            {
+                ret Mathf.ceil( x )
+            }
+            if op == "round"
+            {
+                ret Mathf.round( x )
+            }
+            ret x
+        }
+
+        # 二元列/常量运算（mutate/applyMapWith op 集；div 分母 0 得 0，
+        # 未知 op 透传左值）
+        static Float32 _binaryOp( string op, Float32 a, Float32 b )
+        {
+            if op == "add"
+            {
+                ret a + b
+            }
+            if op == "sub"
+            {
+                ret a - b
+            }
+            if op == "mul"
+            {
+                ret a * b
+            }
+            if op == "div"
+            {
+                if b == 0.0f
+                {
+                    ret 0.0f
+                }
+                ret a / b
+            }
+            if op == "pow"
+            {
+                ret Mathf.pow( a, b )
+            }
+            if op == "min"
+            {
+                ret Mathf.min( a, b )
+            }
+            if op == "max"
+            {
+                ret Mathf.max( a, b )
+            }
+            ret a
+        }
+
+        # 分块行号区间判定（fromCsvRange 内部）：take < 0 表示取到末尾
+        static bool _rowInRange( Int32 idx, Int32 skip, Int32 take )
+        {
+            if idx < skip
+            {
+                ret false
+            }
+            if take < 0
+            {
+                ret true
+            }
+            ret idx < skip + take
+        }
+
+        # 合并单行（merge 内部）：ra/rb 任一为 -1 时该侧数据列补 0，
+        # 键取存在的一侧
+        static List<Float32> _mergeRow( DataFrame a, DataFrame b, Int32 ka, Int32 kb, Int32 ra, Int32 rb )
+        {
+            List<Float32> row = List<Float32>()
+            Float32 kv = 0.0f
+            if ra >= 0
+            {
+                kv = a._cols._getItem_( ka )._getItem_( ra )
+            }
+            if rb >= 0
+            {
+                kv = b._cols._getItem_( kb )._getItem_( rb )
+            }
+            row.add( kv )
+            Int32 ncA = a.colCount()
+            Int32 c = 0
+            while c < ncA
+            {
+                if c != ka
+                {
+                    if ra >= 0
+                    {
+                        row.add( a._cols._getItem_( c )._getItem_( ra ) )
+                    }
+                    else
+                    {
+                        row.add( 0.0f )
+                    }
+                }
+                c = c + 1
+            }
+            Int32 ncB = b.colCount()
+            c = 0
+            while c < ncB
+            {
+                if c != kb
+                {
+                    if rb >= 0
+                    {
+                        row.add( b._cols._getItem_( c )._getItem_( rb ) )
+                    }
+                    else
+                    {
+                        row.add( 0.0f )
+                    }
+                }
+                c = c + 1
+            }
+            ret row
+        }
+
         _init_()
         {
             this._names = List<string>()

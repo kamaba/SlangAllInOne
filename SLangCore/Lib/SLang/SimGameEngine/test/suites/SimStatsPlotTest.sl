@@ -5,7 +5,9 @@
 # 覆盖：
 #   1.  Stats：sum/mean/median/min/max/quantile(type-7)/sd/var/cor/cov/order
 #   2.  DataFrame：fromCsv 解析 / names/column/rowCount / head/tail / filter /
-#       sortBy / summary（6 行统计量）/ groupBy+summarise / tableOf
+#       sortBy / summary（6 行统计量）/ groupBy+summarise / tableOf +
+#       pandas 优化扩展（mutate / applyColumn·applyMap 族 / locIndex·locRow /
+#       copy·setValue·setWhere / fromCsvRange 分块 / merge / codesOf·levelsOf）
 #   3.  PlotCanvas：create/fillRect/line/circle/polygon/text 与 pixel 断言
 #   4.  Plot：barplot / lineplot / scatter(拟合线) / histogram / pie / boxplot
 #        的像素级冒烟（nonWhiteCount / pixelIs）
@@ -242,6 +244,85 @@ class SimStatsPlotTest
         check( "table value[0]=1", tbVal._getItem_( s0 ) == 1.0f )
         check( "table count[0]=2", tbCnt._getItem_( s0 ) == 2.0f )
         check( "table count[1]=1", tbCnt._getItem_( s1 ) == 1.0f )
+
+        # ── 2b DataFrame pandas 优化扩展（runoob pandas-optimization）──
+        # 向量化派生列（网页 df['C'] = df['A'] + df['B']）：total = sales + profit
+        StatsPlot.DataFrame dmut = df.mutate( "total", "sales", "add", "profit" )
+        check( "mutate colCount=4", dmut.colCount() == 4 )
+        List<Float32> mutTotal = dmut.column( "total" )
+        check( "mutate total=[12.5,23,19.5]", near( mutTotal._getItem_( s0 ), 12.5f, 0.0001f ) && near( mutTotal._getItem_( s1 ), 23.0f, 0.0001f ) && near( mutTotal._getItem_( s2 ), 19.5f, 0.0001f ) )
+        # apply 列级（网页 df['A'].apply(lambda x: x**2)）
+        StatsPlot.DataFrame dac = df.applyColumn( "sq", "sales", "square" )
+        check( "applyColumn colCount=4", dac.colCount() == 4 )
+        List<Float32> acSq = dac.column( "sq" )
+        check( "applyColumn sq=[100,400,225]", acSq._getItem_( s0 ) == 100.0f && acSq._getItem_( s1 ) == 400.0f && acSq._getItem_( s2 ) == 225.0f )
+        List<Float32> acv = df.applyColumnValues( "profit", "sqrt" )
+        check( "applyValues sqrt(2.5)~1.58", acv._getItem_( s0 ) > 1.58f && acv._getItem_( s0 ) < 1.59f )
+        # applyMap 全表元素级（网页 df.applymap(lambda x: x*10) / df.applymap(f)）
+        StatsPlot.DataFrame damw = df.applyMapWith( "mul", 10.0f )
+        List<Float32> amwSales = damw.column( "sales" )
+        check( "applyMapWith sales*10", amwSales._getItem_( s0 ) == 100.0f && amwSales._getItem_( s2 ) == 150.0f )
+        List<Float32> amwProfit = damw.column( "profit" )
+        check( "applyMapWith profit*10", near( amwProfit._getItem_( s0 ), 25.0f, 0.001f ) )
+        StatsPlot.DataFrame damn = df.applyMap( "neg" )
+        List<Float32> amnProfit = damn.column( "profit" )
+        check( "applyMap neg profit", near( amnProfit._getItem_( s1 ), -3.0f, 0.0001f ) )
+        # 索引快查（网页 set_index + df.loc[2]）
+        check( "locIndex city=2 -> 1", df.locIndex( "city", 2.0f ) == 1 )
+        check( "locIndex miss -> -1", df.locIndex( "city", 9.0f ) == -1 )
+        List<Float32> lrow = df.locRow( "city", 2.0f )
+        check( "locRow len=3", lrow.length == 3 )
+        check( "locRow sales=20", lrow._getItem_( 1 ) == 20.0f )
+        # copy + setValue/setWhere（网页 df.loc[mask,'A']=0 免链式赋值）
+        StatsPlot.DataFrame dcp = df.copy()
+        dcp.setValue( 0, "sales", 99.0f )
+        List<Float32> cpSales = dcp.column( "sales" )
+        check( "copy setValue cp[0]=99", cpSales._getItem_( s0 ) == 99.0f )
+        check( "copy keeps original intact", sales._getItem_( s0 ) == 10.0f )
+        StatsPlot.DataFrame dsw = df.copy()
+        dsw.setWhere( "sales", which, 0.0f )
+        List<Float32> swSales = dsw.column( "sales" )
+        check( "setWhere [10,0,0]", swSales._getItem_( s0 ) == 10.0f && swSales._getItem_( s1 ) == 0.0f && swSales._getItem_( s2 ) == 0.0f )
+        # 分块加载（网页 pd.read_csv(chunksize=)）
+        string bigCsv = "a,b\n1,10\n2,20\n3,30\n4,40\n5,50"
+        StatsPlot.DataFrame ch1 = StatsPlot.DataFrame.fromCsvRange( bigCsv, 0, 2 )
+        check( "chunk1 rows=2", ch1.rowCount() == 2 )
+        List<Float32> ch1a = ch1.column( "a" )
+        check( "chunk1 a=[1,2]", ch1a._getItem_( s0 ) == 1.0f && ch1a._getItem_( s1 ) == 2.0f )
+        StatsPlot.DataFrame ch3 = StatsPlot.DataFrame.fromCsvRange( bigCsv, 4, 2 )
+        check( "chunk3 rows=1 (tail row)", ch3.rowCount() == 1 )
+        List<Float32> ch3a = ch3.column( "a" )
+        check( "chunk3 a=5", ch3a._getItem_( s0 ) == 5.0f )
+        StatsPlot.DataFrame ch4 = StatsPlot.DataFrame.fromCsvRange( bigCsv, 6, 2 )
+        check( "chunk4 past-end rows=0", ch4.rowCount() == 0 )
+        # merge（网页 pd.merge(df1, df2, on='ID', how='inner')）
+        string m1csv = "ID,V1\n1,10\n2,20\n3,30\n4,40"
+        string m2csv = "ID,V1\n1,100\n2,200\n5,500"
+        StatsPlot.DataFrame dfa = StatsPlot.DataFrame.fromCsv( m1csv )
+        StatsPlot.DataFrame dfb = StatsPlot.DataFrame.fromCsv( m2csv )
+        StatsPlot.DataFrame mi = dfa.merge( dfb, "ID", "inner" )
+        check( "merge inner rows=2", mi.rowCount() == 2 )
+        List<Float32> miId = mi.column( "ID" )
+        check( "merge inner ID=[1,2]", miId._getItem_( s0 ) == 1.0f && miId._getItem_( s1 ) == 2.0f )
+        check( "merge suffix _x/_y", mi.nameAt( 1 ) == "V1_x" && mi.nameAt( 2 ) == "V1_y" )
+        List<Float32> miY = mi.column( "V1_y" )
+        check( "merge inner V1_y[0]=100", miY._getItem_( s0 ) == 100.0f )
+        StatsPlot.DataFrame ml = dfa.merge( dfb, "ID", "left" )
+        check( "merge left rows=4", ml.rowCount() == 4 )
+        List<Float32> mlY = ml.column( "V1_y" )
+        check( "merge left unmatched fills 0", mlY._getItem_( 2 ) == 0.0f && mlY._getItem_( 3 ) == 0.0f )
+        StatsPlot.DataFrame mr = dfa.merge( dfb, "ID", "right" )
+        check( "merge right rows=3", mr.rowCount() == 3 )
+        List<Float32> mrX = mr.column( "V1_x" )
+        List<Float32> mrId = mr.column( "ID" )
+        check( "merge right last row key=5 left=0", mrId._getItem_( 2 ) == 5.0f && mrX._getItem_( 2 ) == 0.0f )
+        StatsPlot.DataFrame mo = dfa.merge( dfb, "ID", "outer" )
+        check( "merge outer rows=5", mo.rowCount() == 5 )
+        # category 编码（网页 astype('category')）
+        List<Float32> codes = df.codesOf( "city" )
+        check( "codesOf=[0,1,0]", codes._getItem_( s0 ) == 0.0f && codes._getItem_( s1 ) == 1.0f && codes._getItem_( s2 ) == 0.0f )
+        List<Float32> lvls = df.levelsOf( "city" )
+        check( "levelsOf=[1,2]", lvls._getItem_( s0 ) == 1.0f && lvls._getItem_( s1 ) == 2.0f )
 
         List<Float32> brk = StatsPlot.Stats.histBreaks( w, 0 )
         List<Int32> cnt = StatsPlot.Stats.histCounts( w, 0 )

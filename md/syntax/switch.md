@@ -1,435 +1,462 @@
-# Switch 条件控制
+# switch 分支
 
-## 概述
+`switch` 是**语句**：拿一个源值依次匹配 `case`，执行第一个命中的 case 体后退出。它支持常量、多值、类型（`is`）和枚举匹配；默认没有 C 风格贯穿。`next` 是显式的“继续匹配后续 case”，**不是**无条件执行下一个 case 体。
 
-`switch` 语句将一个值与多个可能的匹配模式进行比较，并执行第一个匹配成功的 case 分支中的代码。S 语言的 `switch` 提供了强大的模式匹配能力，包括值匹配、类型匹配、枚举匹配等多种方式。
-
-与传统的 C 风格 switch 不同，S 语言的 switch：
-- **不需要 break**：默认情况下不会贯穿到下一个 case
-- **支持多种匹配模式**：值、类型（`case is`）、枚举等
-- **支持值绑定**：类型匹配时可以声明变量
-- **显式贯穿**：使用 `next` 关键字可以继续执行下一个 case
-
-> 注：switch 作为表达式返回值（`tr`）与范围匹配（`case 90..100`）**暂不实现**，见下文说明。
+> `switch` 目前不能作为表达式返回值：`result = switch ... { case ... { tr ... } }` 与 `case 90..100` 范围匹配均未实现，见第 5 节。
 
 ---
 
-## 基本语法
+## 0) 速查
 
-### 值匹配
+- 基本形式：`switch 表达式 { case 模式 { ... } default { ... } }`，`default` 可选；源表达式可加括号写成 `switch(表达式)`。
+- `case` 模式：单值 `case 1` / `case "red"` / `case true` / `case 1.5`；多值 `case 1|2|3` 或 `case 1,2,3`；类型 `case is ClassName [变量名]`；枚举成员 `case Color.Red`。
+- 命中一个 case 后自动跳出 switch，**不需要 `break`**；没有匹配且没有 `default` 时，直接执行 switch 后面的语句。
+- `next` 写在 case 体末尾：本 case 体执行完后，用**原源值**从下一个 case 开始重新匹配。后续 case 的条件会重新判断，只有再次命中的 case 才会执行。
+- `next` 应直接写在 case 体的**顶层末尾**。当前前端靠扫描 case 体顶层语句识别贯穿标记，写在嵌套 `if` / 块里不保证生效。
+- **`next` 受循环优先规则约束**：若 switch 位于 `for` / `while` / `dowhile` 内，`next` 绑定最近循环，等价 `continue`，不会触发 switch 贯穿。循环里想跳过本次迭代请直接写 `continue`。
+- 类型匹配推荐 `case is ClassName [变量名]`；旧式 `case ClassName 变量名` 解析器仍接受，但新代码不要使用。
+- 枚举 case 不支持绑定变量，如 `case Color.Red n` 不会得到可用变量。
+- 范围匹配、`tr` 返回值和 switch 表达式均未实现。
 
-最基本的 switch 形式是匹配常量值：
-
-```ruby
-switch expression 
-{
-    case value1 { statement(s); }
-    case value2 { statement(s); }
-    case value3 { statement(s); }
-    default { statement(s); }
-}
-```
-
-**示例：**
-```ruby
-var day = 3;
-switch day
-{
-    case 1 { Console.print("星期一"); }
-    case 2 { Console.print("星期二"); }
-    case 3 { Console.print("星期三"); }
-    case 4 { Console.print("星期四"); }
-    case 5 { Console.print("星期五"); }
-    case 6, 7 { Console.print("周末"); }  # 多个值可以用逗号分隔
-    default { Console.print("无效的日期"); }
-}
-```
+权威用例：`SLangCore/test/BaseTest/SwitchTest.sl` 的 `nextCaseTest`、`typePatternIsTest`、`enumValueTest` 等。
 
 ---
 
-### 多值匹配
+## 1) 基本语法
 
-一个 case 可以匹配多个值，逗号或 `|` 分隔（两者等价）：
+### 1.1 常量值匹配
 
-```ruby
-var score = 8;
-switch score
+```sl
+class SwitchValueDemo
 {
-    case 1, 2, 3 { Console.print("低分"); }
-    case 4|5|6 { Console.print("中分"); }
-    case 7, 8, 9, 10 { Console.print("高分"); }
-    default { Console.print("无效分数"); }
-}
-```
-
-> 多值分割仅允许 number、string、bool 常量，且各值类型必须相同（解析器校验，见 `source/Front/Parse/StructParseToSyntax.cs` 的 `ParseCaseHeader`）。
-
----
-
-## 类型匹配
-
-### 类型模式匹配
-
-switch 可以检查值的类型，并根据类型执行不同的代码。类型模式使用 `case is 类型名` 形式（参考 C# 的 `is` 用法）：
-
-```ruby
-var classObject = "this is string type";
-switch classObject
-{
-    case is Int32 { statement(); }
-    case is Int64 { statement(); }
-    case is String { statement(); }
-    default { statement(); }
-}
-```
-
----
-
-### 类型匹配与值绑定
-
-在匹配类型的同时，可以声明一个变量来使用该值：
-
-```ruby
-classObject = Class1();
-switch classObject
-{
-    case is Class1 obj1
+    static demo(int day)
     {
-        statement(obj1);  # obj1 是 Class1 类型
+        switch day
+        {
+            case 1{ global.println("Monday") }
+            case 2{ global.println("Tuesday") }
+            case 3{ global.println("Wednesday") }
+            case 6, 7{ global.println("Weekend") }
+            default{ global.println("Invalid day") }
+        }
     }
-    case is Class2 obj2
+
+    static demoString(string color)
     {
-        statement(obj2);  # obj2 是 Class2 类型
+        switch color
+        {
+            case "red"{ global.println("red") }
+            case "green"|"blue"{ global.println("green or blue") }
+            default{ global.println("other color") }
+        }
     }
-    case is Class3 obj3
+
+    static demoBool(bool ok)
     {
-        statement(obj3);  # obj3 是 Class3 类型
+        switch ok
+        {
+            case true{ global.println("ok") }
+            case false{ global.println("failed") }
+        }
     }
-    default
+
+    static demoFloat(Num v)
     {
-        Console.print("未知类型");
+        switch v
+        {
+            case 1.5|2.5{ global.println("1.5 or 2.5") }
+            default{ global.println("other value") }
+        }
     }
 }
 ```
 
-> 规范格式为 `case is ClassName [变量名]`；绑定变量在 case 体内可用，支持继承关系匹配（基类 case 可命中子类实例）。完整用例见 `test/BaseTest/SwitchTest.sl` 的 `typePatternIsTest`。
+`case` 体必须写 `{}` 块；`default` 可以省略。命中后不需要写 `break`。
 
----
+### 1.2 多值 case
 
-## 枚举匹配
+逗号和 `|` 等价，下面两段写法效果相同：
 
-switch 与枚举配合使用非常强大：
-
-```ruby
-# 定义枚举
-enum Status
+```sl
+class SwitchMultiDemo
 {
-    pending = 0;
-    processing = 1;
-    completed = 2;
-    failed = 3;
-}
-
-# 匹配枚举值
-var currentStatus = Status.processing;
-switch currentStatus
-{
-    case Status.pending { Console.print("等待中"); }
-    case Status.processing { Console.print("处理中"); }
-    case Status.completed { Console.print("已完成"); }
-    case Status.failed { Console.print("失败"); }
+    static demo(int i)
+    {
+        switch i
+        {
+            case 1, 2, 3{ global.println("low") }
+            case 4|5|6{ global.println("middle") }
+            default{ global.println("other") }
+        }
+    }
 }
 ```
 
-### 枚举 case 不支持值绑定
-
-枚举 case 只支持成员匹配，**不支持**在 case 后声明绑定变量（如 `case Book.name n` 会编译报错——枚举匹配分支不注册绑定变量，见 `source/Front/Core/Statements/MetaSwitchStatements.cs` 的 `Parse()`）：
-
-```ruby
-enum Book
-{
-    name = "Book Title";
-    price = 20;
-}
-var book = Book.price;
-switch book
-{
-    case Book.name { Console.print("是书名"); }
-    case Book.price { Console.print("是价格"); }
-}
-```
+多值列表里写的是**编译期常量**：整数 / 浮点数（`Number`）、字符串（`String`）、布尔值（`BoolValue`）。不要写变量或表达式。虽然解析器按 token 类别接收这些常量，但 switch 源值类型是固定的；建议同一 case 内保持同类型，避免 `case 1, "1"` 这类混写造成永远只匹配其中一类。
 
 ---
 
-## Switch 表达式（返回值）  该部分的暂不实现
+## 2) 类型匹配（`case is`）
 
-switch 可以作为表达式使用，返回一个值（**暂不实现**：`a = switch {}` 形式当前编译器直接报错 "暂不支持 a = if/switch{}语法"，见 `source/Front/Parse/StructParseToSyntax.cs`；示例中的 `case 90..100` 范围匹配同样暂不支持）：
+### 2.1 规范写法
 
-```ruby
+```sl
+case is ClassName
+case is ClassName 变量名
+```
+
+`case is ClassName 变量名` 会在 case 体内注册一个绑定变量；该变量只在这个 case 体内可用。无绑定变量的 `case is ClassName` 也可以单独使用。
+
+```sl
+class Animal
+{
+    name = "Animal"
+}
+class Dog extends Animal
+{
+    dogName = "Dog"
+}
+class Cat extends Animal
+{
+    catName = "Cat"
+}
+
+class SwitchTypeDemo
+{
+    static demo(Animal a)
+    {
+        switch a
+        {
+            case is Dog d
+            {
+                global.println("Dog: " + d.dogName)
+            }
+            case is Cat c
+            {
+                global.println("Cat: " + c.catName)
+            }
+            case is Animal
+            {
+                global.println("Animal: " + a.name)
+            }
+            default
+            {
+                global.println("unknown")
+            }
+        }
+    }
+}
+```
+
+继承关系按 `is` 语义判断：基类 case 也会命中子类实例。因此把**更具体的类型写在前面**；基类 case 写后面兜底，通常不需要 `next`。
+
+### 2.2 内建类型
+
+内建类型同样可用 `case is`：
+
+```sl
+class SwitchBuiltinTypeDemo
+{
+    static demo(int n, string s)
+    {
+        switch n
+        {
+            case is int{ global.println("n is int") }
+            case is string{ global.println("n is string") }
+            default{ global.println("n is unknown") }
+        }
+
+        switch s
+        {
+            case is int{ global.println("s is int") }
+            case is string{ global.println("s is string") }
+            default{ global.println("s is unknown") }
+        }
+    }
+}
+```
+
+> 旧式 `case ClassName 变量名` 解析器仍接受，但本文档统一使用 `case is ...`；`case ClassName 变量名` 不要在新代码中继续扩散。
+
+---
+
+## 3) 枚举匹配
+
+枚举成员写法是 `case 枚举类型.成员名`：
+
+```sl
+enum SwitchColor extends int
+{
+    Red = 1
+    Green = 2
+    Blue = 3
+}
+
+class SwitchEnumDemo
+{
+    static demo(SwitchColor color)
+    {
+        switch color
+        {
+            case SwitchColor.Red{ global.println("Red") }
+            case SwitchColor.Green{ global.println("Green") }
+            case SwitchColor.Blue{ global.println("Blue") }
+            default{ global.println("unknown color") }
+        }
+    }
+}
+```
+
+枚举 case 只做成员匹配，**不支持**在成员后面接绑定变量，例如 `case SwitchColor.Red n` 不会注册 `n`。需要携带数据时，把数据放到枚举以外的对象或变量中。
+
+---
+
+## 4) `next`：继续匹配后续 case
+
+### 4.1 语义
+
+默认情况下，case 体执行完就跳到 switch 末尾。写 `next` 后，编译器会在 case 体之后发射一次新的分发：
+
+1. 使用**原 switch 源值**（源表达式只求值一次）。
+2. 从当前 case 的**下一个 case** 开始重新判断条件。
+3. 命中的后续 case 执行；都不命中则进入 `default`（若有），否则退出 switch。
+
+所以 `next` 不是 C 风格 fallthrough 的“无脑执行下一块”，而是“重新跑一遍后面的匹配表”。
+
+下面的例子来自 `SwitchTest.sl` 的 `nextCaseTest`，最能说明差异：
+
+```sl
+class SwitchNextDemo
+{
+    static demo(int m)
+    {
+        switch m
+        {
+            case 1
+            {
+                global.println("case 1 hit, then next")
+                next
+            }
+            case 1
+            {
+                global.println("case 1 (second) hit via next")
+            }
+            case 2
+            {
+                global.println("case 2 hit")
+            }
+            default
+            {
+                global.println("default hit")
+            }
+        }
+    }
+}
+```
+
+- `m = 1`：先执行第一个 `case 1`，`next` 后重新判断后面的 case；第二个 `case 1` 命中并输出。`case 2` 和 `default` 不执行。
+- `m = 2`：直接命中 `case 2`，没有 `next`，所以不再往下匹配。
+- 把第一个 case 里的 `next` 去掉后，`m = 1` 只会输出第一行。
+
+### 4.2 典型用途：先做通用处理，再让更具体的 case 处理
+
+```sl
+class SwitchNextTypeDemo
+{
+    static demo(Animal a)
+    {
+        switch a
+        {
+            case is Animal
+            {
+                global.println("common handling: " + a.name)
+                next
+            }
+            case is Dog d
+            {
+                global.println("Dog specific: " + d.dogName)
+            }
+            case is Cat c
+            {
+                global.println("Cat specific: " + c.catName)
+            }
+            default
+            {
+                global.println("no more specific case")
+            }
+        }
+    }
+}
+```
+
+传入 `Dog()` 时：基类 case 命中并做通用处理，`next` 后重新匹配，后续的 `case is Dog d` 命中并做具体处理。若没有更具体的 case 命中，则进入 `default`。
+
+多数情况下，把具体 case 写在基类 case 前面更简单；`next` 适合确实需要“通用处理 + 后续再匹配”的场景。
+
+### 4.3 放置与作用域规则
+
+- `next` 应作为 case 体的**顶层最后一条语句**。当前前端通过扫描 case 体顶层语句来设置贯穿标记；嵌在 `if` 或其他块里的 `next` 不保证被识别为 switch 贯穿。
+- `next` 只能出现在 `switch case` 体内或 `for` / `while` / `dowhile` 循环体内；两者都不存在时会编译报错。
+- `break` 在 case 体内用于跳出 switch；若 case 体嵌在循环里，`break` 绑定到最近循环。
+- `next` 后重新执行的是**case 头部匹配**，不会重新执行 switch 源表达式，也不会重复执行已经执行过的 case 体。
+
+### 4.4 循环优先：有外围循环时 `next` 等于 `continue`
+
+`next` 绑定遵循“最近外围优先”：如果 case 体位于循环内，最近外围是循环而不是 switch，此时 `next` 等价 `continue`，跳回循环下一轮，**不会**继续匹配后续 case。
+
+```sl
+class SwitchNextInLoopDemo
+{
+    static demo(int i)
+    {
+        while i < 5
+        {
+            i += 1
+            switch i
+            {
+                case 2
+                {
+                    continue   # 明确跳过本次循环；不要写成 next 期待 switch 贯穿
+                }
+                case 2
+                {
+                    global.println("won't be reached by switch next")
+                }
+            }
+        }
+    }
+}
+```
+
+在循环里想表达 switch 贯穿，先把值带出循环或重构判断；直接写 `continue` 表达循环跳转，避免歧义。
+
+---
+
+## 5) 尚未实现 / 不要使用
+
+### 5.1 switch 表达式与 `tr`
+
+`tr` 是词法保留字，但分支返回值和 switch 表达式都没有实现。下面代码**不受支持**，不要复制：
+
+```sl
+# 不支持：switch 作为表达式
 result = switch value
 {
-    case 1 { tr 10; }      # 使用 tr 返回值
-    case 2 { tr 20; }
-    case 3 { tr 30; }
-    default { tr 0; }
+    case 1{ tr 10 }
+    case 2{ tr 20 }
+    default{ tr 0 }
 }
-# result 将根据 value 被赋值为 10, 20, 30 或 0
 ```
 
-**完整示例：**
-```ruby
-let grade = 85;
-level = switch grade
+需要在分支中产出值时，用函数 `ret` 返回，或改用三元表达式 / `if`。
+
+### 5.2 范围匹配
+
+范围 case 尚未实现，下面写法**不受支持**：
+
+```sl
+# 不支持：范围匹配
+switch score
 {
-    case 90..100 { tr "优秀"; }
-    case 80..89 { tr "良好"; }
-    case 70..79 { tr "中等"; }
-    case 60..69 { tr "及格"; }
-    default { tr "不及格"; }
-}
-Console.print("等级: $level");
-```
-
----
-
-## 贯穿行为（Fallthrough）
-
-### 默认无贯穿
-
-与 C/C++ 不同，S 语言的 switch 默认不会贯穿到下一个 case，执行完一个 case 后自动退出。
-
-### 显式贯穿 - next 关键字
-
-如果需要继续执行下一个 case，使用 `next` 关键字：
-
-```ruby
-x = 0;
-switch value
-{
-    case 1 
-    { 
-        x = 1; 
-        Console.print("匹配 1");
-        next;  # 继续执行下一个 case
-    }
-    case 2 
-    { 
-        x = 2; 
-        Console.print("匹配 2");
-    }
-    default 
-    { 
-        Console.print("默认");
-    }
+    case 90..100{ global.println("A") }
+    case >=80 && <90{ global.println("B") }
 }
 ```
 
----
+目前请枚举离散值，或改用 `if` 条件判断。
 
-## 复合匹配示例
+### 5.3 枚举 case 绑定变量
 
-```ruby
-var classObject = ChildClass2();
-switch classObject
-{
-    case BaseClass base
-    {
-        Console.print("这是基类");
-        next;  # 继续检查是否是子类
-    }
-    case ChildClass1 child1
-    {
-        Console.print("这是子类1: $child1.name");
-    }
-    case ChildClass2 child2
-    {
-        Console.print("这是子类2: $child2.name");
-    }
-    default
-    {
-        Console.print("未知类型");
-    }
-}
-```
+`case SwitchColor.Red n` 不会注册 `n`；这不是值绑定语法。需要类型绑定请用 `case is ClassName n`。
 
 ---
 
-## 语法规则总结
+## 6) 完整示例
 
-### 必须遵循的规则：
-
-1. **表达式类型**：switch 中的 expression 可以是整型、枚举类型、类类型等
-2. **Case 数量**：可以有任意数量的 case 语句
-3. **Case 语法**：每个 case 后跟匹配模式，然后是 `{}` 包裹的语句块
-4. **无自动贯穿**：默认情况下，执行完一个 case 后自动退出
-5. **显式贯穿**：使用 `next` 关键字可以继续执行下一个 case（仅允许在循环体或 switch case 体内使用）
-6. **Default 子句**：可选的 `default` 用于处理所有未匹配的情况
-7. **表达式模式**：`tr value;` 返回值（使 switch 可作为表达式使用）**暂不实现**，保留为计划语法
-
-### 最佳实践：
-
-- 使用多值匹配（`,` 或 `|`）简化代码
-- 合理使用 `default` 处理边界情况
-- 类型匹配时使用 `case is 类型名 变量名` 获得类型安全
-- 仅在必要时使用 `next` 实现贯穿
-
----
-
-## 完整示例
-
-> ⚠ 下面的示例为综合示意：其中示例 1、示例 4 使用了 switch 表达式与 `tr` 返回值，示例 3 使用了枚举 case 值绑定（`case Book.name n`）与枚举构造调用，这些均为**暂不实现**的计划语法，当前编译器不支持；类型匹配请使用 `case is` 形式。
-
-```ruby
+```sl
 Project
 {
-    # 定义基类
-    ClassBase
+    enum SwitchColor extends int
     {
-        public name = "Base";
+        Red = 1
+        Green = 2
+        Blue = 3
     }
-    
-    # 定义子类
-    ClassChild1 extends ClassBase
+
+    class Animal
     {
-        public name = "Child1";
+        name = "Animal"
     }
-    
-    ClassChild2 extends ClassBase
+    class Dog extends Animal
     {
-        public name = "Child2";
+        dogName = "Dog"
     }
-    
-    # 定义枚举
-    enum Book
+    class Cat extends Animal
     {
-        name = "DefaultBook";
-        price = 20;
+        catName = "Cat"
     }
-    
-    static Main(int a)
+
+    static Main()
     {
-        # 示例 1: 值匹配与返回值
-        x = 0;
-        ok = switch a
+        int day = 7
+        switch day
         {
-            case 1 { 
-                x = 1; 
-                tr 100; 
-            }
-            case 2 { 
-                x = 2; 
-                tr 200; 
-            }
-            case 3 { 
-                x = 3; 
-                tr 300; 
-                next;  # 继续执行下一个 case
-            }
-            case 4, 5, 6 { 
-                x = 10; 
-                tr 1000; 
-            }
-            default { 
-                x = 100; 
-                tr -1; 
-            }
+            case 1, 2, 3, 4, 5{ global.println("weekday") }
+            case 6|7{ global.println("weekend") }
+            default{ global.println("invalid day") }
         }
-        Console.print("x = $x, ok = $ok");
-        
-        
-        # 示例 2: 类型匹配与值绑定
-        ClassBase cb = ClassChild1();
-        switch cb
+
+        SwitchColor color = SwitchColor.Green
+        switch color
         {
-            case ClassBase base {
-                Console.print("匹配到基类: $base.name");
-                next;  # 继续检查是否是更具体的子类
-            }
-            case ClassChild1 c1 {
-                Console.print("匹配到子类1: $c1.name");
-            }
-            case ClassChild2 c2 {
-                Console.print("匹配到子类2: $c2.name");
-            }
-            default {
-                Console.print("未知类型");
-            }
+            case SwitchColor.Red{ global.println("color: Red") }
+            case SwitchColor.Green{ global.println("color: Green") }
+            case SwitchColor.Blue{ global.println("color: Blue") }
         }
-        
-        
-        # 示例 3: 枚举匹配
-        Book b = Book.price(30);
-        switch b
+
+        Animal a = Dog()
+        switch a
         {
-            case Book.name n {
-                Console.print("书名: $n");
-            }
-            case Book.price p {
-                Console.print("书的价格: $p");
-            }
+            case is Dog d{ global.println("Dog: " + d.dogName) }
+            case is Cat c{ global.println("Cat: " + c.catName) }
+            case is Animal{ global.println("Animal: " + a.name) }
+            default{ global.println("unknown animal") }
         }
-        
-        
-        # 示例 4: 更复杂的值匹配 后边的暂不实现
-        score = 85;
-        grade = switch score
+
+        int m = 1
+        switch m
         {
-            case 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100 { 
-                tr "A"; 
+            case 1
+            {
+                global.println("value case 1 -> next")
+                next
             }
-            case 80, 81, 82, 83, 84, 85, 86, 87, 88, 89 { 
-                tr "B"; 
-            }
-            case 70, 71, 72, 73, 74, 75, 76, 77, 78, 79 { 
-                tr "C"; 
-            }
-            case 60, 61, 62, 63, 64, 65, 66, 67, 68, 69 { 
-                tr "D"; 
-            }
-            default { 
-                tr "F"; 
-            }
+            case 1{ global.println("value case 1 again via next") }
+            case 2{ global.println("value case 2") }
+            default{ global.println("value default") }
         }
-        Console.print("成绩等级: $grade");
     }
 }
 ```
 
-### 输出结果
+输出节选：
 
-```
-@ projectrun 3
-x = 10, ok = 1000
-匹配到基类: Base
-匹配到子类1: Child1
-书的价格: 30
-成绩等级: B
+```text
+weekend
+color: Green
+Dog: Dog
+value case 1 -> next
+value case 1 again via next
 ```
 
 ---
 
-## 与其他语言的对比
+## 7) 相关源码与参考
 
-| 特性 | S 语言 | Swift | C/C++ |
-|------|--------|-------|-------|
-| 默认贯穿 | 否 | 否 | 是 |
-| 显式贯穿 | `next` | `fallthrough` | 默认行为 |
-| 类型匹配 | ✓（`case is`） | ✓ | ✗ |
-| 值绑定 | ✓（类型匹配） | ✓ | ✗ |
-| 返回值 | ✗（暂不实现） | ✓ | ✗ |
-| 多值匹配 | ✓（`,` / `|`） | ✓ | ✗ |
-| 枚举匹配 | ✓ | ✓ | 部分 |
+- `SLangCore/test/BaseTest/SwitchTest.sl`：各 case 形态与 `next` 行为的回归测试。
+- `source/Core/Statements/MetaSwitchStatements.cs`：case 绑定变量与 `isContinueNext` 标记。
+- `source/IR/IRStatements/IRSwitchStatements.cs`：主分发与 `next` 后的重新分发。
+- `source/Core/Statements/MetaBreakContinueGoStatements.cs`：`next` / `break` / `continue` 的最近外围绑定规则。
+- `source/IR/IRStatements/IRBlockStatements.cs`：`next` 在循环中的 `continue` 发射逻辑。
 
----
-
-## 注意事项
-
-1. **类型安全**：使用类型匹配时，编译器会确保类型安全
-2. **穷尽性**：建议添加 `default` 子句以处理所有可能的情况；无 `default` 且无匹配时直接穿过 switch 继续执行后续语句
-3. **性能**：switch 通常比多个 if-else 语句性能更好（匹配逻辑下沉到 C VM 单条 Switch 指令 + 跳转表 payload）
-4. **可读性**：使用 switch 可以让代码更清晰、更易维护
-5. **返回值**：switch 作为表达式使用（`tr` 返回值）暂不实现，规划中要求所有分支返回相同类型的值
-
-
-
-
+本文示例以当前编译器与上述测试为准；旧文档中的 `tr` 返回值、范围匹配与枚举绑定示例均已移除。

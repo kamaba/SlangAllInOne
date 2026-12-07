@@ -1,0 +1,19 @@
+#!/bin/sh
+# postinst - the Linux mirror of the Windows installer environment
+# registration:
+#   1. /usr/local/bin symlink puts `slang` on PATH for every user instantly
+#      (no shell restart needed, /usr/local/bin is on PATH by default);
+#   2. /etc/profile.d/slang.sh exports SLANG_HOME=/opt/slang and appends
+#      /opt/slang to PATH (picked up by new login shells).
+set -e
+ln -sf /opt/slang/slang /usr/local/bin/slang
+cat > /etc/profile.d/slang.sh <<'EOF'
+# Registered by the slang Debian package (postinst).
+export SLANG_HOME=/opt/slang
+case ":$PATH:" in
+    *":/opt/slang:"*) ;;
+    *) export PATH="$PATH:/opt/slang" ;;
+esac
+EOF
+chmod 644 /etc/profile.d/slang.sh
+exit 0

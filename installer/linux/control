@@ -1,0 +1,12 @@
+Package: slang
+Version: __VERSION__
+Architecture: amd64
+Maintainer: SLang Project
+Section: devel
+Priority: optional
+Depends: libc6
+Description: SLang programming language toolchain
+ Native AOT host (Front compiler + C VM), C VM runtime .so, stdlib
+ modules (Core/Std/Math), user docs and all platform-available plugins.
+ Installed to /opt/slang; `slang` becomes available on PATH via
+ /usr/local/bin symlink, SLANG_HOME exported through /etc/profile.d.

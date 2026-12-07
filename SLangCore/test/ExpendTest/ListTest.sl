@@ -416,6 +416,147 @@ ListTest
         Console.println("===== testInitListByOtherClass =====")
     }
 
+    # 测试 getSlice：切片物化到 VM 独立位置 + 缓存复用 + 变更失效
+    static checkSlice( string title, bool ok )
+    {
+        if ok
+        {
+            Console.println( "[PASS] " + title )
+        }
+        else
+        {
+            Console.println( "[FAIL] " + title )
+        }
+    }
+    static testGetSlice()
+    {
+        Console.println("===== testGetSlice =====")
+        Core.List<int> list = new()
+        for i = 0, i < 6, i++
+        {
+            list.add(i * 10)
+        }
+        # 1. 基本切片：[20,30,40]
+        Array<int> s1 = list.getSlice(2, 3)
+        bool basicOk = s1 != null
+        if basicOk
+        {
+            basicOk = s1.length == 3
+        }
+        if basicOk
+        {
+            basicOk = s1._getItem_(0) == 20
+        }
+        if basicOk
+        {
+            basicOk = s1._getItem_(1) == 30
+        }
+        if basicOk
+        {
+            basicOk = s1._getItem_(2) == 40
+        }
+        checkSlice("基本切片 getSlice(2,3)=[20,30,40]", basicOk)
+
+        # 2. 缓存复用：同参数（源未变更）再次切片返回同一独立位置的缓存数组
+        Array<int> s2 = list.getSlice(2, 3)
+        s2._setItem_(0, 999)
+        Array<int> s3 = list.getSlice(2, 3)
+        checkSlice("缓存复用：重复切片复用同一独立位置（s3[0]==999）", s3._getItem_(0) == 999)
+
+        # 3. 切片独立：改切片不影响源
+        checkSlice("改切片不影响源 list[2]==20", list._getItem_(2) == 20)
+
+        # 4. 改源后缓存失效：重新切片反映源的新值（不含切片自身的改动）
+        list._setItem_(2, 55)
+        Array<int> s4 = list.getSlice(2, 3)
+        bool freshOk = s4 != null
+        if freshOk
+        {
+            freshOk = s4._getItem_(0) == 55
+        }
+        if freshOk
+        {
+            freshOk = s4._getItem_(1) == 30
+        }
+        if freshOk
+        {
+            freshOk = s4._getItem_(2) == 40
+        }
+        checkSlice("改源后缓存失效重物化 [55,30,40]", freshOk)
+
+        # 5. 已取出的切片仍是旧快照（源变更不影响已物化切片）
+        checkSlice("已物化切片保持旧快照 s3[0]==999", s3._getItem_(0) == 999)
+
+        # 6. 越界截断：getSlice(4, 100) -> [40,50]
+        Array<int> tail = list.getSlice(4, 100)
+        bool clampOk = tail != null
+        if clampOk
+        {
+            clampOk = tail.length == 2
+        }
+        if clampOk
+        {
+            clampOk = tail._getItem_(0) == 40
+        }
+        if clampOk
+        {
+            clampOk = tail._getItem_(1) == 50
+        }
+        checkSlice("越界截断 getSlice(4,100)=[40,50]", clampOk)
+
+        # 7. 非法区间返回 null
+        checkSlice("start 越界返回 null", list.getSlice(99, 2) == null)
+        checkSlice("负 start 返回 null", list.getSlice(-1, 2) == null)
+        checkSlice("length<=0 返回 null", list.getSlice(0, 0) == null)
+
+        # 8. 引用元素列表（字符串）：切片元素逐个相等
+        Core.List<string> strs = new()
+        strs.add("aa")
+        strs.add("bb")
+        strs.add("cc")
+        strs.add("dd")
+        Array<string> ss = strs.getSlice(1, 2)
+        bool refOk = ss != null
+        if refOk
+        {
+            refOk = ss._getItem_(0) == "bb"
+        }
+        if refOk
+        {
+            refOk = ss._getItem_(1) == "cc"
+        }
+        checkSlice("字符串元素切片 [bb,cc]", refOk)
+
+        # 9. 扩容换内部数组后切片仍正确
+        Core.List<int> grown = new()
+        for i = 0, i < 10, i++
+        {
+            grown.add(i)
+        }
+        Array<int> gs = grown.getSlice(3, 4)
+        bool growOk = gs != null
+        if growOk
+        {
+            growOk = gs._getItem_(0) == 3
+        }
+        if growOk
+        {
+            growOk = gs._getItem_(3) == 6
+        }
+        grown.add(100)
+        grown.add(200)
+        Array<int> gs2 = grown.getSlice(3, 4)
+        if growOk
+        {
+            growOk = gs2._getItem_(0) == 3
+        }
+        if growOk
+        {
+            growOk = gs2._getItem_(3) == 6
+        }
+        checkSlice("扩容后切片正确 [3..6]", growOk)
+    }
+
     static fun()
     {
         testBasicAdd()
@@ -441,6 +582,7 @@ ListTest
         testRemoveRange()
         testReverse()
         testGetRange()
+        testGetSlice()
         testConstructors()
     }
 }

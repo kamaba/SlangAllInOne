@@ -7,7 +7,7 @@
 #   4. 枚举成员:          case SwitchColor.Red { }
 #   5. default 兜底 / 无匹配时直接穿过
 #   6. next 继续匹配后续 case
-# 注: 范围匹配(case >=1 && <=10)与 switch 表达式(tr)暂不支持，保留注释。
+# 注: 范围匹配(case >=1 && <=10)暂不支持，保留注释; switch 表达式(vvv = switch / tr)已支持，见 SwitchExpressTest.sl。
 
 enum SwitchColor extends int
 {

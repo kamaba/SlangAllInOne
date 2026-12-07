@@ -462,6 +462,137 @@ ArrayTest
             i += 2           
         }
     }
+    static checkSlice( string title, bool ok )
+    {
+        if ok
+        {
+            global.println("[PASS] " + title)
+        }
+        else
+        {
+            global.println("[FAIL] " + title)
+        }
+    }
+
+    # getSlice：切片物化到 VM 独立位置的新数组 + 缓存复用 + 变更失效
+    static arrayGetSliceTest()
+    {
+        global.println("========== Array.getSlice ==========")
+        Int32[] a = Array<Int32>.create(6)
+        for i = 0, i < 6, i++
+        {
+            a[i] = i * 10
+        }
+        # 1. 基本切片：[20,30,40]
+        Int32[] s1 = a.getSlice(2, 3)
+        bool basicOk = s1 != null
+        if basicOk
+        {
+            basicOk = s1.length == 3
+        }
+        if basicOk
+        {
+            basicOk = s1._getItem_(0) == 20
+        }
+        if basicOk
+        {
+            basicOk = s1._getItem_(1) == 30
+        }
+        if basicOk
+        {
+            basicOk = s1._getItem_(2) == 40
+        }
+        checkSlice("基本切片 getSlice(2,3)=[20,30,40]", basicOk)
+
+        # 2. 缓存复用：源未变更时重复切片返回同一独立位置的缓存数组
+        Int32[] s2 = a.getSlice(2, 3)
+        s2._setItem_(0, 999)
+        Int32[] s3 = a.getSlice(2, 3)
+        checkSlice("缓存复用：重复切片复用同一独立位置（s3[0]==999）", s3._getItem_(0) == 999)
+
+        # 3. 切片独立：改切片不影响源
+        checkSlice("改切片不影响源 a[2]==20", a._getItem_(2) == 20)
+
+        # 4. 改源后缓存失效：重新切片反映源新值
+        a._setItem_(2, 55)
+        Int32[] s4 = a.getSlice(2, 3)
+        bool freshOk = s4 != null
+        if freshOk
+        {
+            freshOk = s4._getItem_(0) == 55
+        }
+        if freshOk
+        {
+            freshOk = s4._getItem_(1) == 30
+        }
+        if freshOk
+        {
+            freshOk = s4._getItem_(2) == 40
+        }
+        checkSlice("改源后缓存失效重物化 [55,30,40]", freshOk)
+
+        # 5. 已物化切片保持旧快照
+        checkSlice("已物化切片保持旧快照 s3[0]==999", s3._getItem_(0) == 999)
+
+        # 6. 越界截断：getSlice(4, 100) -> [40,50]
+        Int32[] tail = a.getSlice(4, 100)
+        bool clampOk = tail != null
+        if clampOk
+        {
+            clampOk = tail.length == 2
+        }
+        if clampOk
+        {
+            clampOk = tail._getItem_(0) == 40
+        }
+        if clampOk
+        {
+            clampOk = tail._getItem_(1) == 50
+        }
+        checkSlice("越界截断 getSlice(4,100)=[40,50]", clampOk)
+
+        # 7. 非法区间返回 null
+        checkSlice("start 越界返回 null", a.getSlice(99, 2) == null)
+        checkSlice("负 start 返回 null", a.getSlice(-1, 2) == null)
+        checkSlice("length<=0 返回 null", a.getSlice(0, 0) == null)
+
+        # 8. 引用元素数组（字符串走逐元素拷贝路径）
+        string[] strs = string[4]
+        strs[0] = "aa"
+        strs[1] = "bb"
+        strs[2] = "cc"
+        strs[3] = "dd"
+        string[] ss = strs.getSlice(1, 2)
+        bool refOk = ss != null
+        if refOk
+        {
+            refOk = ss._getItem_(0) == "bb"
+        }
+        if refOk
+        {
+            refOk = ss._getItem_(1) == "cc"
+        }
+        checkSlice("字符串元素切片 [bb,cc]", refOk)
+
+        # 9. 浮点数组切片（memcpy 快路径）
+        float[] fs = Array<float>(4)
+        fs[0] = 1.5
+        fs[1] = 2.5
+        fs[2] = 3.5
+        fs[3] = 4.5
+        float[] fss = fs.getSlice(1, 2)
+        bool floatOk = fss != null
+        if floatOk
+        {
+            floatOk = fss._getItem_(0) == 2.5
+        }
+        if floatOk
+        {
+            floatOk = fss._getItem_(1) == 3.5
+        }
+        checkSlice("float 数组切片 [2.5,3.5]", floatOk)
+    }
+
     static fun()
     {        
         arrayBasicApiTest()        
@@ -484,8 +615,9 @@ ArrayTest
         arrayArrClassIndexAndCurrentTest()
         arrayArrClassForInAssignTest()
         arrayForInLiteralIndexTest()
-        arrayArrClassCountLoopWriteTest()     
-        
+        arrayArrClassCountLoopWriteTest()
+        arrayGetSliceTest()
+
     }
 }
 # 3.1.1 先实现了，在函数里，直接调用C#层写的方法。

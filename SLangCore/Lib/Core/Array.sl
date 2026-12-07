@@ -45,6 +45,15 @@ public class Array<T> interface IIterable<T>, IIterator<T>
         }
         SystemArrayFillValue(this, startIndex, count, value )        
     }
+    #切片：把 [start, start+length) 物化到 VM 独立位置的新数组（快照，与源内存完全独立）。
+    #取的时候有缓存：源数组记忆最近一次切片（键 start/length/变更序号），未变更期间
+    #重复请求同一切片直接复用缓存数组（镜像 Range.toArray 的 _toArrayCache 语义）；
+    #任何元素写入都会使缓存失效并重新物化。变量赋值过程使用该独立位置。
+    #语义与 List.getRange 一致：start 非法或 length<=0 返回 null；越界截断到末尾。
+    public Array<T> getSlice( int start, int length )
+    {
+        ret SystemArrayGetSlice(this, start, length)
+    }
     #接口层
     override void reset()
     {

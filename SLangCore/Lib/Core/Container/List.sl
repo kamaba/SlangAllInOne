@@ -433,6 +433,27 @@ public class List<T> interface Core.IIterable<T>, Core.IIterator<T>, IList<T>
         }
         ret result
     }
+    #切片：把 [start, start+length) 物化到 VM 独立位置的 Array<T>（快照，与源内存完全独立）。
+    #取的时候有缓存：内部 _list 数组记忆最近一次切片（键 start/length/变更序号），
+    #未变更期间重复请求同一切片直接复用缓存数组；add/insert/remove/fill/reverse 等
+    #任何元素写入都会使缓存失效并重新物化（grow 换新 _list 时缓存随之消失）。
+    #start 非法或 length<=0 返回 null；越界截断到列表末尾。
+    public Array<T> getSlice( int start, int length )
+    {
+        if start < 0 || start >= this._length
+        {
+            ret null
+        }
+        if length <= 0
+        {
+            ret null
+        }
+        if start + length > this._length
+        {
+            length = this._length - start
+        }
+        ret SystemArrayGetSlice(this._list, start, length)
+    }
     override Array<T> toArray()
     {
         ret SystemArrayCopy(this._list, this._length)

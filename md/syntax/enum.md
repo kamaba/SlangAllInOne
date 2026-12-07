@@ -233,14 +233,22 @@ Season s = Season.Spring
 |------|------|
 | `.index` | 该枚举项在枚举中的定义顺序（从 0 开始） |
 | `.name`  | 该枚举项的名称字符串 |
+| `.value` | 该枚举项 `=` 右侧的实际值 |
 | `.toString()` | 该枚举项的字符串表示 |
 
 ```sl
 EErr e = EErr.First
-int idx = e.index         # 1（定义顺序）
-string nm = e.name        # "First"
-string str = e.toString() # "2"（实际值）
+int idx = e.index             # 1（定义顺序）
+string nm = e.name            # "First"
+string val = e.value.toString() # "2"（实际值）
+string str = e.toString()     # "2"（枚举项的字符串表示）
 ```
+
+`.index` / `.name` / `.value` 是三个不同概念：分别是**定义顺序**、**成员名**、**成员携带的值**。`EnumTest.sl` 明确验证 `EErr.First.value == 2`、`EErr.Six.value == 6`、`EBytes.x5.value == 14`；字符串枚举的 `Season.Spring.value` 是 `"春天"`；`data` / `Error` 枚举的 `.value` 则是构造该成员时使用的数据值。
+
+`Core.Member.value` 的静态类型是 `object`，所以文档示例统一用 `.toString()` 输出；需要参与运算时，请先按实际底层类型转换。不要把 `.value` 与下文的枚举级 `.values` 混淆：前者是**单个成员**的属性，后者是**所有成员**的数组。
+
+> 修改枚举成员本身请使用 `mut` 成员重赋值（见下文），不要把 `.value = ...` 当作修改枚举成员的写法。
 
 ### mut 字段的动态修改
 
@@ -262,12 +270,14 @@ for b in Season
     global.println(b.name + " = " + b.toString())
 }
 
-# 也可以遍历 .values 获取值集合
-for v in Season.values
+# .values 是枚举成员数组；每个元素同样有 name / index / value
+for m in Season.values
 {
-    global.println(v)
+    global.println(m.name + " = " + m.value.toString())
 }
 ```
+
+`for b in Season` 与 `for m in Season.values` 遍历到的都是枚举成员对象（`Core.Member`），不是裸值；要拿到成员携带的值用 `m.value`。
 
 ---
 
@@ -344,6 +354,8 @@ EnumTest
         {
             Console.println("季节: " + s)
         }
+        Console.println("Season.Spring.value = " + Season.Spring.value.toString())
+        Console.println("EErr.First.value = " + EErr.First.value.toString())
 
         # 类型为 data 的枚举，mut 字段动态修改
         EShape shape = EShape.r1

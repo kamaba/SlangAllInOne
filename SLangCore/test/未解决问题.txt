@@ -24,10 +24,9 @@ Unity的机制
 2. 机制重构，需要使用data->逻辑的做法
 3. 可以调试
 
-
-Array getSlice( start, length ) 需要增加一个切片的功能，这个切片 的内存是在虚拟一个独立位置在取的时候，有个缓存，然后取出来后再放到一个虚拟机的独立位置，然后再给变量赋值过程 使用这个独立位置。 Array<T> getSlice( start, legnth ) List里边也要增加一个这样的机制。
 优化runtime
 检查runtime内存泄露
+frontend然后再进行优化。
 
 做Unity3d的附属语言
 
@@ -44,6 +43,5 @@ Array getSlice( start, length ) 需要增加一个切片的功能，这个切片
 接完nodejs后，看看能不能贴合到nodejs里边 然后他们的服务
 我的虚拟机跑在nodejs里边 只针对nodejs但编译的时候，我这边用我自己的代码，写一个逻辑
 
-frontend然后再进行优化。
 在有了渲染底层后，制作浏览器解析 制作一个小的浏览器解析框架。  在WebUI上画 strach的内容，然后可以执行
 在esp32-p4的机器上跑起来 然后做一个sdk 

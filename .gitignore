@@ -158,3 +158,11 @@
 /SLangCore/test/ExpendTest/lib/Std.module.json
 /SLangCore/test/ExpendTest/lib/Core.module.json
 /SLangCore/test/ExpendTest/lib/Math.module.json
+/SLangCore/test/Other/LeakEventProbe
+/SLangCore/test/ExpendTest/leak-run.log
+/SLangCore/test/ExpendTest/leak-run2.log
+/SLangCore/test/ExpendTest/leak-run3.log
+/SLangCore/test/ExpendTest/leak-run4.log
+/SLangCore/test/ExpendTest/leak-run5.log
+/SLangCore/test/ExpendTest/leak-run6.log
+/SLangCore/test/ExpendTest/leak-run7.log

@@ -1,0 +1,60 @@
+{
+  "project":
+  {
+    "name": "LeakProbe",
+    "desc": "Runtime memory leak baseline probe (Phase 1: quantify A1 string bytes / A2 boxed wrappers / A6 coroutines / B6 event listeners / B7 closures)",
+    "mainVersion": 0,
+    "subVersion": 0,
+    "buildVersion": 1,
+    "buildSubVersion": 0
+  },
+  "source": {
+    "root": "."
+  },
+  "compile": {
+    "optimize": false,
+    "target": "x64",
+    "debug": true,
+    "isUseForceSemiColonInLineEnd": true,
+    "isForceUseClassKey": false,
+    "isSupportDoublePlus": false,
+    "requireSameNumericTypes": false
+  },
+  "compileFiles": {
+    "files": [
+      { "path": "LeakProbe.sl", "group": "core", "tag": "base", "ignore": false, "priority": 0 }
+    ]
+  },
+  "compileFilter": {
+    "isAllGroup": true,
+    "isAllTag": true
+  },
+  "global": {
+    "imports": [
+      "Std.Console"
+    ],
+    "replace": {}
+  },
+  "references": [
+    { "path": "../../../Lib/Core", "name": "Core" },
+    { "path": "../../../Lib/Std", "name": "Std" }
+  ],
+  "struct": [],
+  "export": {
+    "moduleName": "LeakProbe",
+    "outputDir": "..\\..\\..\\out\\export",
+    "versionMain": 0,
+    "versionSub": 0,
+    "versionPatch": 1,
+    "includeMetadata": true,
+    "debugText": {
+      "outputDir": "",
+      "code": false,
+      "token": false,
+      "node": false,
+      "file": false,
+      "meta": false,
+      "ir": false
+    }
+  }
+}

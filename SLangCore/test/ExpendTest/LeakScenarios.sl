@@ -220,6 +220,33 @@ LeakScenarios
         Console.println( "S10 isoChurn done" )
     }
 
+    # ---- 12-17 泄漏审计第三轮：checked 溢出异常对象（L1 家族四处）----
+    # 修复前：checked 上下文 Convert/算术溢出的异常字符串 wrapper 池外分配
+    # （vm_object_new_string 后无 vm_pool_add_object）→ GC 摸不到、无人 free
+    # → 每次溢出 throw+catch 泄一个。修复 = 四处入池（dispatch.h 宏 /
+    # dispatch.c 算术 / jit_helpers.c / aot case7）；GC 模式 collect 后可回收。
+    static Int32 checkedConvCaught = 0
+
+    static void s11CheckedConvOverflow( Int32 n )
+    {
+        Int32 i = 0
+        while ( i < n )
+        {
+            Int32 big = i + 300
+            checked label c11
+            {
+                SByte v = big
+                acc = acc + v
+            }
+            catch
+            {
+                checkedConvCaught = checkedConvCaught + 1
+            }
+            i = i + 1
+        }
+        Console.println( "S11 checkedConvCaught=" + checkedConvCaught.toString() )
+    }
+
     static void fun()
     {
         Console.println( "===== LeakScenarios start =====" )
@@ -311,6 +338,23 @@ LeakScenarios
         s3Closures( closureN )
         Memory.collect()
         ckpt( "S9-gc-closures" )
+
+        # ---- 12-17 第三轮探针段：checked 转换溢出 churn（判决已闭环，注释保基线）----
+        # 根因：checked 上下文 Convert/算术溢出的异常字符串 wrapper 池外分配
+        # （vm_object_new_string 后无 vm_pool_add_object）→ GC 摸不到、无人
+        # free → 每次溢出 throw+catch 泄一个。同款四处：runtime_dispatch.h
+        # 宏（Convert）、runtime_dispatch.c（算术）、jit_helpers.c、
+        # aot_registry case 7 —— 修复 = 四处统一入池。
+        # 判决（三组矩阵 Release×JIT ON/OFF + Debug 逐位一致）：
+        # caught=20000、totF 642124→682170（+40046：20000 入池 wrapper 被
+        # collect 回收）、gcCyc=20005（每 catch 一次按需 collect，P5-3d）、
+        # objs 回收后回落 198143、acc=43109500 不变。
+        # SL 语法注意：checked 下溢出触发走「隐式窄化赋值」（SByte v = big，
+        # CheckedCalcTest #29 同款）；`as` 转换（v = big as SByte）不检查、
+        # 静默截断回绕，不能做本场景探针。
+        #s11CheckedConvOverflow( 20000 )
+        #Memory.collect()
+        #ckpt( "S11b-gc-convoverflow" )
 
         # ---- 临时探针段：weak ref churn（嫌疑 B），两轮对照 ----
         # s8WeakRefsBatch 判决已闭环（12-17）：vm_gc_sweep 补

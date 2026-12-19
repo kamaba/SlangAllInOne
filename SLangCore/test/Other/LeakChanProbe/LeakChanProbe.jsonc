@@ -1,0 +1,60 @@
+{
+  "project":
+  {
+    "name": "LeakChanProbe",
+    "desc": "Leak audit round 4 suspicion E: channel waiter nodes leak on the cancel path (full bounded channel send + Task.cancel churn; close() wake_all drop as the decisive signature)",
+    "mainVersion": 0,
+    "subVersion": 0,
+    "buildVersion": 1,
+    "buildSubVersion": 0
+  },
+  "source": {
+    "root": "."
+  },
+  "compile": {
+    "optimize": false,
+    "target": "x64",
+    "debug": true,
+    "isUseForceSemiColonInLineEnd": true,
+    "isForceUseClassKey": false,
+    "isSupportDoublePlus": false,
+    "requireSameNumericTypes": false
+  },
+  "compileFiles": {
+    "files": [
+      { "path": "LeakChanProbe.sl", "group": "core", "tag": "base", "ignore": false, "priority": 1 }
+    ]
+  },
+  "compileFilter": {
+    "isAllGroup": true,
+    "isAllTag": true
+  },
+  "global": {
+    "imports": [
+      "Std.Console"
+    ],
+    "replace": {}
+  },
+  "references": [
+    { "path": "./lib/Core.module.slb", "name": "Core" },
+    { "path": "./lib/Std.module.slb", "name": "Std" }
+  ],
+  "struct": [],
+  "export": {
+    "moduleName": "LeakChanProbe",
+    "outputDir": "..\\..\\..\\out\\export",
+    "versionMain": 0,
+    "versionSub": 0,
+    "versionPatch": 1,
+    "includeMetadata": true,
+    "debugText": {
+      "outputDir": "",
+      "code": false,
+      "token": false,
+      "node": false,
+      "file": false,
+      "meta": false,
+      "ir": false
+    }
+  }
+}

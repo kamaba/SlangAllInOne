@@ -1,0 +1,1673 @@
+[19:35:58] [Info] [Project] [LID=10002] SLB preferred over json: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe/../../../test/Other/LeakChanProbe/lib/Core.module.slb
+[19:35:58] [Info] [Project] [LID=10002] Warning: could not load module reference '../../../../plugin/python_cpython/package/PythonCpython.module' (resolved: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe/../../../test/Other/LeakChanProbe/lib/../../../../plugin/python_cpython/package/PythonCpython.module), skipping
+[19:35:58] [Info] [Project] [LID=10002] SLB preferred over json: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe/../../../test/Other/LeakChanProbe/lib/Std.module.slb
+[19:35:58] [Info] [Project] [LID=10002] Warning: could not load module reference '../Core/Core.module' (resolved: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe/../../../test/Other/LeakChanProbe/lib/../Core/Core.module), skipping
+[19:35:58] [Info] [Project] [LID=10002] SLB preferred over json: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe/../../../../../plugin/python_cpython/package/PythonCpython.module.slb
+[19:35:58] [Info] [Project] [LID=10002] Warning: could not load module reference '../../../../simple_language/source/bin/Debug/net8.0/lib/Core.module' (resolved: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe/../../../../../plugin/python_cpython/package/../../../../simple_language/source/bin/Debug/net8.0/lib/Core.module), skipping
+[19:35:58] [Info] [Project] [LID=10002] SLB preferred over json: D:\project\lang\SlangAllInOne\out\host\lib/Core.module.slb
+[19:35:58] [Info] [Project] [LID=10002] Warning: could not load module reference '../../../../simple_language/source/bin/Debug/net8.0/lib/Std.module' (resolved: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe/../../../../../plugin/python_cpython/package/../../../../simple_language/source/bin/Debug/net8.0/lib/Std.module), skipping
+[19:35:58] [Info] [Project] [LID=10002] SLB preferred over json: D:\project\lang\SlangAllInOne\out\host\lib/Std.module.slb
+[19:35:58] [Info] [Project] [LID=10002] Warning: could not load module reference '../Core/Core.module' (resolved: D:\project\lang\SlangAllInOne\out\host\lib/../Core/Core.module), skipping
+[19:35:58] [Info] [Project] [LID=10002] Runtime load success. root=@memory:root packageCount=6
+[19:35:58] [Info] [Project] [LID=10002] SLIR loaded from memory bytes (770900 B). root=@memory:root, packageCount=6
+[19:35:58] [Info] [Project] [LID=10002] Selected entry method: LeakChanProbe.Project._main_ instructionCount=3 codeLength=82
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemCallExternalFunction id=-171135730
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListInit id=2076290368
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListGetValueThis id=-189438755
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListSetValueThis id=-1777067416
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListGetCapacity id=-867337391
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListSetCapacity id=-1945706885
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListRemoveValueThis id=88900750
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListRemoveIndexValueThis id=230419442
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListClearValueThis id=212565473
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemCallExternalFunction id=-171135730
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListInit id=2076290368
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListGetValueThis id=-189438755
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListSetValueThis id=-1777067416
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListGetCapacity id=-867337391
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListSetCapacity id=-1945706885
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListRemoveValueThis id=88900750
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListRemoveIndexValueThis id=230419442
+[19:35:58] [Warning] [Process] [LID=10003] system call not registered in cvm. name=SystemListClearValueThis id=212565473
+[19:35:58] [Info] [Process] [LID=10002] P0-2 call binding rewrite: 6428 rewritten, 32 kept
+[19:35:58] [Info] [Process] [LID=10002] global slot rewrite: recs=184 registered=184 slots=497 | static25/37 rewritten=2423 kept=897 | global26/38/111 rewritten=215 kept=171
+[19:35:59] [Info] [Runtime] [LID=10002] Runtime assembly ready. classCount=641 methodCount=16555
+[19:35:59] [Warning] [Runtime] [LID=10003] CDA_DONE freed=0
+[19:35:59] [Warning] [Runtime] [LID=10003] CH_REG_DONE freed=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=121
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=48
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=60
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=61
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=50
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=67
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=54
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=62
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=62
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=105
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=105
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=109
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=109
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=117
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=133
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=135
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=162
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=11
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=680
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=958
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=2490
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=5264
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1252
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1804
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=974
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=2492
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=980
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=2352
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1394
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=990
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=982
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=562
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=2088
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1390
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=844
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=426
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=566
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=2362
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=254
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=810
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=281
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=672
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1228
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=532
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=390
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=810
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=266
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=11
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=100
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Std.FFI.Library] begin. code_length=18
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Std.FFI.Library] end. error_code=0
+[19:35:59] [Warning] [Runtime] [LID=10003] FFI: failed to load library 'D:\project\lang\SlangAllInOne\SLangCore\test\Other\Lib\Std.dll'
+[19:35:59] [Warning] [Runtime] [LID=10003] FFI LoadLibrary: failed to load '../Lib/Std.dll'
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=14
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=288
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=14
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=14
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=14
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=683
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=11
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=13
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=15
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=17
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=19
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=21
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=23
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=25
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=27
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=29
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=31
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=33
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=35
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=37
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=39
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=41
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=43
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=45
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=159
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=58
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=62
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=22
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=162
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=11
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=243
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=1
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=3
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=5
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=7
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=9
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=11
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=13
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=15
+[19:35:59] [Assert] [Runtime] [LID=10005] StoreGlobal could not consume stack value. idx=17
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=138
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=62
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=14
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=356
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=252
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=940
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=530
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1094
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=540
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=816
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=814
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1362
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=546
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1362
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=674
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=808
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=948
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1230
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=670
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=536
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=532
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1650
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1159
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1926
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=390
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=390
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=394
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=252
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=394
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=250
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=1776
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=536
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=87
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=28
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=152
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=110
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Std.FFI.Library] begin. code_length=18
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Std.FFI.Library] end. error_code=0
+[19:35:59] [Warning] [Runtime] [LID=10003] FFI: failed to load library 'D:\project\lang\SlangAllInOne\SLangCore\test\Other\Lib\Std.dll'
+[19:35:59] [Warning] [Runtime] [LID=10003] FFI LoadLibrary: failed to load '../Lib/Std.dll'
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=152
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Core.Member] begin. code_length=110
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__new_object__Std.FFI.Library] begin. code_length=18
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Std.FFI.Library] end. error_code=0
+[19:35:59] [Warning] [Runtime] [LID=10003] FFI: failed to load library 'D:\project\lang\SlangAllInOne\SLangCore\test\Other\Lib\Std.dll'
+[19:35:59] [Warning] [Runtime] [LID=10003] FFI LoadLibrary: failed to load '../Lib/Std.dll'
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__new_object__Core.Member] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=44
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [(null)] begin. code_length=82
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] ===== LeakChanProbe start =====
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] [Memory] mode switched to GC
+[19:35:59] [Info] [Runtime] [LID=10002] [GC] cycle 1 complete: marked=1347 swept=0 pool=997
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=18
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] diag init count=1
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=18
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] ctrl before count=2
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] [GC] cycle 2 complete: marked=1007 swept=7 pool=997
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] ctrl after-collect count=2
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] ctrl recv1=42
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] ctrl recv2=43
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] [CKPT P0-baseline] objs=1008 totA=1028 totF=14 gcCyc=2 miCur=92536832 miCom=147591168
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] AllocClosureContext count=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=62
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[yieldNow] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [yieldNow] begin. code_length=50
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] diag batch0 count=0
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] diag task0 handle=2 status=4 dead=True
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] diag task1 handle=3 status=4 dead=True
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] diag task2 handle=4 status=4 dead=True
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] diag task3 handle=5 status=4 dead=True
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] 
+[19:35:59] [Info] [Runtime] [LID=10002] diag task4 handle=6 status=4 dead=True
+[19:35:59] [Info] [Runtime] [LID=10002] 
+
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[yieldNow] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [yieldNow] begin. code_length=50
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__static_field_init__Core.Project] begin. code_length=62
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[__static_field_init__Core.Project] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] NewClosure methodId=-1878178959 sharedCtx slots=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[yieldNow] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [__closure_inlineClosureTmp0_1] begin. code_length=42
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[(null)] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [yieldNow] begin. code_length=50
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run=[yieldNow] end. error_code=0
+[19:35:59] [Info] [Runtime] [LID=10002] vm_run [yieldNow] begin. code_length=50
+[19:35:59] [Info] [Runtime] [LID=10016] EIROpCode binary op need 2 words sp=0
+[19:35:59] [Error] [Runtime] [LID=10004] VM finished with error_code=-13
+[19:35:59] [Warning] [Runtime] [LID=10003] TEARDOWN isolates begin
+[19:35:59] [Warning] [Runtime] [LID=10003] ISO_SHUTDOWN enter
+[19:35:59] [Warning] [Runtime] [LID=10003] ISO_SHUTDOWN exit_requested broadcast
+[19:35:59] [Warning] [Runtime] [LID=10003] ISO_SHUTDOWN joins done
+[19:35:59] [Warning] [Runtime] [LID=10003] TEARDOWN isolates done
+[19:35:59] [Warning] [Runtime] [LID=10003] TEARDOWN vm_destroy begin
+[19:35:59] [Warning] [Runtime] [LID=10003] CDA_DONE freed=0
+[19:35:59] [Warning] [Runtime] [LID=10003] VD1 coroutines freed
+[19:35:59] [Warning] [Runtime] [LID=10003] VD2 registries cleared
+[19:35:59] [Warning] [Runtime] [LID=10003] VD3 per-vm registries cleared
+[19:35:59] [Warning] [Runtime] [LID=10003] VD4 debug state freed
+[19:35:59] [Warning] [Runtime] [LID=10003] VD5 shutdown done
+[19:35:59] [Warning] [Runtime] [LID=10003] VD6 mem manager destroyed
+[19:35:59] [Warning] [Runtime] [LID=10003] CDA_DONE freed=0
+[19:35:59] [Warning] [Runtime] [LID=10003] VD1 coroutines freed
+[19:35:59] [Warning] [Runtime] [LID=10003] VD2 registries cleared
+[19:35:59] [Warning] [Runtime] [LID=10003] VD3 per-vm registries cleared
+[19:35:59] [Warning] [Runtime] [LID=10003] VD4 debug state freed
+[19:35:59] [Warning] [Runtime] [LID=10003] VD5 shutdown done
+[19:35:59] [Warning] [Runtime] [LID=10003] VD6 mem manager destroyed
+[19:35:59] [Warning] [Runtime] [LID=10003] CDA_DONE freed=0
+[19:35:59] [Warning] [Runtime] [LID=10003] VD1 coroutines freed
+[19:35:59] [Warning] [Runtime] [LID=10003] VD2 registries cleared
+[19:35:59] [Warning] [Runtime] [LID=10003] VD3 per-vm registries cleared
+[19:35:59] [Warning] [Runtime] [LID=10003] VD4 debug state freed
+[19:35:59] [Warning] [Runtime] [LID=10003] VD5 shutdown done
+[19:35:59] [Warning] [Runtime] [LID=10003] VD6 mem manager destroyed
+[19:35:59] [Warning] [Runtime] [LID=10003] CDA_DONE freed=101
+[19:35:59] [Warning] [Runtime] [LID=10003] VD1 coroutines freed
+[19:35:59] [Warning] [Runtime] [LID=10003] CH_REG_DONE freed=2
+[19:35:59] [Warning] [Runtime] [LID=10003] VD2 registries cleared
+[19:35:59] [Warning] [Runtime] [LID=10003] VD3 per-vm registries cleared
+[19:35:59] [Warning] [Runtime] [LID=10003] VD4 debug state freed
+[19:35:59] [Warning] [Runtime] [LID=10003] VD5 shutdown done
+[19:35:59] [Warning] [Runtime] [LID=10003] VD6 mem manager destroyed
+[19:35:59] [Warning] [Runtime] [LID=10003] TEARDOWN vm_destroy done

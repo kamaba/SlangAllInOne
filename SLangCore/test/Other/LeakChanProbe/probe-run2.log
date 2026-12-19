@@ -1,0 +1,106 @@
+﻿=== Front compile (in-process) ===
+Front: compile -e ir -p LeakChanProbe.jsonc --export-mode memory --no-banner
+Compiling: D:\project\lang\SlangAllInOne\SLangCore\test\Other\LeakChanProbe\LeakChanProbe.jsonc
+[07:29:47 116] [Info] [Project]  [ProjectShowConfigPath]  Info:[加载配置文件[D:\project\lang\SlangAllInOne\SLangCore\test\Other\LeakChanProbe\LeakChanProbe.jsonc]!]
+[FrontLog] OutputPath: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe\Logs\Front.txt
+[07:29:47 130] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: RefModule]
+[07:29:47 312] [Info] [Project]  [ProjectReferenceModuleReferenceModuleLoaded]  Info:[Reference module loaded (compiled): name={}, path={}] Extend:[Reference module loaded (compiled): name=Core, path=D:\project\lang\SlangAllInOne\SLangCore\test\Other\LeakChanProbe\lib\Core.module.slb]
+[Reference] Module loaded (compiled): name=Core, path=D:\project\lang\SlangAllInOne\SLangCore\test\Other\LeakChanProbe\lib\Core.module.slb
+[07:29:47 481] [Info] [Project]  [ProjectReferenceModuleReferenceModuleLoaded]  Info:[Reference module loaded (compiled): name={}, path={}] Extend:[Reference module loaded (compiled): name=Std, path=D:\project\lang\SlangAllInOne\SLangCore\test\Other\LeakChanProbe\lib\Std.module.slb]
+[Reference] Module loaded (compiled): name=Std, path=D:\project\lang\SlangAllInOne\SLangCore\test\Other\LeakChanProbe\lib\Std.module.slb
+[07:29:47 504] [Info] [Project]  [ProjectReferenceModuleReferenceModuleLoaded]  Info:[Reference module loaded (compiled): name={}, path={}] Extend:[Reference module loaded (compiled): name=PythonCpython, path=D:\project\lang\plugin\python_cpython\package\PythonCpython.module.slb]
+[Reference] Module loaded (compiled): name=PythonCpython, path=D:\project\lang\plugin\python_cpython\package\PythonCpython.module.slb
+[07:29:47 505] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[RefModule]完成]
+[07:29:47 505] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: File]
+[07:29:47 506] [Info] [Project]  [ProjectShowCompileFiles]  Info:[要编译的文件数量:1]
+[07:29:47 508] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:LeakChanProbe.sp]
+[07:29:47 512] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:LeakChanProbe.sl]
+[07:29:47 536] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[LeakChanProbe.sp]编译File层完成]
+[07:29:47 550] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[LeakChanProbe.sl]编译File层完成]
+[07:29:47 550] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[File]完成]
+[07:29:47 550] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: MetaCore]
+[07:29:47 565] [Warning] [ParseMeta]  [MetaCoreModuleCycleDetected]  Info:[Warning 检测到模块循环引用: 'Core -> PythonCpython -> Core'!（引用线路见 Extend）] Extend:[模块引用线路: Core --[Core 的编译包 moduleReferences 引用 PythonCpython (PythonCpython.module)]--> PythonCpython; PythonCpython --[PythonCpython 的编译包 moduleReferences 引用 Core (Core.module)]--> Core] Tips:[调整工程 .jsonc 的 references 依赖结构：把循环中的公共部分拆分为独立模块，使模块依赖关系成为有向无环图。] 
+
+[07:29:47 565] [Warning] [ParseMeta]  [MetaCoreModuleCycleDetected]  Info:[Warning 检测到模块循环引用: 'Core -> PythonCpython -> Std -> Core'!（引用线路见 Extend）] Extend:[模块引用线路: Core --[Core 的编译包 moduleReferences 引用 PythonCpython (PythonCpython.module)]--> PythonCpython; PythonCpython --[PythonCpython 的编译包 moduleReferences 引用 Std (Std.module)]--> Std; Std --[Std 的编译包 moduleReferences 引用 Core (Core.module)]--> Core] Tips:[调整工程 .jsonc 的 references 依赖结构：把循环中的公共部分拆分为独立模块，使模块依赖关系成为有向无环图。] 
+
+[07:29:47 565] [Warning] [ParseMeta]  [MetaCoreModuleCycleDetected]  Info:[Warning 检测到模块循环引用: 'PythonCpython -> Std -> PythonCpython'!（引用线路见 Extend）] Extend:[模块引用线路: PythonCpython --[PythonCpython 的编译包 moduleReferences 引用 Std (Std.module)]--> Std; Std --[Std 的编译包 moduleReferences 引用 PythonCpython (PythonCpython.module)]--> PythonCpython] Tips:[调整工程 .jsonc 的 references 依赖结构：把循环中的公共部分拆分为独立模块，使模块依赖关系成为有向无环图。] 
+
+[07:29:47 611] [Info] [ParseMeta]  [MetaCoreAttributeAttributeManagerProcessCompileTimeCompile]  Info:[AttributeManager.ProcessCompileTime: compile={}, runtime={}] Extend:[AttributeManager.ProcessCompileTime: compile=0, runtime=0]
+[07:29:47 665] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[MetaCore]完成]
+[07:29:47 666] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: IR]
+[07:29:47 667] [Info] [GenIR]  [IRManagerStartTranslatingIR]  Info:[Start translating IR...] Extend:[Start translating IR...]
+[07:29:47 668] [Info] [GenIR]  [IRManagerStartTranslatingIRMetaClass]  Info:[Start translating IRMetaClass...] Extend:[Start translating IRMetaClass...]
+[07:29:47 678] [Info] [GenIR]  [IRManagerEndTranslatingIRMetaClass]  Info:[End translating IRMetaClass...] Extend:[End translating IRMetaClass...]
+[07:29:47 731] [Info] [GenIR]  [IRManagerEndTranslatingIR]  Info:[End translating IR...] Extend:[End translating IR...]
+[07:29:47 732] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[IR]完成]
+[07:29:47 733] [Info] [Process]  [ProcessSummary]  Info:[编译过程汇总: [Completed] RefModule
+  [Completed] LoadRefModules
+[Completed] File
+  [Completed] PrepareFiles
+  [Completed] Token
+  [Completed] Node
+  [Completed] File
+[Completed] MetaCore
+  [Completed] ExpandBind
+  [Completed] InjectDllImportHolder
+  [Completed] CreateNamespace
+  [Completed] CombineFileMeta
+  [Completed] CheckReferenceCycles
+  [Completed] ParseMetaClassLink
+  [Completed] ParseAttributes
+  [Completed] ParseMemberExpress
+  [Completed] CheckMemberNewCycles
+  [Completed] InjectProjectData
+  [Completed] ValidatePlatformConfig
+  [Completed] BuildLocalClass
+  [Completed] ParseStatements
+  [Completed] InjectInitCall
+  [Completed] ExportMetaDebug
+  [Completed] AddGlobalData
+  [Completed] ProjectCompileAfter
+  [Completed] AutoInlineMark
+[Completed] IR
+  [Completed] TranslateIR
+[Pending] Export
+  [Pending] ExportModule
+]
+[07:29:47 734] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: Export]
+[07:29:47 911] [Info] [GenIR]  [ExportSLModulePackageExportModuleSuccess]  Info:[export module success:] Extend:[export module success (in-memory binary, uncompressed): D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe\LeakChanProbe.slb]
+[07:29:47 912] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[Export]完成]
+Compile completed.
+=== C VM run (in-memory) ===
+BaseDir: D:\project\lang\SlangAllInOne\SLangCore\out\export\LeakChanProbe
+DLL: D:\project\lang\csimple_lang\build\Release\bin\csimple_lang_dll.dll (Release)
+SLB package: 765189 bytes (binary in-memory chain, uncompressed)
+SimpleLanguage VM 0.0.76 (C Runtime)
+===== LeakChanProbe start =====
+
+diag init count=1
+
+[CKPT P0-baseline] objs=1002 totA=1015 totF=0 gcCyc=1 miCur=92536832 miCom=147591168
+
+diag batch0 count=1
+
+diag task0 handle=2 status=3 dead=False
+
+diag task1 handle=3 status=3 dead=False
+
+diag task2 handle=4 status=3 dead=False
+
+diag task3 handle=5 status=3 dead=False
+
+diag task4 handle=6 status=3 dead=False
+
+diag after-mini-churn count=1 cancelled=100
+
+collect freed=303
+
+[CKPT P1-churned-50k] objs=1001 totA=1317 totF=606 gcCyc=2 miCur=92536832 miCom=147591168
+
+channel count=0 cancelled=100
+
+[CKPT P3-closed] objs=1027 totA=1343 totF=606 gcCyc=2 miCur=92536832 miCom=147591168
+
+===== LeakChanProbe end acc=100 =====
+
+Compile + C VM run completed.

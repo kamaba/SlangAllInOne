@@ -166,3 +166,4 @@
 /SLangCore/test/ExpendTest/leak-run5.log
 /SLangCore/test/ExpendTest/leak-run6.log
 /SLangCore/test/ExpendTest/leak-run7.log
+/SLangCore/test/Other/*/build

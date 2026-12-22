@@ -2,7 +2,7 @@
 # 匹配逻辑已下沉到 CVM（单条 Switch 指令 + 跳转表 payload），
 # 支持以下 case 形式：
 #   1. 单常量:            case 1 { }  case "red" { }  case true { }  case 1.5 { }
-#   2. 多值( | 或 , ):    case 1|2|3|4 { }  case "a"|"b" { }  case 10,11,12 { }
+#   2. 多值( 逗号分隔 ):  case 1,2,3,4 { }  case "a","b" { }  case 10,11,12 { }  (| 分隔符已移除)
 #   3. 类型模式( is ):    case is ClassName { }  case is ClassName 变量名 { }  (参考 C#)
 #   4. 枚举成员:          case SwitchColor.Red { }
 #   5. default 兜底 / 无匹配时直接穿过
@@ -75,7 +75,7 @@ SwitchTest
         }
     }
 
-    # 多值匹配: case 1|2|3|4 / case 5|6|7
+    # 多值匹配: case 1,2,3,4 / case 5,6,7
     static multiValueOrTest()
     {
         global.println("----- multiValueOrTest -----")
@@ -83,16 +83,16 @@ SwitchTest
         i = 3
         switch i
         {
-            case 1|2|3|4{ global.println("i=3 -> case 1|2|3|4 hit") }
-            case 5|6|7{ global.println("i=3 -> case 5|6|7 (unexpected)") }
+            case 1,2,3,4{ global.println("i=3 -> case 1,2,3,4 hit") }
+            case 5,6,7{ global.println("i=3 -> case 5,6,7 (unexpected)") }
             default{ global.println("i=3 -> default (unexpected)") }
         }
 
         i = 7
         switch i
         {
-            case 1|2|3|4{ global.println("i=7 -> case 1|2|3|4 (unexpected)") }
-            case 5|6|7{ global.println("i=7 -> case 5|6|7 hit") }
+            case 1,2,3,4{ global.println("i=7 -> case 1,2,3,4 (unexpected)") }
+            case 5,6,7{ global.println("i=7 -> case 5,6,7 hit") }
             default{ global.println("i=7 -> default (unexpected)") }
         }
 
@@ -100,8 +100,8 @@ SwitchTest
         i = 2
         switch i
         {
-            case 1|2|3{ global.println("i=2 -> first group hit (stops matching)") }
-            case 2|4{ global.println("i=2 -> second group (unexpected: duplicate)") }
+            case 1,2,3{ global.println("i=2 -> first group hit (stops matching)") }
+            case 2,4{ global.println("i=2 -> second group (unexpected: duplicate)") }
             default{ global.println("i=2 -> default (unexpected)") }
         }
 
@@ -109,8 +109,8 @@ SwitchTest
         i = 99
         switch i
         {
-            case 1|2|3|4{ global.println("i=99 -> case 1|2|3|4 (unexpected)") }
-            case 5|6|7{ global.println("i=99 -> case 5|6|7 (unexpected)") }
+            case 1,2,3,4{ global.println("i=99 -> case 1,2,3,4 (unexpected)") }
+            case 5,6,7{ global.println("i=99 -> case 5,6,7 (unexpected)") }
             default{ global.println("i=99 -> default hit") }
         }
     }
@@ -154,7 +154,7 @@ SwitchTest
         switch f
         {
             case 1.5{ global.println("f=2.5 -> case 1.5 (unexpected)") }
-            case 2.5|3.5{ global.println("f=2.5 -> case 2.5|3.5 hit") }
+            case 2.5,3.5{ global.println("f=2.5 -> case 2.5,3.5 hit") }
             default{ global.println("f=2.5 -> default (unexpected)") }
         }
 
@@ -162,7 +162,7 @@ SwitchTest
         switch f
         {
             case 1.5{ global.println("f=3.5 -> case 1.5 (unexpected)") }
-            case 2.5|3.5{ global.println("f=3.5 -> case 2.5|3.5 hit") }
+            case 2.5,3.5{ global.println("f=3.5 -> case 2.5,3.5 hit") }
             default{ global.println("f=3.5 -> default (unexpected)") }
         }
 
@@ -170,7 +170,7 @@ SwitchTest
         switch f
         {
             case 1.5{ global.println("f=9.5 -> case 1.5 (unexpected)") }
-            case 2.5|3.5{ global.println("f=9.5 -> case 2.5|3.5 (unexpected)") }
+            case 2.5,3.5{ global.println("f=9.5 -> case 2.5,3.5 (unexpected)") }
             default{ global.println("f=9.5 -> default hit") }
         }
     }
@@ -184,7 +184,7 @@ SwitchTest
         switch s
         {
             case "red"{ global.println("s=green -> case red (unexpected)") }
-            case "green"|"blue"{ global.println("s=green -> case green|blue hit") }
+            case "green","blue"{ global.println("s=green -> case green,blue hit") }
             default{ global.println("s=green -> default (unexpected)") }
         }
 
@@ -192,7 +192,7 @@ SwitchTest
         switch s
         {
             case "red"{ global.println("s=blue -> case red (unexpected)") }
-            case "green"|"blue"{ global.println("s=blue -> case green|blue hit") }
+            case "green","blue"{ global.println("s=blue -> case green,blue hit") }
             default{ global.println("s=blue -> default (unexpected)") }
         }
 
@@ -200,7 +200,7 @@ SwitchTest
         switch s
         {
             case "red"{ global.println("s=yellow -> case red (unexpected)") }
-            case "green"|"blue"{ global.println("s=yellow -> case green|blue (unexpected)") }
+            case "green","blue"{ global.println("s=yellow -> case green,blue (unexpected)") }
             default{ global.println("s=yellow -> default hit") }
         }
     }
@@ -401,8 +401,8 @@ SwitchTest
         i = 6
         switch( i )
         {
-            case 1|2|3|4{ global.println("switch(i) i=6 -> case 1|2|3|4 (unexpected)") }
-            case 5|6|7{ global.println("switch(i) i=6 -> case 5|6|7 hit") }
+            case 1,2,3,4{ global.println("switch(i) i=6 -> case 1,2,3,4 (unexpected)") }
+            case 5,6,7{ global.println("switch(i) i=6 -> case 5,6,7 hit") }
             default{ global.println("switch(i) i=6 -> default (unexpected)") }
         }
 
@@ -411,7 +411,7 @@ SwitchTest
         y = 4
         switch( x + y )
         {
-            case 6|7{ global.println("switch(x+y) =7 -> case 6|7 hit") }
+            case 6,7{ global.println("switch(x+y) =7 -> case 6,7 hit") }
             default{ global.println("switch(x+y) =7 -> default (unexpected)") }
         }
     }
@@ -419,10 +419,10 @@ SwitchTest
 
 # 测试说明：
 # - constIntTest: 单值整数命中/default 兜底。
-# - multiValueOrTest: case 1|2|3|4 多值分组、首个命中后停止、无命中走 default。
+# - multiValueOrTest: case 1,2,3,4 多值分组、首个命中后停止、无命中走 default。
 # - multiValueCommaTest: case 10,11,12 逗号多值分组。
-# - floatValueTest: Num 浮点常量匹配（含 2.5|3.5 多值）。
-# - stringValueTest: 字符串常量匹配（含 "green"|"blue" 多值）。
+# - floatValueTest: Num 浮点常量匹配（含 2.5,3.5 多值）。
+# - stringValueTest: 字符串常量匹配（含 "green","blue" 多值）。
 # - boolValueTest: true/false 布尔匹配。
 # - enumValueTest: case SwitchColor.Red 枚举成员匹配。
 # - typePatternIsTest: case is Class3 c3（带绑定）/ case is Class4（不带绑定）/

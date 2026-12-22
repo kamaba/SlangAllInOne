@@ -16,17 +16,24 @@
 # is a no-op and returns false.
 #
 # Global mode (Memory.SetMode) controls whether the GC runs at all.
-#   SetMode(false) – GC disabled (pure manual management).
-#   SetMode(true)  – GC enabled, auto-collects when pool exceeds threshold.
+#   SetMode(MemoryMode.MODE_MANUAL) – GC disabled (pure manual management).
+#   SetMode(MemoryMode.MODE_GC)     – GC enabled, auto-collects when pool
+#                                     exceeds threshold.
 # =========================================================================
+
+# Global memory-mode enum (mirrors VM_MEM_MODE_* in C).
+#   MODE_MANUAL (0) – GC disabled.
+#   MODE_GC     (1) – GC enabled.
+# Passed to Memory.setMode(); the underlying Int32 value is forwarded to
+# the system call (vm_sys_mem_set_mode).
+public enum MemoryMode extends Int32
+{
+    MODE_MANUAL = 0
+    MODE_GC     = 1
+}
+
 public class Memory
 {
-    # ---------------------------------------------------------------
-    # Mode constants (mirror VM_MEM_MODE_* in C).
-    # ---------------------------------------------------------------
-    public const Int32 MODE_MANUAL = 0
-    public const Int32 MODE_GC     = 1
-
     # ---------------------------------------------------------------
     # Per-object mode control.
     # ---------------------------------------------------------------
@@ -120,12 +127,12 @@ public class Memory
     }
 
     # Set the global memory mode.
-    #   Memory.MODE_MANUAL (0) – GC disabled.
-    #   Memory.MODE_GC     (1) – GC enabled.
+    #   MemoryMode.MODE_MANUAL (0) – GC disabled.
+    #   MemoryMode.MODE_GC     (1) – GC enabled.
     # Returns 1 on success.
-    public static Int32 setMode( Int32 mode )
+    public static Int32 setMode( MemoryMode mode )
     {
-        ret SystemMemorySetMode( mode )
+        ret SystemMemorySetMode( mode as Int32 )
     }
 
     # ---------------------------------------------------------------

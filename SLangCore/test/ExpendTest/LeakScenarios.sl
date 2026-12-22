@@ -322,7 +322,7 @@ LeakScenarios
         #s10IsolateChurn( 300 )
         #ckpt( "S10-isochurn-manual" )
 
-        Memory.setMode( 1 )
+        Memory.setMode( MemoryMode.MODE_GC )
         Int32 freed = Memory.collect()
         Console.println( "gc-first-collect freed=" + freed.toString() )
         ckpt( "S6-gc-first-collect" )

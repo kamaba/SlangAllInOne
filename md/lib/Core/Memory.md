@@ -4,12 +4,19 @@
 
 ## class `Memory`
 
-- **说明**：Memory - Memory management and garbage collection API. Inspired by: CLR  : System.GC (Collect, KeepAlive, GetTotalMemory, GetGeneration) Dart : WeakReference, Finalizer, implicit generational GC Go   : runtime.GC, SetGCPercent, tri-color mark-sweep The VM supports two per-object management modes: Manual – the caller controls lifetime via Retain/Release/Free. The GC will NOT sweep objects marked as manual. Auto   – the tri-color GC traces and sweeps the object automatically. Free() and Release() require the object to be in Manual mode first (via Memory.Manual(obj)).  Calling them on an Auto-managed object is a no-op and returns false. Global mode (Memory.SetMode) controls whether the GC runs at all. SetMode(false) – GC disabled (pure manual management). SetMode(true)  – GC enabled, auto-collects when pool exceeds threshold.
+- **说明**：Memory - Memory management and garbage collection API. Inspired by: CLR  : System.GC (Collect, KeepAlive, GetTotalMemory, GetGeneration) Dart : WeakReference, Finalizer, implicit generational GC Go   : runtime.GC, SetGCPercent, tri-color mark-sweep The VM supports two per-object management modes: Manual – the caller controls lifetime via Retain/Release/Free. The GC will NOT sweep objects marked as manual. Auto   – the tri-color GC traces and sweeps the object automatically. Free() and Release() require the object to be in Manual mode first (via Memory.Manual(obj)).  Calling them on an Auto-managed object is a no-op and returns false. Global mode (Memory.SetMode) controls whether the GC runs at all. SetMode(MemoryMode.MODE_MANUAL) – GC disabled (pure manual management). SetMode(MemoryMode.MODE_GC) – GC enabled, auto-collects when pool exceeds threshold.
+
+## enum `MemoryMode`
+
+- **说明**：Global memory-mode enum (mirrors VM_MEM_MODE_* in C). MODE_MANUAL (0) – GC disabled. MODE_GC (1) – GC enabled. Passed to Memory.setMode(); the underlying Int32 value is forwarded to the system call (vm_sys_mem_set_mode).
+
+| 成员 | 底层值 | 说明 |
+|------|------|------|
+| 成员 | `MODE_MANUAL` | 0 – GC disabled（纯手动管理）。 |
+| 成员 | `MODE_GC` | 1 – GC enabled（池超阈值自动回收）。 |
 
 | 类型 | 签名 | 说明 |
 |------|------|------|
-| 字段 | `public const Int32 MODE_MANUAL = 0` | Mode constants (mirror VM_MEM_MODE_* in C). |
-| 字段 | `public const Int32 MODE_GC     = 1` | 字段 const（类型见签名）。 |
 | 方法 | `Int32 manual(object obj)` | Per-object mode control. Switch an object to manual management.  After this call the GC will not trace or sweep the object; the caller is responsible for calling Release() or Free() when done. Returns 1 on success. |
 | 方法 | `Int32 auto(object obj)` | Restore an object to automatic (GC) management.  The GC will resume tracing and may sweep the object when it becomes unreachable. Returns 1 on success. |
 | 方法 | `bool isManual(object obj)` | Check whether an object is currently in manual management mode. Returns true if manual, false if auto-managed. |
@@ -21,7 +28,7 @@
 | 方法 | `Int32 collect(Int32 threshold)` | Force a GC cycle only if the object pool size is &gt;= threshold. Returns the number of objects freed (0 if not triggered). |
 | 方法 | `Int32 setGcThreshold(Int32 threshold)` | Set the GC auto-trigger threshold.  When the object pool grows past this size, a collection is automatically triggered on the next allocation (only in GC mode). Returns 1 on success. |
 | 方法 | `Int32 gcThreshold()` | Get the current GC auto-trigger threshold. |
-| 方法 | `Int32 setMode(Int32 mode)` | Set the global memory mode. Memory.MODE_MANUAL (0) – GC disabled. Memory.MODE_GC     (1) – GC enabled. Returns 1 on success. |
+| 方法 | `Int32 setMode(MemoryMode mode)` | Set the global memory mode. MemoryMode.MODE_MANUAL (0) – GC disabled. MemoryMode.MODE_GC (1) – GC enabled. Returns 1 on success. |
 | 方法 | `Int32 objectCount()` | Statistics (CLR-inspired: GC.CollectionCount, GC.GetTotalMemory). Total number of objects currently in the object pool. |
 | 方法 | `Int32 GcCycleCount()` | Total number of GC cycles performed. |
 | 方法 | `Int32 gcFreedCount()` | Number of objects freed in the most recent GC cycle. |

@@ -8,6 +8,19 @@
 - 内部不支持定义成员函数 / 普通函数
 - 重点是结构、成员值、结构匹配、打印与比较
 
+### 什么时候用 data（适用场景速查）
+
+判断标准一句话：**数据本身是主体**——比较、复制、打印都以"里面的数值"为准，且这组数据不需要挂函数行为，就用 `data`。四类典型场景（每类在 `test/BaseTest/DataTest.sl` 中都有对应的可运行用例）：
+
+| 你手里的数据 | 推荐写法 | 参见 |
+|---|---|---|
+| **临时数据**：函数里临时拼几个字段，用完即弃，不值得专门定义类型 | 局部声明匿名 data：`data pair = { nested = { a = 20, b = 30 }, tag = "pair" }` | 3.5 |
+| **相同格式的纯数据**：多处出现同一套字段组合（每条成绩都是 id/math/english/physics） | 具名 data：`data ScoreData { ... }`，实例间 `==` 按每个成员的值判等 | 3.2、6 |
+| **本质是"里边数值"的数据**：字段全是值（标量、数组、嵌套值），没有行为 | 具名 / 匿名 data：`clone()` 按内容复制、`==` 按内容比较、`toString()` 按内容打印 | 5、6 |
+| **只读配置 / 全局状态**：集中一组常量、跨调用累积计数 | `const data` / `static data`（成员经类型名读写） | 1 |
+
+反过来说：需要成员函数、继承、多态，或"对象身份"（引用判等）本身有意义时，用 `class`；`data` 是纯值载体。
+
 ---
 
 ## 1. 基本声明
@@ -209,7 +222,7 @@ data FullStudentRecord
 
 ## 3. 初始化方式
 
-`data` 的初始化方式与 `class` 对象很接近，常见有三种。
+`data` 的初始化方式与 `class` 对象很接近：3.1–3.3 是三种基本构造方式，3.4 是静态成员访问，3.5 是局部匿名（临时数据）声明，3.6 是作为函数参数/返回值的用法。
 
 ### 3.1 先声明，再 `new()`
 
@@ -244,9 +257,57 @@ Counter.total = 10
 
 `const data` / `const` 静态 `data` 不允许上述修改行为。
 
+### 3.5 局部匿名 data（临时数据）
+
+不必预先定义类型，在函数体内直接 `data 变量名 = { ... }` 声明一个匿名结构，适合"临时拼一组字段、用完即弃"的场合：
+
+```sl
+data pair = {
+    nested = { a = 20, b = 30 },
+    tag = "pair"
+}
+
+global.println(pair.tag)      # 读成员
+pair.nested.a = 21             # 直接改写（含嵌套成员）
+global.println(pair.toString())
+```
+
+要点：
+
+- 匿名 data 的字段以逗号分隔，可以换行书写，字段之间允许夹注释（`DataTest.sl` 的 `anonSame2` 在字段间夹了 `# aaaa`）。
+- 支持任意深度嵌套：`nested = { a = 20, b = 30 }` 内部还可以继续嵌 `{ ... }`（如 `StudentRecord.profile.address`）。
+- 声明出来的对象可读、可写、可 `toString()`，也能整体参与 `==` / `!=` 比较。
+- 匿名 data 还可以作为数组成员，形成"一批同格式记录"：`awards = [ { name = "Math", year = 2024 }, { name = "Physics", year = 2025 } ]`。
+- 两个"同格式"（成员名、类型、顺序一致）的匿名 data 之间可以直接 `==` 比内容（规则见第 6 节）。
+- 它只在本作用域内存在、用完即弃——这正是"临时数据"的定位。
+
+### 3.6 data 作为函数参数与返回值
+
+具名 `data` 可以作为强类型形参 / 返回值，函数体内直接读写成员：
+
+```sl
+static int calcScoreTotalByParam(ScoreData sd)
+{
+    ret int(sd.math + sd.english + sd.physics)
+}
+
+ScoreData s = ScoreData(){ id = 301, math = 91, english = 92, physics = 93 }
+sum = calcScoreTotalByParam(s)        # -> 276
+```
+
+也可以先装进 `var`，再用 `as` 转回具名 data：
+
+```sl
+var anyScore = ScoreData(){ id = 77, math = 88, english = 99, physics = 66 }
+ScoreData scoreOk = anyScore as ScoreData      # 类型匹配 -> 得到实例
+MetaInfo  metaFail = anyScore as MetaInfo      # 类型不匹配 -> null
+```
+
+> 说明：把匿名 data 直接传给无类型形参（在函数体内 `.成员` 读写）当前为待定用法，在 `DataTest.sl` 中处于禁用块（`#! ... !#`）内；需要传递结构化数据时，优先用具名 data 传参，或用 `var` + `as` 转换。
+
 ---
 
-## 4. 链式读取
+## 4. 链式读取与成员写入
 
 `data` 支持链式读取内部成员值，包括匿名对象链、具名 `data` 链、`class` 成员链、`const data` 成员链：
 
@@ -254,6 +315,24 @@ Counter.total = 10
 city = StudentRecord.profile.address.city
 level = StudentRecord.meta.level
 passLine = ScoreRule.passLine
+```
+
+链式读取同样适用于实例与局部匿名 data：
+
+```sl
+data pair = { nested = { a = 20, b = 30 }, tag = "pair" }
+val = pair.nested.a
+```
+
+成员写入（含嵌套匿名成员的链式写入）：
+
+```sl
+StudentRecord sr = new()
+sr.sid = 900
+sr.anondatax.a = 515             # 一直写进匿名嵌套成员
+
+ScoreData rw = new()
+rw.math = rw.math + 1            # 读出来计算再写回
 ```
 
 ---
@@ -305,6 +384,31 @@ var nil  = j.toData("NoSuchType")      # 未知类型名 -> null
 - 两边都是匿名 `data`：先比结构（成员数量），再比成员定义（名称/类型/顺序），最后比成员值（支持嵌套递归比较）；
 - 两边都是具名 `data`：先类型一致，再比成员值。
 
+除 `==` / `!=` 运算符外，还有四个系统函数从不同维度比较两个 data（注册于 `Core`，实现在 C VM `data_system_method.c`，语义详见 [system_method.md](./system_method.md)）：
+
+| 函数 | 比较维度 |
+|---|---|
+| `DataAllEqual(a, b)` | 定义类型（RuntimeClass id）相同且实例成员缓冲区一致 |
+| `DataTypeEqual(a, b)` | 结构形状一致（成员数量、各成员格式形状相同，不要求类型 id 相同） |
+| `DataNameAndTypeEqual(a, b)` | 字段名与各字段类型签名一致 |
+| `DataDataEqual(a, b)` | 字段名对齐后成员数据值一致（数值可按宽化规则兼容） |
+
+日常判定"值相等"直接用 `==` 即可；需要只看"形状"（`DataTypeEqual`）或只看"值"（`DataDataEqual`）等细分维度时才用上表函数。
+
+"相同格式的纯数据"的典型比较写法：
+
+```sl
+ScoreData sameA = { id = 1, math = 10, english = 20, physics = 30 }
+ScoreData sameB = ScoreData(){ id = 1, math = 10, english = 20, physics = 30 }
+ScoreData diffC = new(){ id = 2, math = 10, english = 20, physics = 30 }
+# sameA == sameB -> true（每个成员的值都相同）
+# sameA != diffC -> true（id 不同，按内容判出差异）
+
+data typedA = { code_ttb = 7, title = "ok" }
+data typedB = { code_ttb = 7, title = "ok" }
+# typedA 与 typedB 格式完全一致：DataTypeEqual / DataDataEqual / == 均可用
+```
+
 ```sl
 data Book { name = "ok", price = 25 }
 Book a = { name = "ok1" }
@@ -314,7 +418,7 @@ Book c = new()
 # b == c 为 true（结构与内容相同）
 ```
 
-打印 `data` 时输出包含字段名与字段值的结构化结果，而不是类型名或地址。
+打印 `data` 时输出包含字段名与字段值的结构化结果（JSON 风格，如 `{"id": 77, "math": 88, "english": 99, "physics": 66}`），嵌套 data 与数组会递归展开，而不是打印类型名或地址。
 
 ---
 
@@ -325,6 +429,9 @@ Book c = new()
 - `data` 不支持继承，不能使用 `extends`。
 - `data` 不定义方法，通常只包含成员变量。
 - `const data` 视为只读结构，不应再修改成员。
+- 静态 `data` 的类型名不能当普通值来用：`StudentRecord a = StudentRecord`、`a = StudentRecord` 都不允许；需要副本时用 `StudentRecord.clone()`。
+- 不能对静态 `data` 的类型名整体赋值：`ScoreRule = { passLine = 61 }` 不允许。
+- 匿名 data 直接传无类型形参的用法当前处于待定状态（见 3.6 的说明）。
 
 ---
 
@@ -342,3 +449,6 @@ Book c = new()
 4. **`const data` 用于配置**：把一组常量配置定义为 `const data`，既集中又只读，引用时像访问普通字段。
 5. **整体重赋值需非 `const`**：只有非 `const` 的 `data` 对象才允许 `a = { ... }` 这种整体重赋值。
 6. **比较看内容不看引用**：`data` 的 `==` 比较内容，适合做"值相等"判断，不必逐字段比对。
+7. **临时数据用局部 `data` 声明**：一次性结构不必定义类型，`data pair = { ... }` 声明即用、离开作用域即弃（见 3.5）。
+8. **同格式纯数据直接用 `==`**：无论 `new()`、`DataName(){...}` 还是 `{...}` 构造出的实例，只要格式一致，判等就是比每个成员的值（见 6）。
+9. **值主体场景选 `data` 不选 `class`**：当"数据其实就是里面那些数值"（比较、复制、打印都以内容为准）且不需要行为时，`data` 的值语义最贴合；需要行为、继承、引用身份时才用 `class`。

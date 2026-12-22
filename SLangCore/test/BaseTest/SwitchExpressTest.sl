@@ -70,11 +70,11 @@ SwitchExpressTest
         }
         global.println("i=3 -> v2=" + v2.toString() + " (expect -1)")
 
-        # 多值 case: case 1|2
+        # 多值 case: case 1,2
         i = 2
         int v3 = switch i
         {
-            case 1|2{ tr 12 }
+            case 1,2{ tr 12 }
             case 3,4{ tr 34 }
             default{ tr -1 }
         }
@@ -83,7 +83,7 @@ SwitchExpressTest
         i = 4
         int v4 = switch i
         {
-            case 1|2{ tr 12 }
+            case 1,2{ tr 12 }
             case 3,4{ tr 34 }
             default{ tr -1 }
         }
@@ -114,7 +114,7 @@ SwitchExpressTest
         y = 4
         int v = switch( x + y )
         {
-            case 6|7{ tr 67 }
+            case 6,7{ tr 67 }
             default{ tr -1 }
         }
         global.println("x+y=7 -> v=" + v.toString() + " (expect 67)")
@@ -123,7 +123,7 @@ SwitchExpressTest
         y = 1
         int v2 = switch( x + y )
         {
-            case 6|7{ tr 67 }
+            case 6,7{ tr 67 }
             default{ tr -1 }
         }
         global.println("x+y=2 -> v2=" + v2.toString() + " (expect -1)")
@@ -185,7 +185,7 @@ SwitchExpressTest
         string r = switch s
         {
             case "red"{ tr "R" }
-            case "green"|"blue"{ tr "GB" }
+            case "green","blue"{ tr "GB" }
             default{ tr "?" }
         }
         global.println("s=green -> r=" + r + " (expect GB)")
@@ -194,7 +194,7 @@ SwitchExpressTest
         string r2 = switch s
         {
             case "red"{ tr "R" }
-            case "green"|"blue"{ tr "GB" }
+            case "green","blue"{ tr "GB" }
             default{ tr "?" }
         }
         global.println("s=yellow -> r2=" + r2 + " (expect ?)")
@@ -553,7 +553,7 @@ SwitchExpressTest
 }
 
 # 测试说明：
-# - basicIntTest: 基本定义形式、多值 case( | 与 , )。
+# - basicIntTest: 基本定义形式、多值 case( 逗号分隔 )。
 # - defaultValueTest: default 兜底。
 # - parenSourceTest: switch( x + y ) 表达式源。
 # - assignFormTest: vvv = switch 赋值形式(已有局部变量)。

@@ -38,7 +38,7 @@ Project
     _main_()
     {
         SystemPrintln( "===== CoroGCProbe start =====" )
-        Memory.setMode( 1 )
+        Memory.setMode( MemoryMode.MODE_GC )
         Memory.setGcThreshold( 100000 )
         SystemPrintln( "gcThreshold=" + Memory.gcThreshold().toString() )
 
@@ -89,7 +89,7 @@ Project
         string r3 = Coroutine.awaitTask( t3 ) as string
         check( "S3 dead-coroutine ret_values survive GC", r3 == "S3-444" )
 
-        SystemPrintln( "cycles=" + Memory.GcCycleCount().toString() )
+        SystemPrintln( "cycles=" + Memory.gcCycleCount().toString() )
         SystemPrintln( "===== CoroGCProbe end =====" )
     }
     _before_()

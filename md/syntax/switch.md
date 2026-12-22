@@ -9,7 +9,7 @@
 ## 0) 速查
 
 - 基本形式：`switch 表达式 { case 模式 { ... } default { ... } }`，`default` 可选；源表达式可加括号写成 `switch(表达式)`。
-- `case` 模式：单值 `case 1` / `case "red"` / `case true` / `case 1.5`；多值 `case 1|2|3` 或 `case 1,2,3`；类型 `case is ClassName [变量名]`；枚举成员 `case Color.Red`。
+- `case` 模式：单值 `case 1` / `case "red"` / `case true` / `case 1.5`；多值 `case 1,2,3`（**只支持逗号**，`|` 不再是分隔符）；类型 `case is ClassName [变量名]`；枚举成员 `case Color.Red`。
 - 命中一个 case 后自动跳出 switch，**不需要 `break`**；没有匹配且没有 `default` 时，直接执行 switch 后面的语句。
 - `next` 写在 case 体末尾：本 case 体执行完后，用**原源值**从下一个 case 开始重新匹配。后续 case 的条件会重新判断，只有再次命中的 case 才会执行。
 - `next` 应直接写在 case 体的**顶层末尾**。当前前端靠扫描 case 体顶层语句识别贯穿标记，写在嵌套 `if` / 块里不保证生效。
@@ -46,7 +46,7 @@ class SwitchValueDemo
         switch color
         {
             case "red"{ global.println("red") }
-            case "green"|"blue"{ global.println("green or blue") }
+            case "green","blue"{ global.println("green or blue") }
             default{ global.println("other color") }
         }
     }
@@ -64,7 +64,7 @@ class SwitchValueDemo
     {
         switch v
         {
-            case 1.5|2.5{ global.println("1.5 or 2.5") }
+            case 1.5,2.5{ global.println("1.5 or 2.5") }
             default{ global.println("other value") }
         }
     }
@@ -75,7 +75,7 @@ class SwitchValueDemo
 
 ### 1.2 多值 case
 
-逗号和 `|` 等价，下面两段写法效果相同：
+多值用**逗号**分隔，**只有逗号这一种写法**：
 
 ```sl
 class SwitchMultiDemo
@@ -85,14 +85,16 @@ class SwitchMultiDemo
         switch i
         {
             case 1, 2, 3{ global.println("low") }
-            case 4|5|6{ global.println("middle") }
+            case 4,5,6{ global.println("middle") }
             default{ global.println("other") }
         }
     }
 }
 ```
 
-多值列表里写的是**编译期常量**：整数 / 浮点数（`Number`）、字符串（`String`）、布尔值（`BoolValue`）。不要写变量或表达式。虽然解析器按 token 类别接收这些常量，但 switch 源值类型是固定的；建议同一 case 内保持同类型，避免 `case 1, "1"` 这类混写造成永远只匹配其中一类。
+多值列表里写的是**编译期常量**：整数 / 浮点数（`Number`）、字符串（`String`）、布尔值（`BoolValue`），并且**同一个 case 内各元素类型必须相同**。不要写变量或表达式；混类型（如 `case 1, "1"`）会编译报错。
+
+> `|` 不再是 case 多值分隔符：`case 1|2|3`、`case 1||2` 都会编译报错（`|` 本身是按位或运算符，写在 case 头里极易误读），请统一改写成逗号。`case is ClassName` 形态同样不接受任何多值分隔符（`case is Dog|Cat`、`case is Dog,Cat` 都报错），要匹配多个类型请写多个 case。
 
 ---
 
@@ -402,7 +404,7 @@ Project
         switch day
         {
             case 1, 2, 3, 4, 5{ global.println("weekday") }
-            case 6|7{ global.println("weekend") }
+            case 6,7{ global.println("weekend") }
             default{ global.println("invalid day") }
         }
 

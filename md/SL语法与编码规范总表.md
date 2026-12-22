@@ -458,7 +458,7 @@ switch i
     default { ... }
 }
 
-case 1|2|3|4 { ... }          # 多值：| 分隔
+case 1,2,3,4 { ... }           # 多值：只支持 , 分隔（| 不再是分隔符）
 case 10,11,12 { ... }         # 多值：, 分隔
 case is ClassName { }        # 类型模式
 case is ClassName obj { }     # 类型模式 + 绑定变量

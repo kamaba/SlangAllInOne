@@ -25,8 +25,9 @@ Unity的机制
 3. 可以调试
 
 优化runtime
-检查runtime内存泄露
 frontend然后再进行优化。
+
+现在switch 的, | 有两种方式 是否要只留一种方式
 
 做Unity3d的附属语言
 

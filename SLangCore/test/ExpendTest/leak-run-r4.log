@@ -1,0 +1,2835 @@
+﻿=== Front compile (in-process) ===
+Front: compile -e ir -p ProjectTest.jsonc --export-mode memory --no-banner
+Compiling: D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\ProjectTest.jsonc
+[07:55:59 959] [Info] [Project]  [ProjectShowConfigPath]  Info:[加载配置文件[D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\ProjectTest.jsonc]!]
+[FrontLog] OutputPath: D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\export\ProjectTest2\Logs\Front.txt
+[07:55:59 973] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: RefModule]
+[07:56:00 166] [Info] [Project]  [ProjectReferenceModuleReferenceModuleLoaded]  Info:[Reference module loaded (compiled): name={}, path={}] Extend:[Reference module loaded (compiled): name=Core, path=D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\lib\Core.module.slb]
+[Reference] Module loaded (compiled): name=Core, path=D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\lib\Core.module.slb
+[07:56:00 349] [Info] [Project]  [ProjectReferenceModuleReferenceModuleLoaded]  Info:[Reference module loaded (compiled): name={}, path={}] Extend:[Reference module loaded (compiled): name=Std, path=D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\lib\Std.module.slb]
+[Reference] Module loaded (compiled): name=Std, path=D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\lib\Std.module.slb
+[07:56:00 371] [Info] [Project]  [ProjectReferenceModuleReferenceModuleLoaded]  Info:[Reference module loaded (compiled): name={}, path={}] Extend:[Reference module loaded (compiled): name=PythonCpython, path=D:\project\lang\plugin\python_cpython\package\PythonCpython.module.slb]
+[Reference] Module loaded (compiled): name=PythonCpython, path=D:\project\lang\plugin\python_cpython\package\PythonCpython.module.slb
+[07:56:00 372] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[RefModule]完成]
+[07:56:00 372] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: File]
+[07:56:00 374] [Info] [Project]  [ProjectShowCompileFiles]  Info:[要编译的文件数量:30]
+[07:56:00 376] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:ProjectTest.sp]
+[07:56:00 383] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:ListTest.sl]
+[07:56:00 389] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:MapTest.sl]
+[07:56:00 392] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:FileTest.sl]
+[07:56:00 393] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:CsvTest.sl]
+[07:56:00 395] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:DirectoryTest.sl]
+[07:56:00 397] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:ConsoleTest.sl]
+[07:56:00 399] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:DateTimeTest.sl]
+[07:56:00 401] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:LinkedListTest.sl]
+[07:56:00 409] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:Sqlite3Test.sl]
+[07:56:00 411] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:ModuleGlobalTest.sl]
+[07:56:00 412] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:IsolateTest.sl]
+[07:56:00 417] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:EventTest.sl]
+[07:56:00 418] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:StreamFileTest.sl]
+[07:56:00 420] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:SerializeTest.sl]
+[07:56:00 423] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:ZlibTest.sl]
+[07:56:00 424] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:GZipTest.sl]
+[07:56:00 436] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:Base64Test.sl]
+[07:56:00 439] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:RegExpTest.sl]
+[07:56:00 441] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:LogTest.sl]
+[07:56:00 443] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:MiTest.sl]
+[07:56:00 444] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:LogFatalTest.sl]
+[07:56:00 446] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:AttributeExcludeTest.sl]
+[07:56:00 447] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:AttributeNicknameTest.sl]
+[07:56:00 448] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:AttributeRuntimeTest.sl]
+[07:56:00 450] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:AttributeTest.sl]
+[07:56:00 451] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:InstanceAttrTest.sl]
+[07:56:00 453] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:MqttTest.sl]
+[07:56:00 456] [Info] [Process]  [ProcessCompileFileStart]  Info:[开始编译:LeakScenarios.sl]
+[07:56:00 570] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[ProjectTest.sp]编译File层完成]
+[07:56:00 586] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[ListTest.sl]编译File层完成]
+[07:56:00 592] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[MapTest.sl]编译File层完成]
+[07:56:00 594] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[FileTest.sl]编译File层完成]
+[07:56:00 600] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[CsvTest.sl]编译File层完成]
+[07:56:00 602] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[DirectoryTest.sl]编译File层完成]
+[07:56:00 603] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[ConsoleTest.sl]编译File层完成]
+[07:56:00 607] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[DateTimeTest.sl]编译File层完成]
+[07:56:00 610] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[LinkedListTest.sl]编译File层完成]
+[07:56:00 612] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[Sqlite3Test.sl]编译File层完成]
+[07:56:00 613] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[ModuleGlobalTest.sl]编译File层完成]
+[07:56:00 637] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[IsolateTest.sl]编译File层完成]
+[07:56:00 640] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[EventTest.sl]编译File层完成]
+[07:56:00 642] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[StreamFileTest.sl]编译File层完成]
+[07:56:00 646] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[SerializeTest.sl]编译File层完成]
+[07:56:00 648] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[ZlibTest.sl]编译File层完成]
+[07:56:00 652] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[GZipTest.sl]编译File层完成]
+[07:56:00 654] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[Base64Test.sl]编译File层完成]
+[07:56:00 657] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[RegExpTest.sl]编译File层完成]
+[07:56:00 658] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[LogTest.sl]编译File层完成]
+[07:56:00 660] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[MiTest.sl]编译File层完成]
+[07:56:00 661] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[LogFatalTest.sl]编译File层完成]
+[07:56:00 661] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[AttributeExcludeTest.sl]编译File层完成]
+[07:56:00 662] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[AttributeNicknameTest.sl]编译File层完成]
+[07:56:00 664] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[AttributeRuntimeTest.sl]编译File层完成]
+[07:56:00 665] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[AttributeTest.sl]编译File层完成]
+[07:56:00 666] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[InstanceAttrTest.sl]编译File层完成]
+[07:56:00 669] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[MqttTest.sl]编译File层完成]
+[07:56:00 675] [Info] [Process]  [ProcessCompileFileCompleted]  Info:[文件[LeakScenarios.sl]编译File层完成]
+[07:56:00 675] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[File]完成]
+[07:56:00 676] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: MetaCore]
+[07:56:00 693] [Info] [ParseMeta]  [MetaCoreAttributePreCompileSkip] File:[AttributeExcludeTest.sl] Line:[12] Col:[10]  Info:[PreCompile attribute '{}' 命中跳过: {} 不进入编译（不进 module.json）] Extend:[PreCompile attribute 命中跳过: class 'HiddenClass' 不进入编译（不进 module.json）] Tips:[设计如此（@Exclude 成员级/类级隔离）；若为误标请移除该 attribute。] 
+
+[07:56:00 694] [Info] [ParseMeta]  [MetaCoreAttributePreCompileSkip] File:[AttributeExcludeTest.sl] Line:[25] Col:[23]  Info:[PreCompile attribute '{}' 命中跳过: {} 不进入编译（不进 module.json）] Extend:[PreCompile attribute 命中跳过: 成员变量 'ProjectTest.AttributeExcludeTest.hiddenVar' 不进入编译（不进 module.json）] Tips:[设计如此（@Exclude 成员级/类级隔离）；若为误标请移除该 attribute。] 
+
+[07:56:00 694] [Info] [ParseMeta]  [MetaCoreAttributePreCompileSkip] File:[AttributeExcludeTest.sl] Line:[28] Col:[22]  Info:[PreCompile attribute '{}' 命中跳过: {} 不进入编译（不进 module.json）] Extend:[PreCompile attribute 命中跳过: 成员函数 'ProjectTest.AttributeExcludeTest.hiddenStatic' 不进入编译（不进 module.json）] Tips:[设计如此（@Exclude 成员级/类级隔离）；若为误标请移除该 attribute。] 
+
+[07:56:00 700] [Warning] [ParseMeta]  [MetaCoreModuleCycleDetected]  Info:[Warning 检测到模块循环引用: 'Core -> PythonCpython -> Core'!（引用线路见 Extend）] Extend:[模块引用线路: Core --[Core 的编译包 moduleReferences 引用 PythonCpython (PythonCpython.module)]--> PythonCpython; PythonCpython --[PythonCpython 的编译包 moduleReferences 引用 Core (Core.module)]--> Core] Tips:[调整工程 .jsonc 的 references 依赖结构：把循环中的公共部分拆分为独立模块，使模块依赖关系成为有向无环图。] 
+
+[07:56:00 700] [Warning] [ParseMeta]  [MetaCoreModuleCycleDetected]  Info:[Warning 检测到模块循环引用: 'Core -> PythonCpython -> Std -> Core'!（引用线路见 Extend）] Extend:[模块引用线路: Core --[Core 的编译包 moduleReferences 引用 PythonCpython (PythonCpython.module)]--> PythonCpython; PythonCpython --[PythonCpython 的编译包 moduleReferences 引用 Std (Std.module)]--> Std; Std --[Std 的编译包 moduleReferences 引用 Core (Core.module)]--> Core] Tips:[调整工程 .jsonc 的 references 依赖结构：把循环中的公共部分拆分为独立模块，使模块依赖关系成为有向无环图。] 
+
+[07:56:00 701] [Warning] [ParseMeta]  [MetaCoreModuleCycleDetected]  Info:[Warning 检测到模块循环引用: 'PythonCpython -> Std -> PythonCpython'!（引用线路见 Extend）] Extend:[模块引用线路: PythonCpython --[PythonCpython 的编译包 moduleReferences 引用 Std (Std.module)]--> Std; Std --[Std 的编译包 moduleReferences 引用 PythonCpython (PythonCpython.module)]--> PythonCpython] Tips:[调整工程 .jsonc 的 references 依赖结构：把循环中的公共部分拆分为独立模块，使模块依赖关系成为有向无环图。] 
+
+[07:56:00 712] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[AttributeRuntimeTest.sl] Line:[130] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.AttrRuntimeDemo] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Object._init_]
+[07:56:00 712] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[AttributeRuntimeTest.sl] Line:[141] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.AttrSerDemo] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Object._init_]
+[07:56:00 713] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[SerializeTest.sl] Line:[82] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.PlainPoint] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Object._init_]
+[07:56:00 714] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[SerializeTest.sl] Line:[60] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.SerInner] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Object._init_]
+[07:56:00 715] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[SerializeTest.sl] Line:[71] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.SerOuter] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Object._init_]
+[07:56:00 716] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[SerializeTest.sl] Line:[33] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.SerPoint] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Object._init_]
+[07:56:00 718] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[AttributeRuntimeTest.sl] Line:[29] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.LogTrace] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Attribute._init_]
+[07:56:00 718] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[AttributeTest.sl] Line:[12] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.webapi] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Attribute._init_]
+[07:56:00 718] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[AttributeTest.sl] Line:[27] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.coda] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Attribute._init_]
+[07:56:00 719] [Info] [ParseMeta]  [MetaCoreClassIssue4] File:[AttributeRuntimeTest.sl] Line:[51] Col:[9]  Info:[Warning 类[] Extend:[Warning 类[ProjectTest.Meter] 方法: _init_ 重写了父类方法但未使用 override 标记: Core.Attribute._init_]
+[07:56:00 767] [Info] [ParseMeta]  [MetaCoreAttributeNicknameRegisteredAlias]  Info:[Nickname: registered alias '{}' -> '{}' under '{}'] Extend:[Nickname: registered alias 'OKK' -> 'ProjectTest.Class1' under 'ProjectTest']
+[07:56:00 767] [Info] [ParseMeta]  [MetaCoreAttributeNicknameRegisteredAlias]  Info:[Nickname: registered alias '{}' -> '{}' under '{}'] Extend:[Nickname: registered alias 'Prt' -> 'ProjectTest.Class1' under 'ProjectTest']
+[07:56:00 768] [Info] [ParseMeta]  [MetaCoreAttributeNicknameRegisteredAlias]  Info:[Nickname: registered alias '{}' -> '{}' under '{}'] Extend:[Nickname: registered alias '你' -> 'ProjectTest.Class1' under 'ProjectTest']
+[07:56:00 768] [Info] [ParseMeta]  [MetaCoreAttributeCompileHandlerAttribute]  Info:[No compile handler for attribute '{}' on {}] Extend:[No compile handler for attribute 'webapi' on ProjectTest.AttrHost1]
+[07:56:00 768] [Info] [ParseMeta]  [MetaCoreAttributeNicknameRegisteredAlias]  Info:[Nickname: registered alias '{}' -> '{}' under '{}'] Extend:[Nickname: registered alias 'ApiPr' -> 'ProjectTest.AttrHost1' under 'ProjectTest']
+[07:56:00 768] [Info] [ParseMeta]  [MetaCoreAttributeCompileHandlerAttribute]  Info:[No compile handler for attribute '{}' on {}] Extend:[No compile handler for attribute 'coda' on ProjectTest.AttrHost2]
+[07:56:00 769] [Info] [ParseMeta]  [MetaCoreAttributeAttributeManagerProcessCompileTimeCompile]  Info:[AttributeManager.ProcessCompileTime: compile={}, runtime={}] Extend:[AttributeManager.ProcessCompileTime: compile=4, runtime=15]
+[07:56:00 770] [Info] [ParseMeta]  [MetaCoreAttributeInstanceAttrSynthesized]  Info:[InstanceAttr: 已合成 {} 个静态实例字段（@InstanceAttr → Class.instance / 自定义名）] Extend:[InstanceAttr: synthesized 2 static instance field(s)] Tips:[装配期由 InstanceAttr._enter_ 构造单实例写入（SERVER_DESIGN.md §26 形态 3）。] 
+
+[07:56:01 003] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[MetaCore]完成]
+[07:56:01 018] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: IR]
+[07:56:01 020] [Info] [GenIR]  [IRManagerStartTranslatingIR]  Info:[Start translating IR...] Extend:[Start translating IR...]
+[07:56:01 020] [Info] [GenIR]  [IRManagerStartTranslatingIRMetaClass]  Info:[Start translating IRMetaClass...] Extend:[Start translating IRMetaClass...]
+[07:56:01 021] [Warning] [ParseMeta]  [MetaCoreIRMetaClassNoSourcePathBinding]  Info:[IRMetaClass 类型无源文件绑定] Extend:[no source path binding: clrType=MetaData allName=___ProjectGlobalData_vardata2___] Tips:[jsonc data 段合成的类型无 boundFileMetaClass 属正常场景、仅提示不阻断编译] 
+
+[07:56:01 039] [Info] [GenIR]  [IRManagerEndTranslatingIRMetaClass]  Info:[End translating IRMetaClass...] Extend:[End translating IRMetaClass...]
+[07:56:01 533] [Info] [GenIR]  [IRManagerStartExportingIR]  Info:[Start exporting IR debug data...] Extend:[Start exporting IR debug data...]
+[07:56:01 666] [Info] [GenIR]  [IRManagerEndExportingIR]  Info:[End exporting IR debug data...] Extend:[End exporting IR debug data...]
+[07:56:01 667] [Info] [GenIR]  [IRManagerEndTranslatingIR]  Info:[End translating IR...] Extend:[End translating IR...]
+[07:56:01 667] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[IR]完成]
+[07:56:01 668] [Info] [Process]  [ProcessSummary]  Info:[编译过程汇总: [Completed] RefModule
+  [Completed] LoadRefModules
+[Completed] File
+  [Completed] PrepareFiles
+  [Completed] Token
+  [Completed] Node
+  [Completed] File
+[Completed] MetaCore
+  [Completed] ExpandBind
+  [Completed] InjectDllImportHolder
+  [Completed] CreateNamespace
+  [Completed] CombineFileMeta
+  [Completed] CheckReferenceCycles
+  [Completed] ParseMetaClassLink
+  [Completed] ParseAttributes
+  [Completed] ParseMemberExpress
+  [Completed] CheckMemberNewCycles
+  [Completed] InjectProjectData
+  [Completed] ValidatePlatformConfig
+  [Completed] BuildLocalClass
+  [Completed] ParseStatements
+  [Completed] InjectInitCall
+  [Completed] ExportMetaDebug
+  [Completed] AddGlobalData
+  [Completed] ProjectCompileAfter
+  [Completed] AutoInlineMark
+[Completed] IR
+  [Completed] TranslateIR
+[Pending] Export
+  [Pending] ExportModule
+]
+[07:56:01 669] [Info] [Process]  [ProcessPhaseStart]  Info:[开始编译阶段: Export]
+[07:56:02 064] [Info] [GenIR]  [ExportSLModulePackageExportModuleSuccess]  Info:[export module success:] Extend:[export module success (in-memory binary, uncompressed): D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\export\ProjectTest2\ProjectTest2.slb]
+[07:56:02 066] [Info] [Process]  [ProcessPhaseEnd]  Info:[编译阶段[Export]完成]
+Compile completed.
+=== C VM run (in-memory) ===
+BaseDir: D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\export\ProjectTest2
+DLL: D:\project\lang\csimple_lang\build\Release\bin\csimple_lang_dll.dll (Release)
+SLB package: 2390257 bytes (binary in-memory chain, uncompressed)
+SimpleLanguage VM 0.0.76 (C Runtime)
+===== testBasicAdd =====
+
+length = 3
+
+list[0] = 10
+
+list[1] = 20
+
+list[2] = 30
+
+===== testAddFirstLast =====
+
+length = 4
+
+toString = [Object:0,Object:1,Object:2,Object:3]
+
+first = 0
+
+last = 3
+
+===== testAddBeforeAfter =====
+
+after addBefore/addAfter: [Object:1,Object:15,Object:2,Object:3]
+
+length = 4
+
+===== testInsert =====
+
+after insert(1,2): [Object:1,Object:2,Object:3,Object:4]
+
+after insert(0,0): [Object:0,Object:1,Object:2,Object:3,Object:4]
+
+after insert(end,99): [Object:0,Object:1,Object:2,Object:3,Object:4,Object:99]
+
+after insert(-1,100) noop: [Object:0,Object:1,Object:2,Object:3,Object:4,Object:99]
+
+after insert(out,200) noop: [Object:0,Object:1,Object:2,Object:3,Object:4,Object:99]
+
+===== testRemove =====
+
+before remove: [Object:10,Object:20,Object:30,Object:20]
+
+after remove(20): [Object:10,Object:30,Object:20]
+
+after remove(99) noop: [Object:10,Object:30,Object:20]
+
+===== testRemoveFirstLast =====
+
+before: [Object:1,Object:2,Object:3,Object:4]
+
+after removeFirst: [Object:2,Object:3,Object:4]
+
+after removeLast: [Object:2,Object:3]
+
+after remove all, length = 0
+
+removeFirst on empty, length = 0
+
+removeLast on empty, length = 0
+
+===== testRemoveAt =====
+
+before: [Object:10,Object:20,Object:30,Object:40,Object:50]
+
+after removeAt(2): [Object:10,Object:20,Object:40,Object:50]
+
+after removeAt(0): [Object:20,Object:40,Object:50]
+
+after removeAt(last): [Object:20,Object:40]
+
+after removeAt(-1) noop: [Object:20,Object:40]
+
+after removeAt(99) noop: [Object:20,Object:40]
+
+===== testClear =====
+
+before clear, length = 3
+
+before clear: [Object:1,Object:2,Object:3]
+
+after clear, length = 0
+
+after clear, isEmpty = True
+
+after clear, first = 
+
+after clear, last = 
+
+===== testIndexOfContains =====
+
+indexOf(20) = 1
+
+lastIndexOf(20) = 3
+
+indexOf(99) = -1
+
+lastIndexOf(99) = -1
+
+contains(30) = True
+
+contains(99) = False
+
+slist.indexOf("bb") = 1
+
+slist.contains("cc") = False
+
+===== testIsEmpty =====
+
+empty: isEmpty = True, isNotEmpty = False
+
+after add: isEmpty = False, isNotEmpty = True
+
+after clear: isEmpty = True, isNotEmpty = False
+
+===== testFirstLast =====
+
+empty: first = , last = 
+
+single: first = 10, last = 10
+
+multi: first = 10, last = 30
+
+after removeLast: first = 10, last = 20
+
+===== testIndexer =====
+
+list[0] = 100
+
+list[1] = 200
+
+list[2] = 300
+
+after setItem(1,999): list[1] = 999
+
+toString = [Object:100,Object:999,Object:300]
+
+===== testToString =====
+
+empty toString: []
+
+single toString: [Object:1]
+
+multi toString: [Object:1,Object:2,Object:3]
+
+===== testStringList =====
+
+length = 3
+
+toString = [Object:1335831723,Object:933488787,Object:604802540]
+
+after remove("world"): [Object:1335831723,Object:604802540]
+
+contains("hello") = True
+
+===== testToArray =====
+
+arr.length = 3
+
+arr[0] = 10
+
+arr[1] = 20
+
+arr[2] = 30
+
+empty arr.length = 0
+
+===== testIterator =====
+
+iter: 1
+
+iter: 2
+
+iter: 3
+
+iter: 4
+
+iter: 5
+
+second iteration:
+
+iter: 1
+
+iter: 2
+
+iter: 3
+
+iter: 4
+
+iter: 5
+
+===== testSingleElement =====
+
+single: first = 42, last = 42
+
+after removeFirst: length = 0, isEmpty = True
+
+after add+removeLast: length = 0, isEmpty = True
+
+after add+remove(77): length = 0, isEmpty = True
+
+after add+removeAt(0): length = 0, isEmpty = True
+
+===== testObjectList =====
+
+toString = [Object:10,Object:1335831723,Object:3]
+
+length = 3
+
+list[0] = 10
+
+list[1] = hello
+
+list[2] = 3.140000104904175
+
+===== testMixedOperations =====
+
+after adds: [Object:0,Object:1,Object:2,Object:3]
+
+after removeAt(1): [Object:0,Object:2,Object:3]
+
+after insert(2,99): [Object:0,Object:2,Object:99,Object:3]
+
+after removeLast: [Object:0,Object:2,Object:99]
+
+after addLast(88): [Object:0,Object:2,Object:99,Object:88]
+
+after removeFirst: [Object:2,Object:99,Object:88]
+
+final length = 3
+
+final first = 2, last = 88
+
+===== testEmptyListEdgeCases =====
+
+isEmpty = True
+
+length = 0
+
+first = 
+
+last = 
+
+after remove on empty: length = 0
+
+after removeAt on empty: length = 0
+
+after removeFirst on empty: length = 0
+
+after removeLast on empty: length = 0
+
+indexOf(10) = -1
+
+contains(10) = False
+
+toString = []
+
+===== testDuplicateElements =====
+
+after 3x add(5): [Object:5,Object:5,Object:5]
+
+indexOf(5) = 0
+
+lastIndexOf(5) = 2
+
+after remove(5): [Object:5,Object:5], length = 2
+
+after 3x remove(5): length = 0
+
+===== testBulkAdd =====
+
+after 100 adds, length = 100
+
+first = 0, last = 99
+
+list[0] = 0
+
+list[50] = 50
+
+list[99] = 99
+
+after 50x removeFirst, length = 50
+
+first = 50, last = 99
+
+===== testAddBeforeAfterEdge =====
+
+after addBefore(0,1): [Object:1,Object:2]
+
+first = 1
+
+after addAfter(last,3): [Object:1,Object:2,Object:3]
+
+last = 3
+
+after addBefore(-1,99) noop: [Object:1,Object:2,Object:3]
+
+after addBefore(99,99) noop: [Object:1,Object:2,Object:3]
+
+after addAfter(-1,99) noop: [Object:1,Object:2,Object:3]
+
+after addAfter(99,99) noop: [Object:1,Object:2,Object:3]
+
+===== CsvTest =====
+
+===== CsvTest testInherit =====
+
+rowCount = 2
+
+columnCount = 2
+
+getIntByName(0,age,0) = 30
+
+getStrByName(1,name) = bob
+
+sorted first name = alice
+
+sum(age) = 55
+
+toCsv = name,age
+alice,31
+bob,25
+
+
+
+===== CsvTest testLoadSave =====
+
+load rowCount = 2
+
+path = test_csv_io.csv
+
+fileExists = True
+
+fileSize = 24
+
+save ret = True
+
+age(0) after save = 99
+
+saveAs ret = True
+
+path after saveAs = test_csv_io_2.csv
+
+reload ret = True
+
+reload rowCount = 2
+
+===== CsvTest testReadAppend =====
+
+before readFrom rowCount = 1
+
+readFrom ret = True
+
+after readFrom rowCount = 2
+
+after readFrom age(0) = 30
+
+loadNoHeader getColumnName(0) = col0
+
+loadNoHeader col0(0) = alice
+
+loadDelimited x(0) = 1
+
+loadDelimited y(0) = 2
+
+appendTo ret = True
+
+after append rowCount = 2
+
+appendTo again ret = True
+
+after append2 rowCount = 4
+
+readFrom missing = False
+
+===== testBasicAdd =====
+
+length = 3
+
+list[0] = 10
+
+list[1] = 20
+
+list[2] = 30
+
+===== testBasicInitializer =====
+
+list[0] = 123
+
+list[1] = 456
+
+list[2] = 789
+
+===== testCapacityConstructor =====
+
+capacity = 8
+
+length = 2
+
+capacity = 8
+
+===== testGrow =====
+
+init capacity = 0
+
+after 10 adds, length = 10
+
+after 10 adds, capacity = 16
+
+list[0] = 0
+
+list[1] = 5
+
+list[2] = 10
+
+list[3] = 15
+
+list[4] = 20
+
+list[5] = 25
+
+list[6] = 30
+
+list[7] = 35
+
+list[8] = 40
+
+list[9] = 45
+
+===== testInsert =====
+
+after insert at 1, length = 4
+
+list[0] = 1
+
+list[1] = 2
+
+list[2] = 3
+
+list[3] = 4
+
+===== testRemoveAt =====
+
+after removeAt(1), length = 2
+
+list[0] = 10
+
+list[1] = 30
+
+===== testClear =====
+
+before clear, length = 3capacity = 4
+
+after clear, length = 0capacity = 0
+
+===== testFill =====
+
+===== testFill capacity=====5
+
+list1[0] = 99
+
+list1[1] = 99
+
+list1[2] = 99
+
+list2[0] = 99
+
+list2[1] = 66
+
+list2[2] = 66
+
+list3[0] = 99
+
+list3[1] = 66
+
+list3[2] = 33
+
+list3[3] = 33
+
+list3[4] = 33
+
+===== testEnsureCapacity =====
+
+init capacity = 0
+
+after ensureCapacity(20), capacity = 20
+
+===== testSetGetValue =====
+
+list.getValue(0) = 999
+
+list.getValue(1) = 200
+
+list.getValue(2) = 0
+
+list.getValue(3) = 777
+
+list.getValue(4) = 888
+
+===== testIterator =====
+
+iter: 1
+
+iter: 2
+
+iter: 3
+
+iter: 4
+
+iter: 5
+
+===== testToString =====
+
+toString: [Object:1,Object:2,Object:3]
+
+===== testStringList =====
+
+length = 3
+
+list[0] = hello
+
+list[1] = world
+
+list[2] = !
+
+===== testToArray =====
+
+arr.length = 3
+
+arr[0] = 10
+
+arr[1] = 20
+
+arr[2] = 30
+
+===== testToArray =====
+
+list[0] = 10
+
+list[1] = aaa
+
+list[2] = [1,2,3]
+
+===== testIsEmpty =====
+
+empty: isEmpty = True, isNotEmpty = False
+
+after add: isEmpty = False, isNotEmpty = True
+
+after clear: isEmpty = True, isNotEmpty = False
+
+===== testFirstLast =====
+
+empty: first = , last = 
+
+first = 10
+
+last = 30
+
+after remove last: first = 10, last = 20
+
+===== testIndexOfContains =====
+
+indexOf(20) = 1
+
+lastIndexOf(20) = 3
+
+indexOf(99) = -1
+
+contains(30) = True
+
+contains(99) = False
+
+slist.indexOf("bb") = 1
+
+slist.contains("cc") = False
+
+===== testAddRange =====
+
+after addRange, length = 5
+
+list = [Object:1,Object:2,Object:3,Object:4,Object:5]
+
+after addRange(null), length = 5
+
+===== testInsertRange =====
+
+after insertRange(1), length = 5
+
+list = [Object:1,Object:2,Object:3,Object:4,Object:5]
+
+after insertRange(-1), length = 5
+
+===== testRemoveRange =====
+
+before removeRange: [Object:0,Object:1,Object:2,Object:3,Object:4,Object:5]
+
+after removeRange(2,2): [Object:0,Object:1,Object:4,Object:5], length = 4
+
+after removeRange(1,100) clamp: [Object:0], length = 1
+
+after removeRange(0,0) noop: [Object:0], length = 1
+
+===== testReverse =====
+
+before reverse: [Object:0,Object:1,Object:2,Object:3,Object:4]
+
+after reverse: [Object:4,Object:3,Object:2,Object:1,Object:0]
+
+empty reverse ok, length = 0
+
+===== testGetRange =====
+
+getRange(2,2) = [Object:20,Object:30]
+
+getRange(4,100) clamp = [Object:40,Object:50]
+
+getRange(99,2) = null
+
+===== testGetSlice =====
+
+[PASS] 基本切片 getSlice(2,3)=[20,30,40]
+
+[PASS] 缓存复用：重复切片复用同一独立位置（s3[0]==999）
+
+[PASS] 改切片不影响源 list[2]==20
+
+[PASS] 改源后缓存失效重物化 [55,30,40]
+
+[PASS] 已物化切片保持旧快照 s3[0]==999
+
+[PASS] 越界截断 getSlice(4,100)=[40,50]
+
+[PASS] start 越界返回 null
+
+[PASS] 负 start 返回 null
+
+[PASS] length<=0 返回 null
+
+[PASS] 字符串元素切片 [bb,cc]
+
+[PASS] 扩容后切片正确 [3..6]
+
+===== testConstructors =====
+
+fromArray: [Object:1,Object:2,Object:3], length = 3
+
+after src change: [Object:1,Object:2,Object:3]
+
+slice(1,1): [Object:2], length = 1
+
+slice(2,100) clamp: [Object:3], length = 1
+
+slice(5,2) empty: length = 0
+
+fromRange(0,5): [Object:0,Object:1,Object:2,Object:3,Object:4], length = 5
+
+fromRange(10,0,-2): [Object:10,Object:8,Object:6,Object:4,Object:2], length = 5
+
+after add: [Object:1,Object:2,Object:3,Object:4], capacity = 6
+
+===== MapTest =====
+
+===== testBasicAdd =====
+
+length = 3
+
+map[1] = one
+
+map[2] = two
+
+map[3] = three
+
+map[99] = 
+
+===== testInitializer =====
+
+length = 2
+
+map[100] = aaa
+
+map[200] = bbb
+
+===== testDuplicateKey =====
+
+add(1, first) ret = True
+
+add(1, second) ret = False
+
+add(1, third) ret = False
+
+length = 1
+
+map[1] = first
+
+after setItem(1, third), map[1] = third
+
+===== testSetGetValue =====
+
+after set existing, map[1] = ONE
+
+after set new, length = 2
+
+map[9] = nine
+
+===== testSubscript =====
+
+map[10] = aa
+
+map[20] = bb
+
+map[99] = 
+
+after map[k=20] = BB, map[20] = bb
+
+after map[k2=30] = cc, length = 3
+
+map[k2=30] = cc
+
+smap[sk=one] = 1
+
+smap[two] = 2
+
+smap[three] = 
+
+===== testSubscriptWrite2 =====
+
+local k=-5: m[1] = -5
+
+loop pos 7: m[0] = 7, m[2] = 7
+
+loop neg -1: m[0] = -1, m[1] = -1
+
+const neg -9: m[2] = -9
+
+loop read sum = -11
+
+===== testContains =====
+
+containsKey(1) = True
+
+containsKey(5) = False
+
+containsValue(two) = True
+
+containsValue(five) = False
+
+===== testCapacityConstructor =====
+
+capacity = 8
+
+length = 7
+
+capacity = 8
+
+for v2 in map 耗时:1ms
+
+map[1] = MapEntity{hashId:1,key:Object:1,value:Object:1}
+
+map[2] = MapEntity{hashId:2,key:Object:2,value:Object:20}
+
+map[3] = MapEntity{hashId:3,key:Object:3,value:Object:3}
+
+map[200] = MapEntity{hashId:200,key:Object:200,value:Object:4}
+
+map[5] = MapEntity{hashId:5,key:Object:5,value:Object:5}
+
+map[6] = MapEntity{hashId:6,key:Object:6,value:Object:6}
+
+map[7] = MapEntity{hashId:7,key:Object:7,value:Object:7}
+
+for i = 0, i < map.length, i++耗时:1ms
+
+map[0] = 
+
+map[1] = 1
+
+map[2] = 20
+
+map[3] = 3
+
+map[4] = 
+
+map[5] = 5
+
+map[6] = 6
+
+===== testGrow =====
+
+init capacity = 0
+
+after 10 adds, length = 10
+
+after 10 adds, capacity = 16
+
+map[9] = 900
+
+===== testRemove =====
+
+remove(2) = two
+
+after remove, length = 2
+
+containsKey(2) = False
+
+remove(99) = 
+
+after remove missing, length = 2
+
+===== testRemoveAt =====
+
+after removeAt(0), length = 2
+
+containsKey(1) = False
+
+after removeAt(99) invalid, length = 2
+
+===== testClear =====
+
+before clear: isEmpty = False, isNotEmpty = True
+
+after clear: length = 0
+
+after clear: isEmpty = True
+
+after clear: map[1] = 
+
+===== testKeysValues =====
+
+keys = [Object:1,Object:2,Object:3]
+
+values = [Object:975641071,Object:1042581545,Object:143000515]
+
+===== testIterator =====
+
+entry: 1 = one
+
+entry: 2 = two
+
+entry: 3 = three
+
+second pass count = 3
+
+===== testEntry =====
+
+indexOfKey(10) = 0
+
+indexOfKey(30) = -1
+
+entryAt(0): key = 10, value = ten, hashId = 10
+
+entryAt(99) = 
+
+===== testDefaultAndAbsent =====
+
+getOrDefault(1, xxx) = one
+
+getOrDefault(9, xxx) = xxx
+
+putIfAbsent(1, new1) = one
+
+putIfAbsent(9, nine) = 
+
+after putIfAbsent, length = 2
+
+map[1] = one
+
+map[9] = nine
+
+===== testStringKeys =====
+
+length = 3
+
+map[banana] = 2
+
+after overwrite, map[banana] = 20
+
+containsKey(cherry) = True
+
+===== testObjectKeys =====
+
+length = 2
+
+map[k1] = 
+
+map[k2] = 
+
+containsKey(k2) = False
+
+remove(k1) = first
+
+after remove, length = 1
+
+===== testToString =====
+
+map = {Object:1=Object:975641071,Object:2=Object:1042581545}
+
+empty = {}
+
+===== testToArrayToList =====
+
+toArray length = 2
+
+arr[0]: 1 = one
+
+arr[1]: 2 = two
+
+toList length = 2
+
+===== testManyEntries =====
+
+mapAdd[0]True
+
+mapAdd[1]True
+
+mapAdd[2]True
+
+mapAdd[3]True
+
+mapAdd[4]True
+
+mapAdd[5]True
+
+mapAdd[6]True
+
+mapAdd[7]True
+
+mapAdd[8]True
+
+mapAdd[9]True
+
+mapAdd[10]True
+
+mapAdd[11]True
+
+mapAdd[12]True
+
+mapAdd[13]True
+
+mapAdd[14]True
+
+mapAdd[15]True
+
+mapAdd[16]True
+
+mapAdd[17]True
+
+mapAdd[18]True
+
+mapAdd[19]True
+
+mapAdd[20]True
+
+mapAdd[21]True
+
+mapAdd[22]True
+
+mapAdd[23]True
+
+mapAdd[24]True
+
+mapAdd[25]True
+
+mapAdd[26]True
+
+mapAdd[27]True
+
+mapAdd[28]True
+
+mapAdd[29]True
+
+mapAdd[30]True
+
+mapAdd[31]True
+
+mapAdd[32]True
+
+mapAdd[33]True
+
+mapAdd[34]True
+
+mapAdd[35]True
+
+mapAdd[36]True
+
+mapAdd[37]True
+
+mapAdd[38]True
+
+mapAdd[39]True
+
+mapAdd[40]True
+
+mapAdd[41]True
+
+mapAdd[42]True
+
+mapAdd[43]True
+
+mapAdd[44]True
+
+mapAdd[45]True
+
+mapAdd[46]True
+
+mapAdd[47]True
+
+mapAdd[48]True
+
+mapAdd[49]True
+
+mapAdd[50]True
+
+mapAdd[51]True
+
+mapAdd[52]True
+
+mapAdd[53]True
+
+mapAdd[54]True
+
+mapAdd[55]True
+
+mapAdd[56]True
+
+mapAdd[57]True
+
+mapAdd[58]True
+
+mapAdd[59]True
+
+mapAdd[60]True
+
+mapAdd[61]True
+
+mapAdd[62]True
+
+mapAdd[63]True
+
+mapAdd[64]True
+
+mapAdd[65]True
+
+mapAdd[66]True
+
+mapAdd[67]True
+
+mapAdd[68]True
+
+mapAdd[69]True
+
+mapAdd[70]True
+
+mapAdd[71]True
+
+mapAdd[72]True
+
+mapAdd[73]True
+
+mapAdd[74]True
+
+mapAdd[75]True
+
+mapAdd[76]True
+
+mapAdd[77]True
+
+mapAdd[78]True
+
+mapAdd[79]True
+
+mapAdd[80]True
+
+mapAdd[81]True
+
+mapAdd[82]True
+
+mapAdd[83]True
+
+mapAdd[84]True
+
+mapAdd[85]True
+
+mapAdd[86]True
+
+mapAdd[87]True
+
+mapAdd[88]True
+
+mapAdd[89]True
+
+mapAdd[90]True
+
+mapAdd[91]True
+
+mapAdd[92]True
+
+mapAdd[93]True
+
+mapAdd[94]True
+
+mapAdd[95]True
+
+mapAdd[96]True
+
+mapAdd[97]True
+
+mapAdd[98]True
+
+mapAdd[99]True
+
+length = 100add 100次的时间3ms
+
+map[50] = 2500
+
+map[99] = 9801
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+map=-1
+
+after overwrite, length = 100setItem 50次的时间0ms
+
+map[10] = -1
+
+map[60] = 3600
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+map.remove
+
+after removes, length = 50remove 50次的时间0ms
+
+containsKey(60) = False
+
+containsKey(10) = True
+
+===== FileTest =====
+
+===== FileTest testWriteRead =====
+
+writeAllText ret = True
+
+exists = True
+
+readAllText = Hello, File I/O!
+Second line.
+Third line.
+
+getSize = 41
+
+delete = True
+
+exists after delete = False
+
+===== FileTest testAppend =====
+
+after write: Line 1
+
+
+
+after append: Line 1
+Line 2
+
+
+
+after append2: Line 1
+Line 2
+Line 3
+
+
+
+===== FileTest testCopyMove =====
+
+src exists = True
+
+copy ret = True
+
+dst exists = True
+
+dst content = copy content
+
+move ret = True
+
+src exists after move = False
+
+mv exists = True
+
+===== FileTest testAsync =====
+
+writeAllTextAsync ret = True
+
+task status before await = 1
+
+readAllTextAsync = Hello, async File I/O!
+
+task isDead after await = True
+
+appendTextAsync ret = True
+
+readAllBytesAsync length = 31
+
+writeAllBytesAsync ret = True
+
+waitAll2 same = True
+
+exists after delete = False
+
+===== DirectoryTest =====
+
+===== DirectoryTest testCreateExistsDelete =====
+
+exists before = False
+
+createDirectory ret = True
+
+exists after create = True
+
+delete ret = True
+
+exists after delete = False
+
+===== DirectoryTest testCurrentDirectory =====
+
+current dir = D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest
+
+getCurrentDirectory ok
+
+===== DirectoryTest testListFiles =====
+
+getFiles = a.txt
+b.txt
+c.txt
+
+===== DirectoryTest testScanAndOps =====
+
+listNames.count = 2
+
+getDirectories.count = 1
+
+getFilePaths.count = 1
+
+walk.count = 5
+
+enumerateFiles(All).count = 3
+
+isEmpty(sub/deep) = False
+
+getSize = 12
+
+copy ret = True
+
+copy exists = True
+
+copy getSize = 12
+
+move ret = True
+
+moved exists = True
+
+async delete exists = False
+
+deleteRecursive ret = True
+
+exists after delete = False
+
+========== DateTimeTest 开始 ==========
+
+===== DateTimeTest.testConstructors =====
+
+DateTime(2024,2,29)            = 2024-02-29 00:00:00
+
+  [PASS] year==2024
+
+  [PASS] month==2
+
+  [PASS] day==29
+
+  [PASS] hour==0
+
+DateTime(2024,2,29,12,30,45)   = 2024-02-29 12:30:45
+
+  [PASS] hour==12
+
+  [PASS] minute==30
+
+  [PASS] second==45
+
+含毫秒构造                     = 2024-02-29 12:30:45.123
+
+  [PASS] millisecond==123
+
+DateTime("2024-06-15 08:09:10") = 2024-06-15 08:09:10
+
+  [PASS] 字符串构造 year==2024
+
+  [PASS] 字符串构造 month==6
+
+  [PASS] 字符串构造 day==15
+
+DateTime(0).unixTimeMillis = 0
+
+  [PASS] unixTimeMillis==0
+
+DateTime(0) 本地时间 = 1970-01-01 08:00:00
+
+===== DateTimeTest.testNow =====
+
+now()    = 2026-12-19 19:56:03.342
+
+utcNow() = 2026-12-19 11:56:03.342
+
+today()  = 2026-12-19 00:00:00
+
+  [PASS] now() 有效
+
+  [PASS] now 与 utcNow 表示同一时刻(now-utc<5秒)
+
+  [PASS] now 与 utcNow 表示同一时刻(utc-now<5秒)
+
+  [PASS] today() hour==0
+
+  [PASS] today() minute==0
+
+  [PASS] today() second==0
+
+  [PASS] today() 与 now() 同年
+
+  [PASS] today() 与 now() 同月
+
+  [PASS] today() 与 now() 同日
+
+===== DateTimeTest.testAddDays =====
+
+2024-02-28 + 1 天 = 2024-02-29 00:00:00
+
+  [PASS] 闰年 2 月底 +1 天仍 2 月
+
+  [PASS] 闰年 2 月底 +1 天日==29
+
+2024-02-28 + 2 天 = 2024-03-01 00:00:00
+
+  [PASS] 跨月到 3 月
+
+  [PASS] 跨月日==1
+
+2023-02-28 + 1 天 = 2023-03-01 00:00:00
+
+  [PASS] 平年 2 月底 +1 天到 3 月
+
+  [PASS] 平年 2 月底 +1 天日==1
+
+2024-12-31 + 1 天 = 2025-01-01 00:00:00
+
+  [PASS] 跨年到 2025
+
+  [PASS] 跨年日==1
+
+2024-02-28 - 28 天 = 2024-01-31 00:00:00
+
+  [PASS] 减 28 天到 1 月
+
+  [PASS] 减 28 天日==31
+
+===== DateTimeTest.testAddMonths =====
+
+2024-01-31 + 1 月 = 2024-02-29 00:00:00
+
+  [PASS] 闰年截断月==2
+
+  [PASS] 闰年截断日==29
+
+2025-01-31 + 1 月 = 2025-02-28 00:00:00
+
+  [PASS] 平年截断日==28
+
+2024-02-29 + 1 年 = 2025-02-28 00:00:00
+
+  [PASS] addYears 截断日==28
+
+  [PASS] addYears 年==2025
+
+2024-02-29 - 12 月 = 2023-02-28 00:00:00
+
+  [PASS] 减 12 月年==2023
+
+  [PASS] 减 12 月日==28
+
+2024-03-31 - 1 月 = 2024-02-29 00:00:00
+
+  [PASS] 减 1 月到 2 月
+
+  [PASS] 减 1 月日==29
+
+  [PASS] 加 0 个月时刻不变
+
+  [PASS] addMonths 不修改自身
+
+===== DateTimeTest.testAddTime =====
+
+2024-02-29 23:59:59 + 1 秒 = 2024-03-01 00:00:00
+
+  [PASS] 秒进位跨日
+
+  [PASS] 秒进位到 3 月
+
+  [PASS] 秒归零
+
+2024-02-29 23:00:00 + 1 时 = 2024-03-01 00:00:00
+
+  [PASS] 时进位跨日
+
+  [PASS] 时归零
+
+2024-02-29 23:59:00 + 1 分 = 2024-03-01 00:00:00
+
+  [PASS] 分进位跨日
+
+  [PASS] 分归零
+
+12:30:45 + 1000ms = 2024-02-29 12:30:46.000
+
+  [PASS] +1000ms 秒进位
+
+  [PASS] +1000ms 毫秒归零
+
+2024-02-29 23:59:59 - 24 时 = 2024-02-28 23:59:59
+
+  [PASS] 减 24 时回到 2-28
+
+  [PASS] addSeconds 不修改自身
+
+===== DateTimeTest.testDateGetter =====
+
+date = 2024-02-29 00:00:00
+
+  [PASS] date 保留年
+
+  [PASS] date 保留月
+
+  [PASS] date 保留日
+
+  [PASS] date 时间归零 hour==0
+
+  [PASS] date 时间归零 minute==0
+
+  [PASS] date 时间归零 second==0
+
+===== DateTimeTest.testParse =====
+
+parse("2024-02-29T12:00:00") = 2024-02-29 12:00:00
+
+  [PASS] T 分隔解析有效
+
+  [PASS] T 分隔 year==2024
+
+  [PASS] T 分隔 hour==12
+
+parse("2024-2-9 1:2:3") = 2024-02-09 01:02:03
+
+  [PASS] 宽松格式月==2
+
+  [PASS] 宽松格式日==9
+
+  [PASS] 宽松格式时==1
+
+  [PASS] 宽松格式分==2
+
+  [PASS] 宽松格式秒==3
+
+parse("not-a-date") isValid = False
+
+  [PASS] 无效字符串 isValid==false
+
+  [PASS] 无效字符串退化为 MinValue year==1
+
+  [PASS] tryParse 无效返回 false
+
+  [PASS] tryParse 有效返回 true
+
+===== DateTimeTest.testFormat =====
+
+默认 toString()     = 2024-02-29 15:06:09
+
+  [PASS] 默认格式
+
+yyyy/MM/dd          = 2024/02/29
+
+  [PASS] 斜杠格式
+
+dd/MM/yyyy HH:mm:ss = 29/02/2024 15:06:09
+
+  [PASS] 日月年格式
+
+yy-M-d              = 24-2-29
+
+  [PASS] 短格式
+
+含毫秒              = 2024-02-29 15:06:09.123
+
+  [PASS] 毫秒格式
+
+12 小时制 hh:mm tt  = 03:06 PM
+
+  [PASS] 12 小时制
+
+toDateString()      = 2024-02-29
+
+  [PASS] toDateString
+
+toTimeString()      = 15:06:09
+
+  [PASS] toTimeString
+
+===== DateTimeTest.testLeapYearAndDaysInMonth =====
+
+isLeapYear(2024) = True
+
+  [PASS] 2024 是闰年
+
+  [PASS] 2023 是平年
+
+  [PASS] 1900 是平年（百年不闰）
+
+  [PASS] 2000 是闰年（四百年再闰）
+
+  [PASS] 1600 是闰年
+
+daysInMonth(2024, 2) = 29
+
+  [PASS] 2024 年 2 月 29 天
+
+  [PASS] 2023 年 2 月 28 天
+
+  [PASS] 2024 年 1 月 31 天
+
+  [PASS] 2024 年 4 月 30 天
+
+  [PASS] 2024 年 12 月 31 天
+
+===== DateTimeTest.testDayOfWeek =====
+
+2024-02-29 是 Thursday (dayOfWeek=4)
+
+  [PASS] 2024-02-29 是周四(4)
+
+  [PASS] 2024-02-29 dayOfWeekName==Thursday
+
+2024-01-01 是 Monday (dayOfWeek=1)
+
+  [PASS] 2024-01-01 是周一(1)
+
+2000-01-01 是 Saturday (dayOfWeek=6)
+
+  [PASS] 2000-01-01 是周六(6)
+
+2024-12-31 dayOfYear = 366
+
+  [PASS] 闰年最后一天 dayOfYear==366
+
+  [PASS] 平年最后一天 dayOfYear==365
+
+  [PASS] 2024-03-01 dayOfYear==61
+
+===== DateTimeTest.testCompare =====
+
+2024-01-01 compareTo 2024-06-01 = -1
+
+2024-06-01 compareTo 2024-01-01 = 1
+
+2024-01-01 compareTo 2024-01-01 = 0
+
+  [PASS] 早于返回 -1
+
+  [PASS] 晚于返回 1
+
+  [PASS] 相等返回 0
+
+===== DateTimeTest.testUnixMillis =====
+
+src  = 2024-02-29 12:00:00
+
+copy = 2024-02-29 12:00:00
+
+  [PASS] Unix 毫秒往返相等
+
+unixTimeSeconds = 1709179200
+
+  [PASS] unixTimeSeconds == millis / 1000
+
+===== DateTimeTest.testMinMax =====
+
+MinValue = 0001-01-01 00:00:00
+
+MaxValue = 9999-12-31 23:59:59.999
+
+  [PASS] MinValue 默认格式
+
+  [PASS] MaxValue 毫秒格式
+
+  [PASS] MinValue 有效
+
+  [PASS] MaxValue 有效
+
+  [PASS] MinValue 小于 MaxValue
+
+========== DateTimeTest 结束 ==========
+
+===== Sqlite3Test =====
+
+===== Sqlite3Test.testConnect =====
+
+[PASS] 连接数据库成功
+
+===== Sqlite3Test.testInsert =====
+
+清空表数据，影响行数: 2
+
+插入 alice，rowid = 1
+
+插入 bob，rowid = 2
+
+插入 charlie，rowid = 3
+
+[PASS] 插入 3 条数据
+
+===== Sqlite3Test.testFetchAll =====
+
+查询到 3 行数据:
+
+  uid=1, name=alice
+
+  uid=2, name=bob
+
+  uid=3, name=charlie
+
+[PASS] fetchall 查询成功
+
+===== Sqlite3Test.testFetchOne =====
+
+逐行读取:
+
+  第 0 行: uid=1, name=alice
+
+  第 1 行: uid=2, name=bob
+
+  第 2 行: uid=3, name=charlie
+
+共读取 3 行
+
+[PASS] fetchone 查询成功
+
+===== Sqlite3Test.testWhereQuery =====
+
+uid > 1 的结果（2 行）:
+
+  uid=2, name=bob
+
+  uid=3, name=charlie
+
+[PASS] 条件查询成功
+
+===== Sqlite3Test.testUpdateDelete =====
+
+UPDATE 影响行数: 1
+
+更新后 uid=1 的 name = Alice
+
+[PASS] 更新成功
+
+DELETE 影响行数: 1
+
+删除后剩余行数: 2
+
+===== Sqlite3Test.testCommand =====
+
+CREATE TABLE 返回码: 0
+
+INSERT 通过 Command 完成
+
+DROP TABLE 通过 Command 完成
+
+[PASS] Command 对象测试完成
+
+===== Sqlite3Test.testConnectionExecute =====
+
+conn.execute 查询到 2 行
+
+conn.execute 带参数查询: uid=1, name=Alice
+
+[PASS] Connection.execute 便捷方法测试完成
+
+===== CsvTest =====
+
+===== CsvTest testInherit =====
+
+rowCount = 2
+
+columnCount = 2
+
+getIntByName(0,age,0) = 30
+
+getStrByName(1,name) = bob
+
+sorted first name = alice
+
+sum(age) = 55
+
+toCsv = name,age
+alice,31
+bob,25
+
+
+
+===== CsvTest testLoadSave =====
+
+load rowCount = 2
+
+path = test_csv_io.csv
+
+fileExists = True
+
+fileSize = 24
+
+save ret = True
+
+age(0) after save = 99
+
+saveAs ret = True
+
+path after saveAs = test_csv_io_2.csv
+
+reload ret = True
+
+reload rowCount = 2
+
+===== CsvTest testReadAppend =====
+
+before readFrom rowCount = 1
+
+readFrom ret = True
+
+after readFrom rowCount = 2
+
+after readFrom age(0) = 30
+
+loadNoHeader getColumnName(0) = col0
+
+loadNoHeader col0(0) = alice
+
+loadDelimited x(0) = 1
+
+loadDelimited y(0) = 2
+
+appendTo ret = True
+
+after append rowCount = 2
+
+appendTo again ret = True
+
+after append2 rowCount = 4
+
+readFrom missing = False
+
+===== ModuleGlobalTest testProjectVar =====
+
+Std.Pi = 3.1415927410125732
+
+Std.E = 2.7182817459106445
+
+Std.MaxThreadCount = 8
+
+Std.ModuleVersion = 1.0.0
+
+===== ModuleGlobalTest testProjectFunction =====
+
+Std.Add(3, 4) = 7
+
+Std.CircleArea(2.0) = 12.566370964050293
+
+Std.Hello() = hello from Std.Project
+
+===== ModuleGlobalTest testProjectExpression =====
+
+area(Std.Pi * 1.5 * 1.5) = 7.06858366727829
+
+total(Std.Add(1,2) + Std.MaxThreadCount) = 11
+
+diff(Std.Pi - Std.E) = 0.4233109951019287
+
+===== ModuleGlobalTest testProjectMixed =====
+
+Csv rowCount = 2
+
+Csv columnCount = 2
+
+Std.E = 2.7182817459106445
+
+sum(score) * Std.E = 475.6993055343628
+
+===== ZlibTest =====
+
+[ZlibTest] zlib bound empty : OK
+
+[ZlibTest] zlib bound 255 : OK
+
+[ZlibTest] zlib bound 4096 : OK
+
+[ZlibTest] zlib bound negative : OK
+
+[ZlibTest] zlib compressible shrinks : OK
+
+[ZlibTest] zlib compressible roundtrip : OK
+
+[ZlibTest] zlib src index untouched : OK
+
+[ZlibTest] zlib incompressible no shrink : OK
+
+[ZlibTest] zlib incompressible roundtrip : OK
+
+[ZlibTest] zlib empty container size : OK
+
+[ZlibTest] zlib empty roundtrip : OK
+
+[ZlibTest] zlib short header fails : OK
+
+[ZlibTest] zlib lying length fails : OK
+
+[ZlibTest] zlib released source fails : OK
+
+[ZlibTest] zlib string compress shrinks : OK
+
+[ZlibTest] zlib string roundtrip : OK
+
+[ZlibTest] zlib bytes roundtrip length : OK
+
+[ZlibTest] zlib bytes roundtrip first : OK
+
+[ZlibTest] zlib bytes roundtrip last : OK
+
+[ZlibTest] all groups done
+
+===== GZipTest =====
+
+[GZipTest] gzip bound empty : OK
+
+[GZipTest] gzip bound 255 : OK
+
+[GZipTest] gzip bound 4096 : OK
+
+[GZipTest] gzip bound negative : OK
+
+[GZipTest] gzip compressible shrinks : OK
+
+[GZipTest] gzip compressible roundtrip : OK
+
+[GZipTest] gzip src index untouched : OK
+
+[GZipTest] gzip rfc1952 magic : OK
+
+[GZipTest] gzip incompressible no shrink : OK
+
+[GZipTest] gzip incompressible roundtrip : OK
+
+[GZipTest] gzip empty stream size : OK
+
+[GZipTest] gzip empty roundtrip : OK
+
+[GZipTest] gzip short stream fails : OK
+
+[GZipTest] gzip junk header fails : OK
+
+[GZipTest] gzip isize mismatch fails : OK
+
+[GZipTest] gzip released source fails : OK
+
+[GZipTest] gzip string compress shrinks : OK
+
+[GZipTest] gzip string roundtrip : OK
+
+[GZipTest] gzip bytes roundtrip length : OK
+
+[GZipTest] gzip bytes roundtrip first : OK
+
+[GZipTest] gzip bytes roundtrip last : OK
+
+[GZipTest] gzip stream compress roundtrip : OK
+
+[GZipTest] gzip stream pipe roundtrip : OK
+
+[GZipTest] all groups done
+
+===== Base64Test =====
+
+[Base64Test] b64 bound empty : OK
+
+[Base64Test] b64 bound 1 : OK
+
+[Base64Test] b64 bound 2 : OK
+
+[Base64Test] b64 bound 3 : OK
+
+[Base64Test] b64 bound 4 : OK
+
+[Base64Test] b64 bound 255 : OK
+
+[Base64Test] b64 bound negative : OK
+
+[Base64Test] b64 vector empty : OK
+
+[Base64Test] b64 vector f : OK
+
+[Base64Test] b64 vector fo : OK
+
+[Base64Test] b64 vector foo : OK
+
+[Base64Test] b64 vector foob : OK
+
+[Base64Test] b64 vector fooba : OK
+
+[Base64Test] b64 vector foobar : OK
+
+[Base64Test] b64 decode vector : OK
+
+[Base64Test] b64 decode vector padded : OK
+
+[Base64Test] b64 decode vector double pad : OK
+
+[Base64Test] b64 decode vector empty : OK
+
+[Base64Test] b64 binary encoded length : OK
+
+[Base64Test] b64 binary roundtrip : OK
+
+[Base64Test] b64 src index untouched : OK
+
+[Base64Test] b64 empty encoded size : OK
+
+[Base64Test] b64 empty roundtrip : OK
+
+[Base64Test] b64 odd length fails : OK
+
+[Base64Test] b64 bad char fails : OK
+
+[Base64Test] b64 pad mid data fails : OK
+
+[Base64Test] b64 four pads fails : OK
+
+[Base64Test] b64 released source fails : OK
+
+[Base64Test] b64 string encode length : OK
+
+[Base64Test] b64 string roundtrip : OK
+
+[Base64Test] b64 bytes roundtrip length : OK
+
+[Base64Test] b64 bytes roundtrip first : OK
+
+[Base64Test] b64 bytes roundtrip last : OK
+
+[Base64Test] b64 buf encodeToString : OK
+
+[Base64Test] b64 string decodeString : OK
+
+[Base64Test] b64 stream encode roundtrip : OK
+
+[Base64Test] b64 stream pipe roundtrip : OK
+
+[Base64Test] all groups done
+
+===== RegExpTest =====
+
+[RegExpTest] search found : OK
+
+[RegExpTest] group0 value : OK
+
+[RegExpTest] group1 : OK
+
+[RegExpTest] group2 : OK
+
+[RegExpTest] length bytes : OK
+
+[RegExpTest] end = index+length : OK
+
+[RegExpTest] match anchored at head : OK
+
+[RegExpTest] match from head ok : OK
+
+[RegExpTest] isMatch true : OK
+
+[RegExpTest] isMatch false : OK
+
+[RegExpTest] static isMatch : OK
+
+[RegExpTest] static search group : OK
+
+[RegExpTest] star all : OK
+
+[RegExpTest] star zero : OK
+
+[RegExpTest] plus need one : OK
+
+[RegExpTest] plus ok : OK
+
+[RegExpTest] opt yes : OK
+
+[RegExpTest] opt no : OK
+
+[RegExpTest] rep n fail : OK
+
+[RegExpTest] rep n ok : OK
+
+[RegExpTest] rep n of longer : OK
+
+[RegExpTest] rep n comma : OK
+
+[RegExpTest] rep n m : OK
+
+[RegExpTest] lazy star zero : OK
+
+[RegExpTest] lazy plus stop : OK
+
+[RegExpTest] greedy plus eat : OK
+
+[RegExpTest] lazy rep range : OK
+
+[RegExpTest] class set : OK
+
+[RegExpTest] class negate : OK
+
+[RegExpTest] class range : OK
+
+[RegExpTest] class dash literal : OK
+
+[RegExpTest] digit class : OK
+
+[RegExpTest] non digit : OK
+
+[RegExpTest] word class : OK
+
+[RegExpTest] non word : OK
+
+[RegExpTest] space class : OK
+
+[RegExpTest] non space : OK
+
+[RegExpTest] dot in class : OK
+
+[RegExpTest] dot in class no digit : OK
+
+[RegExpTest] escaped dot : OK
+
+[RegExpTest] escaped dot no comma : OK
+
+[RegExpTest] caret head only : OK
+
+[RegExpTest] caret ok : OK
+
+[RegExpTest] dollar tail only : OK
+
+[RegExpTest] dollar ok : OK
+
+[RegExpTest] word boundary count : OK
+
+[RegExpTest] boundary find : OK
+
+[RegExpTest] non boundary inside : OK
+
+[RegExpTest] multiline caret : OK
+
+[RegExpTest] no multiline caret : OK
+
+[RegExpTest] non capture : OK
+
+[RegExpTest] alt value : OK
+
+[RegExpTest] alt last group : OK
+
+[RegExpTest] nest g1 : OK
+
+[RegExpTest] nest g2 : OK
+
+[RegExpTest] nest g3 : OK
+
+[RegExpTest] groupCount : OK
+
+[RegExpTest] optional absent : OK
+
+[RegExpTest] optional empty text : OK
+
+[RegExpTest] optional present : OK
+
+[RegExpTest] positive lookahead : OK
+
+[RegExpTest] negative lookahead skip : OK
+
+[RegExpTest] lookahead not consume : OK
+
+[RegExpTest] backref found : OK
+
+[RegExpTest] backref value : OK
+
+[RegExpTest] backref group : OK
+
+[RegExpTest] backref no false hit : OK
+
+[RegExpTest] replace all with groups : OK
+
+[RegExpTest] matchAll count : OK
+
+[RegExpTest] matchAll item0 : OK
+
+[RegExpTest] matchAll item1 : OK
+
+[RegExpTest] matchAll item2 : OK
+
+[RegExpTest] split count : OK
+
+[RegExpTest] split head : OK
+
+[RegExpTest] split tail : OK
+
+[RegExpTest] escape roundtrip : OK
+
+[RegExpTest] escape plus literal only : OK
+
+[RegExpTest] escape plus match : OK
+
+[RegExpTest] utf8 repeat : OK
+
+[RegExpTest] utf8 byte index : OK
+
+[RegExpTest] dot eats whole char : OK
+
+[RegExpTest] dot zh value : OK
+
+[RegExpTest] class zh literal : OK
+
+[RegExpTest] zh mixed capture : OK
+
+[RegExpTest] zh mixed digit group : OK
+
+[RegExpTest] unclosed paren throws : OK
+
+[RegExpTest] bad repeat throws : OK
+
+[RegExpTest] star at start throws : OK
+
+[RegExpTest] valid pattern still ok : OK
+
+[RegExpTest] all groups done
+
+===== MiTest.fun (mimalloc host allocator) =====
+
+--- variant: enabled (mimalloc takeover) ---
+
+  [PASS] enabled() == true
+
+  [PASS] version() >= 30500 (v3.5)
+
+  [PASS] baseline current > 0 (VM itself on mimalloc)
+
+  [PASS] baseline peak >= current
+
+  [PASS] committed > 0
+
+  [PASS] reserved >= committed
+
+  [PASS] alloc 1M+4M != 0
+
+  [PASS] i64 roundtrip on mimalloc block
+
+  [PASS] current rises >= 5MiB after 1M+4M
+
+  [PASS] peak >= current
+
+  [PASS] requested not decreased
+
+  [FAIL] current falls >= 4MiB after free+collect
+
+  [PASS] collect(false) safe
+
+===== MiTest end =====
+
+===== AttributeExcludeTest.fun (@Exclude PreCompile) =====
+
+  visible() 正常编译执行
+
+===== AttributeExcludeTest end =====
+
+==== AttributeRuntimeTest 开始 ====
+
+[AttrRT] 触发: _enter_/_exit_ 各执行一次 : OK
+
+[AttrRT] 触发: 方法体副作用生效 : OK
+
+[AttrRT] 触发: 带返回值方法返回值正确 : OK
+
+[AttrRT] 触发: 带返回值方法打点完整 : OK
+
+[AttrRT] 多标签: enter 正序 + exit 逆序 : OK
+
+[AttrRT] 查询: 字段 hp 命中 1 条 : OK
+
+[AttrRT] 查询: 参数注入 title : OK
+
+[AttrRT] 查询: 参数注入 min : OK
+
+[AttrRT] 查询: 参数注入 max : OK
+
+[AttrRT] 查询: protected 字段命中 : OK
+
+[AttrRT] 查询: 未命中字段返回空数组 : OK
+
+[AttrRT] 查询: 类级 @Serializable 命中 1 条 : OK
+
+[AttrRT] 查询: 类级实例可下行转型 : OK
+
+[AttrRT] 查询: 方法 update 命中 1 条 : OK
+
+[AttrRT] 查询: 方法 tick 命中 2 条 : OK
+
+[AttrRT] 查询: 未命中方法返回空数组 : OK
+
+[AttrRT] 查询: 非法类名返回空数组 : OK
+
+[AttrRT] 序列化: @Serializable 类正常展开 : OK
+
+[AttrRT] 序列化: 反向填充还原 : OK
+
+==== AttributeRuntimeTest 结束 ====
+
+[InstanceAttrTest] T1a default field built (ClassA.instance) : OK
+
+[InstanceAttrTest] T1b initializer ran (count=7) : OK
+
+[InstanceAttrTest] T1c method call mutates state (7+5=12) : OK
+
+[InstanceAttrTest] T2a custom field built (ClassB.inst) : OK
+
+[InstanceAttrTest] T2b same instance across accesses : OK
+
+[InstanceAttrTest] T2c method call on custom field : OK
+
+[InstanceAttrTest] T3 new instance isolated (99 vs 12) : OK
+
+[InstanceAttrTest] T4a static field writable : OK
+
+[InstanceAttrTest] T4b restored : OK
+
+[InstanceAttrTest] all done
+
+===== MqttTest start =====
+
+========== A: 剩余长度编码 ==========
+
+[MqttTest] A0 rl size 1-byte bound : OK
+
+[MqttTest] A0 rl size 2-byte bound : OK
+
+[MqttTest] A0 rl size 3-byte bound : OK
+
+[MqttTest] A0 rl size 4-byte bound : OK
+
+[MqttTest] A1 encode 0 : OK
+
+[MqttTest] A2 encode 127 : OK
+
+[MqttTest] A3 encode 128 : OK
+
+[MqttTest] A4 encode 16383 : OK
+
+[MqttTest] A5 encode 16384 : OK
+
+[MqttTest] A6 encode 2097151 : OK
+
+[MqttTest] A7 encode 2097152 : OK
+
+[MqttTest] A8 encode 268435455 : OK
+
+[MqttTest] A9 encode -1 -> Protocol(1) : FAIL
+
+[MqttTest] A10 encode 268435456 -> Protocol(1) : FAIL
+
+========== B: 剩余长度解码 ==========
+
+[MqttTest] B1 decode 0 : OK
+
+[MqttTest] B2 decode 127 : OK
+
+[MqttTest] B3 decode 128 : OK
+
+[MqttTest] B4 decode 16383 : OK
+
+[MqttTest] B5 decode 16384 : OK
+
+[MqttTest] B6 decode 2097151 : OK
+
+[MqttTest] B7 decode 2097152 : OK
+
+[MqttTest] B8 decode 268435455 : OK
+
+[MqttTest] B9 decode spec example 321 : OK
+
+[MqttTest] B10 decode incomplete -> -1 : OK
+
+[MqttTest] B11 decode over 4 bytes -> -2 : OK
+
+========== C: CONNECT 编码 ==========
+
+[MqttTest] C1 connect default flags : OK
+
+[MqttTest] C2 connect with user/pass : OK
+
+[MqttTest] C3 connect default clientId : OK
+
+[MqttTest] C4 connect no clean / no keepalive : OK
+
+========== D: PUBLISH/SUB/UNSUB/PING/DISCONNECT 编码 ==========
+
+[MqttTest] D1 publish qos0 : OK
+
+[MqttTest] D2 publish qos1 retain : OK
+
+[MqttTest] D3 subscribe : OK
+
+[MqttTest] D4 unsubscribe : OK
+
+[MqttTest] D5 pingreq : OK
+
+[MqttTest] D6 disconnect : OK
+
+========== E: CONNACK/SUBACK/ACK/PINGRESP 编码 ==========
+
+[MqttTest] E1 connack accepted : OK
+
+[MqttTest] E2 connack rejected rc=5 : OK
+
+[MqttTest] E3 suback : OK
+
+[MqttTest] E4 puback : OK
+
+[MqttTest] E5 pingresp : OK
+
+[MqttTest] E6 unsuback : OK
+
+========== F: 编解码往返 ==========
+
+[MqttTest] F1 parse type publish : OK
+
+[MqttTest] F2 parse flags qos1+retain : OK
+
+[MqttTest] F3 roundtrip topic : OK
+
+[MqttTest] F4 roundtrip text : OK
+
+[MqttTest] F5 roundtrip qos : OK
+
+[MqttTest] F6 roundtrip packetId : OK
+
+[MqttTest] F7 roundtrip retain : OK
+
+[MqttTest] F8 incomplete -> null : OK
+
+[MqttTest] F9 type 0 -> Protocol(1) : FAIL
+
+[MqttTest] F10 rl over 4 bytes -> Protocol(1) : FAIL
+
+[MqttTest] F11 publish qos3 -> Protocol(1) : FAIL
+
+========== G: mock broker 回环 ==========
+
+[MqttTest] G1 connect -> connected : OK
+
+[MqttTest] G2 subscribe granted qos : OK
+
+[MqttTest] G3 broker saw subscribe : OK
+
+[MqttTest] G4 qos0 echo roundtrip : OK
+
+[MqttTest] G5 qos1 echo roundtrip : OK
+
+[MqttTest] G6 ping roundtrip : OK
+
+[MqttTest] G7 broker saw clientId : OK
+
+[MqttTest] G8 broker saw last publish : OK
+
+[MqttTest] G9 disconnect -> not connected : OK
+
+[MqttTest] G10 broker exited cleanly : OK
+
+========== H: CONNACK 拒绝 ==========
+
+[MqttTest]  : FAIL
+
+===== MqttTest end : pass=57 fail=6 =====
+
+===== EventTest start =====
+
+  some_event 事件触发
+
+[PASS] on + emit 触发匿名监听器
+
+  listener1 arg1 参数 arg2 参数
+
+  listener2 arg1 参数 arg2 参数
+
+[PASS] 双监听器按序触发（listenerCount=2）
+
+[PASS] 成员函数引用注册：触发 2 次且收到参数
+
+  data Node.js,42,2.5
+
+[PASS] emit 3 个参数（跨类型实参）
+
+  [once anon] tick fired
+
+[PASS] once 触发一次后自动移除
+
+[PASS] 无监听器 emit 返回 false
+
+  other fired
+
+[PASS] off 移除指定监听器（同引用）
+
+[PASS] off 未找到返回 false
+
+[PASS] removeAllListeners(key) 只清该 key
+
+[PASS] removeAllListeners() 清空全部
+
+[PASS] listeners 返回监听器副本
+
+[PASS] eventNames 含 x/y
+
+  [全局] connection from 全局
+
+  [全局] connection from 再次
+
+[PASS] Event.on / Event.emit 全局注册触发
+
+[PASS] globalEmitter 单例身份
+
+[PASS] 全局与实例互不干扰
+
+[PASS] 监听器参数少于实参（对齐丢弃多余）
+
+[PASS] 监听器参数多于实参（缺参补 null）
+
+  selfRm fired once
+
+[PASS] emit 期间 off 自身（快照容错）
+
+===== EventTest end =====
+
+===== LeakScenarios start =====
+
+bigBig length=1024
+
+[CKPT S0-baseline] objs=8493 totA=9000 totF=324 gcCyc=0 miCur=235143168 miCom=164499456
+
+[CKPT S1-strings-manual] objs=158513 totA=159020 totF=324 gcCyc=0 miCur=238288896 miCom=177934336
+
+[CKPT S1b-bigstrings-manual] objs=178533 totA=179040 totF=324 gcCyc=0 miCur=238288896 miCom=231411712
+
+[CKPT S2-boxed-manual] objs=184553 totA=187060 totF=2324 gcCyc=0 miCur=238288896 miCom=232525824
+
+[CKPT S3-closures-manual] objs=204574 totA=207081 totF=2324 gcCyc=0 miCur=238288896 miCom=234622976
+
+S5 coroDead=0
+
+[CKPT S5-coroutines-manual] objs=205598 totA=208105 totF=2324 gcCyc=0 miCur=238288896 miCom=250613760
+
+gc-first-collect freed=0
+
+[CKPT S6-gc-first-collect] objs=205621 totA=208128 totF=2324 gcCyc=1 miCur=241434624 miCom=255856640
+
+[CKPT S7-gc-strings-1] objs=205619 totA=358148 totF=302368 gcCyc=2 miCur=245628928 miCom=261623808
+
+[CKPT S8-gc-strings-2] objs=205620 totA=508168 totF=602406 gcCyc=3 miCur=245628928 miCom=261623808
+
+[CKPT S9-gc-closures] objs=205620 totA=528189 totF=642448 gcCyc=4 miCur=245628928 miCom=261623808
+
+===== LeakScenarios end acc=43109500 =====
+
+Compile + C VM run completed.

@@ -56,6 +56,7 @@ internal static class Program
         ("CommentSpaceNegTest",        Path.Combine("SLangCore", "test", "Other", "CommentSpaceNegTest", "CommentSpaceNegTest")),
         ("DollarSubscriptTest",        Path.Combine("SLangCore", "test", "Other", "DollarSubscriptTest", "DollarSubscriptTest")),
         ("DollarSubscriptNegTest",     Path.Combine("SLangCore", "test", "Other", "DollarSubscriptNegTest", "DollarSubscriptNegTest")),
+        ("SwitchPipeNegTest",          Path.Combine("SLangCore", "test", "Other", "SwitchPipeNegTest", "SwitchPipeNegTest")),
         ("PlatformAotNegTest",         Path.Combine("SLangCore", "test", "Other", "PlatformAotNegTest", "PlatformAotNegTest")),
         ("PlatformNegTest",            Path.Combine("SLangCore", "test", "Other", "PlatformNegTest", "PlatformNegTest")),
         ("PlatformOverrideNegTest",    Path.Combine("SLangCore", "test", "Other", "PlatformOverrideNegTest", "PlatformOverrideNegTest")),
@@ -716,6 +717,21 @@ internal static class Program
                 ("MetaCoreInlineLambdaBodyForbiddenCoroutine", 3),
                 ("MetaCoreInlineLambdaBodyForbiddenSelfReference", 2),
                 ("MetaCoreInlineLambdaBodyForbiddenExceptionFrame", 1),
+            }
+        },
+        new NegativeFrontCase
+        {
+            ArgName = "SwitchPipeNegTest",
+            ExportModuleName = "SwitchPipeNegTest",
+            // case 多值分隔符只认逗号(2026-12-22):
+            //   case 1|2 / case 1||2 / case is Dog|Cat → 分隔符拦截 3 次
+            //   case is Dog,Cat                       → is 形态不接受多值 1 次
+            //   case 1,"a"                            → 逗号多值元素类型必须相同 1 次
+            ExpectedLids = new[]
+            {
+                ("NodeStructParseCaseMultiValueSeparator", 3),
+                ("NodeStructParseCaseClassName", 1),
+                ("NodeStructParseType", 1),
             }
         },
         new NegativeFrontCase

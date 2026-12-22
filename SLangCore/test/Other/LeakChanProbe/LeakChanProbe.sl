@@ -86,7 +86,7 @@ LeakChanProbe
     static void run()
     {
         Console.println( "===== LeakChanProbe start =====" )
-        Memory.setMode( 1 )
+        Memory.setMode( MemoryMode.MODE_GC )
         ch = Channel<object>( 1 )
         ch.send( 0 )
         Console.println( "diag init count=" + ch.count.toString() )

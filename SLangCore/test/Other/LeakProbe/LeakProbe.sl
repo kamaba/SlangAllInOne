@@ -134,8 +134,7 @@ LeakProbe
         ckpt( "S5-coroutines-manual" )
 
         # 切 GC 模式：collect 一次性回收 MANUAL 期垃圾，观察回收量
-        # 注：MODE_GC 是 const 常量，直接传参触发 const→非const 形参规则，用字面量 1
-        Memory.setMode( 1 )
+        Memory.setMode( MemoryMode.MODE_GC )
         Int32 freed = Memory.collect()
         Console.println( "gc-first-collect freed=" + freed.toString() )
         ckpt( "S6-gc-first-collect" )

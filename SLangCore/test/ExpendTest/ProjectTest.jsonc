@@ -77,7 +77,8 @@
   },
   "references": [
     { "path": "./lib/Core.module.slb" },
-    { "path": "./lib/Std.module.slb" }
+    { "path": "./lib/Std.module.slb" },
+    { "path": "../../../../plugin/python_cpython/package/PythonCpython.module.slb" }
   ],
   "struct": [
   ],

@@ -1,0 +1,11 @@
+﻿=== Front compile (in-process) ===
+Front: compile -e ir -p LeakScenarios.jsonc --export-mode memory --no-banner
+slang.exe : [FAIL] project anchor not found: D:\project\lang\SlangAllInOne\SLangCore\test\ExpendTest\LeakScenarios.json
+c
+所在位置 行:15 字符: 5404
++ ... M = 'dumb'; & D:\project\lang\SlangAllInOne\out\host\slang.exe LeakSc ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([FAIL] project ...Scenarios.jsonc:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Front compile failed (no error was counted; see [FAIL] lines above)

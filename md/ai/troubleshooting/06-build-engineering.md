@@ -547,3 +547,54 @@
 - **验证**：Debug（解释器）与 Release（JIT ON，`VM_JIT_ENABLE:BOOL=ON` 确认）双 VM 跑新 `ProjectTest.slb`，`powExpressionTest` 11/11 断言 OK（2\*\*10==1024、左结合 2\*\*3\*\*2==64、2\*3\*\*4==162、整数负指数 2\*\*-3==0、-2\*\*2==4、浮点 2.0\*\*0.5、Int64 域 2\*\*40），全库 0 FAIL。
 - **全套件回归附记（两个非本因失败，均实证存量）**：① SpecialTest 批量「先全编译后全跑」exit 1 死在 CPlusClangTest——SLCpp.dll 等块产物是**共享部署位后编译覆盖**，须「运行前最后编译本工程」（BenchMark.jsonc 注释明文约定）；单独重编译后立即跑 = 全绿（CPlusClang 32/32、Masm 14、Python 13、Php 13、Go 16、JsQuickjs 8、Process 33）。② BenchMark exit 1 死在 JavaBench：stderr `[sljh-veh] JNI_CreateJavaVM forensics + 0xc0000005`，与 11-29 改动前基线 run_stderr.log 崩溃签名完全一致（SpecialTest 的 JavaTest 本就因「未装 JDK 运行期报错」注释停用）——java_hotspot 插件本机既有问题；SL 侧全部基准值与基线逐字节一致（nqueens 2680/sieve 78498/quicksort 161115501280132/matmul 2450250000/mandelbrot 2256993），证明优先级平移未改既有语义。另：`run <相对名>.slb` 文件不存在时静默 exit 0（空跑只有横幅），排障时务必用绝对路径。
 - **通用教训**：① **重编号枚举/改公共头后，增量构建产物必须先验版本横幅/关键行为再跑用例**（版本号不一致=不同代产物，跑出来的红绿都不可信）；② 「测试段静默缺失 + exit 0」先查**实际装载的文件**（VM 横幅/日志或文件 mtime），别急着怀疑代码——本轮 pow 段缺失的第一嫌疑应是装载了旧模块；③ `**` 落地链（Front 优先级平移 3..7→4..8、C VM sign=10 三执行路径、JIT helper 直通、调试器 pow 层、MLIR 显式 Fail 白名单拦截）详见 `md/syntax/operator.md` §2.1 与 `MLIR_AOT_实现与待办.md` §3.3。
+
+### [2026-12-22] Math 库 M1–M5（Formula / Validate / Interval / Matrix 扩展 / 定理库）落地五坑：缺 `-e ir` 导出 Pending 假成功 + 新产物名 `<M>.slb` 与测试 lib 引用漂移 + 方法名撞同类局部变量/参数名 + 保留名三连 + 常量折叠不能回退节点表
+
+- **背景**：设计提案 `csimple_lang/md/SLang-数据验证与矩阵公式设计.md` v0.2 定稿落点改为 **Math 库纯 SL**（零 C VM / 零前端改动），按 M1（`Formula.sl`）/ M2（`Validate.sl`）/ M3（`Interval.sl`）/ M4（`Matrix.sl` 追加）/ M5（`test/MathTest` 五份用例）实施。全部登记 `Math.jsonc`（`compileFiles.files[]` + `struct[].children`，`buildVersion` 0→1）。
+- **坑 1（导出 Pending = 假成功）**：`SimpleLanguageFront.exe compile -p Math.sp --no-banner --format binary+json` 输出 `Compile completed.` 且 0 Error，但汇总里是 `[Pending] Export time` —— **Export 阶段根本没跑**，产物 `out/export/Math/Math.module.slb` 仍停在 12-05。必须加 `-e ir`（`--export ir`）才进入 Export 阶段。判据：编译后**核对产物 mtime**，别只看 `Compile completed.`。
+- **坑 2（产物名 + 引用漂移）**：release Front 下 `--format binary+json` 打印 `json export disabled, format 'binary+json' treated as binary`，实际只写 **`out/export/<M>/<M>.slb`**（不写 `.module.json`、也不写 `.module.slb`）。而测试工程 `ProjectTest.jsonc` 引用 `./lib/<M>.module.slb` → 必须把 `Core.slb / Std.slb / Math.slb` **三者一并**拷成 `lib/<M>.module.slb`；只换 Math 会得到「新模块 + 旧依赖」引用漂移。与 [2026-12-05] 「陈旧遮蔽假绿」同族（VM 装载候选链优先同名 `*.module.slb`）。
+- **坑 3（方法名撞同类局部变量/参数名）**：新增短名 `det()` 后，`determinant()` 内的局部变量 `det` 让解析报 `MetaCoreCallNotFoundNotFound4: not found functon by [det]`（Line 186）——**方法名与同类内局部变量/参数名同名会污染调用解析**；同理 `col/row` 与既有 `minorMatrix(row, col)` 参数撞名。修法：新增方法前先扫同类内局部/参数名；本轮改 `colOf/rowOf` + `determinant` 内局部 `det`→`acc`。
+- **坑 4（保留名三连）**：`bind` 作方法名 → `FileMetaClassClass5`「有其它未知类型在class中」+ 随后 File 层 `Index out of range` 连锁（改 `bindVar` / `bindValue`）；`set` 为保留名（用 `put` / `withCode`）；`check` 为保留名（`check1/check2/check3/checkValues/checkNamed`，且返回 `void`，结果看 `ok()` / `errorCount()`）。
+- **坑 5（throw 与常量折叠）**：① `throw` 只能在声明 `throws` 的方法内（`verifyT5` 内联 requires 后漏声明 → 3 个 `MetaCoreTryCatchStatementThrowThrows` Error），抛的值必须 `enum extends Error`；② 常量折叠**不能回退节点表长度**——`newNode` 以 `nCount` 为索引 `add` 进并行 `List`，回退 `nCount` 会让后续 `add` 与索引错位；改为「复用左常量节点写入折叠值 + 右节点留作不可达孤儿 + `foldCount` 计数」，`nodeCount()` 因此含孤儿节点；除零/模零/溢出/NaN 一律不折叠（保留运行期错误协议，用 `x - x == 0` 判有限）。
+- **附：测试期望写错**：`Interval.div([1,2],[3,4])` 断言 hi=1.0 失败，手算正确值是 2/3（区间除法取四端点商的极值）——实现对、期望错；用例失败先手算核验再改代码。
+- **验证**：Math 模块 0 Error 导出 `Math.slb`；`csimple_lang.exe run out/export/MathTest/MathTest.slb`（CWD = 测试工程目录）→ Formula **47/0**、Validate **28/0**、Interval **35/0**、MatrixExt **38/0**、TheoremProbe **14/0**（T1–T12 + T12 Matrix 对照）；存量同场 ComplexTest 41/0、MathRTest 81/0、Matrix3x3/4x4/Big/FFIMath 正常结束。
+- **通用教训**：① 「编译完成」不等于「产物已更新」——任何编译流程都要**核对产物 mtime / 导出阶段是否 Pending**；② 新模块与依赖模块必须**同批同步**到消费方 lib，否则引用漂移会以「调用点 link parse failed / 段静默缺失」形式出现；③ SL 侧新增 API 命名前先扫两类冲突：语言保留名（`bind/set/check/get/as/data`）与**同类内既有局部变量/参数名**；④ 需要「try 块内 ret」的写法不稳，改「局部变量 + `label{}catch{}` + 末尾统一 ret」可避开 label 内 ret 的解析风险。
+
+### [2026-12-22] §9.2.1 多项式化简 / `Formula.diffZero` 补齐：两侧变量必须过共享名表 + 项表/变量池表示 + 三处 SL 写法规避（无 `static const Float` / 无 `bool.toString()` / 循环内不写 ret）
+
+- **背景**：M1–M5 首轮把 §9.2.1（SymPy 式"差值归零"恒等式判定）标为未实施，本轮补齐：新增 `Lib/Math/FormulaPoly.sl`（`FormulaPolyNames` + `FormulaPoly`），`Formula.sl` 增 `diffZero / canSimplify / isIdentity / rest / restTermCount / polyEps` 与 `diffMode` 字段；`Math.jsonc` 登记第 4 个新文件（`compileFiles.files[]` + `struct[].children`），`buildVersion` 1 → 2。
+- **坑 1（两侧 slot id 不可比）**：`diffZero` 的 lhs / rhs 各自 `Formula.compile`，变量 slot 下标互相独立；若直接拿 slot 当单项式变量 id，"同类项"永远合不上（`a+b` vs `b+a` 判不出恒等）。修复：引入共享名表 `FormulaPolyNames.slotOf(name)`（首次出现即分配 id），`toText` 反查名字输出。
+- **坑 2（表示选型）**：多项式 = 项表（`tCoef/tStart/tCount`）+ 变量池（`pVar/pPow`）并行 List，签名内变量按 id 升序去重；同类项合并走 `sameSigWith` 线性查（`addMonoFrom`），乘法走逐对 `mergeInto`（幂次相加）后合并。恒等式场景规模小，O(n²) 足够；防爆炸硬闸 = `POW_LIMIT`(64) / `TERM_LIMIT`(4096)，超限直接 `canSimplify() == false`（不报错不抛）。
+- **坑 3（三处 SL 写法规避）**：① 全库无 `static const Float64` 先例 → 零阈值改静态方法 `Formula.polyEps()` 返回字面量 1e-9；② 无 `bool.toString()` 先例 → `toString()` 内用 `"0"/"1"` 字符串标志拼串（直接写 `polyOk.toString()` 有编译风险）；③ 循环内不写 `ret`——`addMonoFrom` 用 `lvHit` 命中标记、`mulPoly/powInt` 用 `lvGo` 标志收敛，规避循环 / label 内 ret 的解析风险。
+- **坑 4（不跨类引用静态常量）**：`FormulaPoly` 自带一份 `KIND_*`（与 `Formula.K_*` 同值），不写 `Formula.K_CONST` 这类跨类静态常量引用（无先例，风险未知）；节点表字段 `nKind/nLeft/nRight/nConst/nSlot/nRoot` 是 public，可直接读。
+- **坑 5（语义边界）**：非多项式结构（`/ %` 函数 比较 逻辑 三元 `!`、指数非常量 / 非整数 / 负）一律 `canSimplify() == false` + `isIdentity() == false`，不乐观化简；某侧编译失败时保留 `errorKind/errorPos/errorMsg` 并加 `lhs:` / `rhs:` 前缀；`diffZero` 结果实例 `eval()` 直接返回 `Syntax` 错误值（无节点表）。
+- **验证**：Math 模块编译 0 Error（仅 `_init_` 未标 override 的既有 Warning）→ `Math.slb` 更新 → Core/Std/Math 三件套同步到 `test/MathTest/lib/*.module.slb` → 编译 `MathTest.slb`（`compile -p ProjectTest.sp --no-banner --format binary+json -e ir`）→ Debug（解释器）与 Release（JIT ON）双 VM 运行结果逐位一致：**Formula 68/0**（新增 21 条 diffZero 断言）、Validate 28/0、Interval 35/0、MatrixExt 38/0、TheoremProbe 14/0，存量 ComplexTest 41/0、MathRTest 81/0；`rest()` 抽样输出 `2*b`（`a+b` vs `a-b`）、恒等式为 `"0"`。
+- **通用教训**：① 跨表达式做"同类项合并"类判定时，**标识必须先归一到共享符号表**，否则各自的下标体系会让等价判定恒为假；② 纯 SL 写数值/布尔字符串拼接前先查全库先例（无 `static const Float`、无 `bool.toString()` 就别用），用最笨的字符串标志与静态方法兜住；③ 展开类算法必须带硬上限（指数 / 项数）并以"不可化简"而非异常收口——验证工具宁可退回运行期示例化，也不能给出错误的"恒等"结论。
+
+### [2026-12-22] 矩阵热路径下沉 C 系统方法（8 个 `vm_sys_math_matrix_*`）：先插桩取数据 → 方式③ 落点 → SL 参考实现 + `nativeEnabled` 交叉校验
+
+- **背景**：M1–M5 首轮把矩阵扩展做成纯 SL（设计文档 §10.3 标注"热路径下沉需实测插桩数据"）。本轮按用户要求推进 C VM 侧改动，执行顺序固定为 **插桩 → 动 C → 交叉校验 → 双 VM 回归**。
+- **插桩落点**：新建独立基准工程 `SLangCore/test/MathBench/`（`MatrixBench.sl` + `MathBench.jsonc/.sp`，引用 `../MathTest/lib/*.module.slb`），**不把基准塞进 MathTest**（避免污染回归计数与耗时）；计时用 `OS.Timer.clockMicros()`；矩阵取严格对角占优（对角 n+1、非对角 1）避免奇异早退污染计时。
+- **基线数据（单次耗时，Debug 解释器 / Release JIT）**：`det` n=7 **803 ms / 75 ms**（递归 O(n!)，n≥8 不可用）、`inverse` n=32 107 ms / 12.5 ms、`emul` n=128 21 ms / 2.6 ms、`norm` n=128 11 ms / 2.9 ms、`allFinite` n=128 14 ms / 1.2 ms、`trace` n=128 1.1 ms / 0.12 ms、切片 4.8 ms / 0.49 ms；对照 C 的 `mul` n=32 仅 0.14 ms / 0.026 ms。结论：SL 循环确为瓶颈，且 `det` 的递归阶乘复杂度是首要问题。
+- **坑 1（落点选择）**：选方式③（主工程符号，`array_system_method.c`）而非方式②（扩展 DLL）：参数全是 `Array<object>`，不需要 VMObject 成员内存镜像；且**不新建 `.c` 文件**，直接追加到既有 `array_system_method.c`，规避 R6「`CMakeLists.txt` 漏登记 → LNK2019」与新增 vcxproj 的成本。
+- **坑 2（符号必须进导出表）**：8 个函数在 `array_system_method.h` 补 `SLVM_FUNC_EXPORT` 声明；漏了就是 `system call not registered in cvm`（仅 warning，运行期调用才失败）——回归时**必须 grep 运行日志**确认无该告警，不能只看用例 PASS。
+- **坑 3（pop 顺序 / 变更序号）**：`params` 顺序 = 压栈顺序，**栈顶是最后一个参数**（如 col/row 是 `j, cols, rows, r, a`）；写紧凑缓冲后手工 `++r_arr->mutation_seq`，否则 `getSlice` 缓存不失效。
+- **坑 4（无 SL 自动 fallback）**：systemCalls 注册失败不会退回 SL 方法体。因此 SL 侧**保留纯 SL 参考实现**（`determinant` / `traceSL` / `normSL` / `allFiniteSL` / `emulSL` / `colOfSL` / `rowOfSL` / `inverseSL`）+ `Matrix.nativeEnabled`（默认 true）开关，既是交叉校验手段，也是老 VM 二进制 + 新模块的兜底。
+- **坑 5（语义对齐）**：非方阵 `det/trace` → 0、奇异 `inverse` → null 由 **SL 包装层**拦截；C 侧只做兜底校验并返回 `FALSE`（参数/长度非法）。`det` 改 LU（主元为 0 → 0），与递归展开在小阶互为印证但**不保证逐位相同**；`norm` 保持 Float32 累加 → `(float32)sqrt((float64)acc)` 与 `Mathd.sqrt` 同源；`allFinite` 保持 `v - v != 0` 判定。
+- **坑 6（Front 零改动）**：注册完全由 `Math.jsonc` `systemCalls[].cvmFunction` 符号名驱动（CVM `GetProcAddress/dlsym` 动态接线），**`Front/Define.cs` 无需新增枚举**（R7 修正版，file / net 系已验证）。
+- **验证**：
+  - C VM `Debug` / `Release` 双配置 MSBuild 重编（`MSBuild build\csimple_lang.vcxproj /p:Configuration=Debug|Release /p:Platform=x64 /m`）**0 error / 0 warning**（cmake 不在 PATH，用 VS 自带 MSBuild）；
+  - Math 模块重编 → `Math.slb` 更新 → Core/Std/Math 同步 `test/MathTest/lib/*.module.slb` → `MathTest.slb` 重编；
+  - **Debug（解释器）与 Release（JIT ON）结果逐位一致**：MatrixExt **48/0**（新增 10 条原生 vs 纯 SL 交叉校验 + 递归 det 印证）、Formula 68/0、Validate 28/0、Interval 35/0、TheoremProbe 14/0、ComplexTest 41/0、MathRTest 81/0；日志无 `system call not registered` / `vmDll import not preloaded`。
+  - 复测（同进程切换 `nativeEnabled`）：`inverse` n=32 105.5 ms→0.28 ms（~382×）/ 26.3 ms→0.038 ms（~691×）；`det` n=7 757.6 ms→0.023 ms（~32,900×）/ 79.0 ms→0.005 ms（~15,800×）；`norm` n=128 ~221× / ~172×；`emul` n=128 ~31× / ~100×。原生路径新可用规模：`inverse` n=64 ≈ 1.4 ms / 0.23 ms，`det` n=32 ≈ 0.05 ms / 0.007 ms。
+- **坑 7（BaseTest 既有崩溃，与本轮无关）**：编译并运行 `SLangCore/test/BaseTest`（产物落在 `out/export/ProjectTest/ProjectTest.slb`）
+  在 **Debug 与 Release 均崩在同一位置**（EnumTest 的 attribute 段，输出同为 939 行、退出码 `-1073741819`）。
+  定性方法：**回退本轮两个 C 文件（`git checkout -- array_system_method.c/.h`）→ 重编 Debug → 复跑**，崩溃位置/行数/退出码完全一致
+  → 判定为既有缺陷（非本轮引入）。另注：BaseTest 自带 `lib/Core.module.slb` 为 12/7 版本，与当前 Core 源可能不同步，
+  后续排查该崩溃时先同步 lib 再复现。
+- **坑 8（`Copy-Item` 保留时间戳 → MSBuild 增量漏编）**：定性对照做完后用 `Copy-Item` 把备份的 `.c/.h` 拷回，
+  **目标文件保留源文件旧 mtime**（早于回退版的编译时刻），MSBuild 判定无需重编 → Debug 二进制里仍是**回退版对象**，
+  表现为「原生断言全 FAIL（MatrixExt 16/32）而 Release 48/0 正常」这种**同一份源码两配置结果不一致**的假象。
+  修复：恢复源码后显式刷新时间戳（`$_.LastWriteTime = Get-Date`）再重编，并把两个配置都重编一遍。
+  教训：任何"备份→回退→恢复"的对照流程，**恢复后必须 touch 源文件 + 双配置重编 + 复跑回归**，否则结论建立在错配的二进制上。
+- **通用教训**：① 下沉前必须先有**独立基准工程 + 数字**，否则"感觉慢"会下沉错方法（本轮 `det` 的阶乘复杂度就是数据暴露出来的）；② 下沉类改动要**同时留下纯 SL 参考实现与开关**——既是交叉校验（原生 vs SL 数值对拍）也是无原生环境兜底；③ systemCalls 的失败是**运行期静默 warning**，回归必须 grep 日志而非只看断言；④ 下沉后剩余耗时往往转移到**对象分配**（本轮 `emul` 的结果 Matrix 分配 + 清零），下一刀应先看分配而不是继续优化算子；⑤ 遇到疑似回归先做**回退对照**再下结论，且对照流程要闭环（touch + 双配置重编 + 复跑），避免"源码已恢复、二进制没跟上"。

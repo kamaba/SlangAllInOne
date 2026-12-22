@@ -5,7 +5,7 @@
     "desc": "Math library module - Math(Float64) / Mathf(Float32) / Mathh(Float16) + vectors, matrices, quaternion, big numbers",
     "mainVersion": 0,
     "subVersion": 2,
-    "buildVersion": 0,
+    "buildVersion": 2,
     "buildSubVersion": 0
   },
   "source": {
@@ -153,6 +153,20 @@
     // Matrix.sl 的 Array<Float32> 行主序缓冲批量下沉：矩阵乘 / 转置。
     { "name": "SystemMathMatMulFloat32",    "returnType": "void", "params": ["Array<object>", "Array<object>", "Array<object>", "Int32", "Int32", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matmul_float32" },
     { "name": "SystemMathTransposeFloat32", "returnType": "void", "params": ["Array<object>", "Array<object>", "Int32", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_transpose_float32" },
+
+    // ── Matrix 扩展热路径下沉（2026-12-22，array_system_method.c）──────
+    // 插桩依据：MathBench（Debug 解释器 / Release JIT 单次耗时）
+    //   det n=7 803ms/75ms（O(n!) 递归）· inverse n=32 107ms/12.5ms
+    //   emul n=128 21ms/2.6ms · norm/allFinite n=128 11ms/14ms
+    // SL 侧保留纯 SL 参考实现（Matrix.nativeEnabled = false 时启用）用于交叉校验。
+    { "name": "SystemMathMatrixDetFloat32",       "returnType": "Float32", "params": ["Array<object>", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matrix_det_float32" },
+    { "name": "SystemMathMatrixInverseFloat32",   "returnType": "bool",    "params": ["Array<object>", "Array<object>", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matrix_inverse_float32" },
+    { "name": "SystemMathMatrixNormFloat32",      "returnType": "Float32", "params": ["Array<object>", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matrix_norm_float32" },
+    { "name": "SystemMathMatrixTraceFloat32",     "returnType": "Float32", "params": ["Array<object>", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matrix_trace_float32" },
+    { "name": "SystemMathMatrixEmulFloat32",      "returnType": "void",    "params": ["Array<object>", "Array<object>", "Array<object>", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matrix_emul_float32" },
+    { "name": "SystemMathMatrixAllFiniteFloat32", "returnType": "bool",    "params": ["Array<object>", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matrix_all_finite_float32" },
+    { "name": "SystemMathMatrixColFloat32",       "returnType": "void",    "params": ["Array<object>", "Array<object>", "Int32", "Int32", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matrix_col_float32" },
+    { "name": "SystemMathMatrixRowFloat32",       "returnType": "void",    "params": ["Array<object>", "Array<object>", "Int32", "Int32", "Int32"], "isVariadic": false, "cvmFunction": "vm_sys_math_matrix_row_float32" },
 
     // ── List 逐元素变换（mathvec_vm_method_call.c，2026-12-05）──────────
     // Mathf.sl / Mathd.sl 的 List<T> 重载批量下沉：整批 C 循环/SSE2 快速核，
@@ -336,7 +350,15 @@
       // MatrixUtil（Float32 3x3/4x4 静态工具门面 + TRS/视图/投影）自
       // SLangRender\Matrix.sl 迁入（原为未编译草稿，类名避开通用 Matrix）
       { "path": "MatrixUtil.sl", "group": "math", "tag": "mat",  "ignore": false, "priority": 0 },
-      { "path": "Rect.sl",       "group": "math", "tag": "rect", "ignore": true, "priority": 0 }
+      { "path": "Rect.sl",       "group": "math", "tag": "rect", "ignore": true, "priority": 0 },
+
+      // ── 数据验证 / 公式 / 区间（2026-12-22 新增，纯 SL，零 C 改动）──
+      // 设计依据：csimple_lang/md/SLang-数据验证与矩阵公式设计.md v0.2（M1–M4）
+      { "path": "Interval.sl",   "group": "math", "tag": "verify", "ignore": false, "priority": 0 },
+      { "path": "Formula.sl",    "group": "math", "tag": "verify", "ignore": false, "priority": 1 },
+      { "path": "Validate.sl",   "group": "math", "tag": "verify", "ignore": false, "priority": 2 },
+      // 多项式化简 / 恒等式判定（§9.2.1，Formula.diffZero 依赖；须排在 Formula 之后）
+      { "path": "FormulaPoly.sl","group": "math", "tag": "verify", "ignore": false, "priority": 3 }
     ]
   },
   "compileFilter": {
@@ -392,7 +414,20 @@
       { "class": "Quaternion" },
       { "class": "Matrix" },
       { "class": "MatrixUtil" },
-      { "class": "Rect" }
+      { "class": "Rect" },
+      { "class": "Interval" },
+      { "class": "Formula" },
+      { "class": "FormulaValue" },
+      { "class": "FormulaContext" },
+      { "enum": "FormulaError" },
+      { "class": "ValidateCode" },
+      { "enum": "ValidateErrorCode" },
+      { "class": "ValidateRule" },
+      { "class": "ValidateError" },
+      { "class": "ValidateBatch" },
+      { "class": "Validate" },
+      { "class": "FormulaPolyNames" },
+      { "class": "FormulaPoly" }
     ]}
   ],
   "export": {

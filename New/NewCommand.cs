@@ -543,12 +543,12 @@ $@"{{
     ""includeMetadata"": true,
     ""debugText"": {{
       ""outputDir"": """",
-      ""code"": true,
-      ""token"": true,
-      ""node"": true,
-      ""file"": true,
-      ""meta"": true,
-      ""ir"": true
+      ""code"": false,
+      ""token"": false,
+      ""node"": false,
+      ""file"": false,
+      ""meta"": false,
+      ""ir"": false
     }}
   }}
 }}";

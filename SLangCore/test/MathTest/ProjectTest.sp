@@ -9,6 +9,11 @@ Project
         MatrixBigTest.fun()
         ComplexTest.fun()
         MathRTest.fun()
+        FormulaTest.fun()
+        ValidateTest.fun()
+        IntervalTest.fun()
+        MatrixExtTest.fun()
+        TheoremProbe.fun()
     }
     _before_()
     {

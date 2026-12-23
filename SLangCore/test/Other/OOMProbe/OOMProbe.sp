@@ -35,7 +35,7 @@ Project
     _main_()
     {
         SystemPrintln( "===== OOMProbe start =====" )
-        Memory.setMode( 1 )
+        Memory.setMode( MemoryMode.MODE_GC )
         Memory.setGcThreshold( 1000000 )
 
         SystemPrintln( "-- phase A: array over arena --" )

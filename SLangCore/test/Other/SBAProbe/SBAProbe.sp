@@ -12,7 +12,7 @@ Project
         Object o = new()
         Int32 freed = 0
         SystemPrintln( "===== SBAProbe v2 start =====" )
-        Memory.setMode( 1 )
+        Memory.setMode( MemoryMode.MODE_GC )
         Memory.setGcThreshold( 100000 )
         SystemPrintln( "gcThreshold=" + Memory.gcThreshold().toString() )
 
@@ -42,7 +42,7 @@ Project
         freed = Memory.collect()
         SystemPrintln( "batch2 collectFreed=" + freed.toString() + " objectsAfter=" + Memory.objectCount().toString() )
 
-        SystemPrintln( "cycles=" + Memory.GcCycleCount().toString() )
+        SystemPrintln( "cycles=" + Memory.gcCycleCount().toString() )
         SystemPrintln( "===== SBAProbe v2 end =====" )
     }
     _before_()

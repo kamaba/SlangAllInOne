@@ -61,6 +61,42 @@ void sli_set_error_detail(int err, const char* fmt, ...)
     va_end(ap);
 }
 
+static FILE* open_file_utf8(const char* path_utf8, int write)
+{
+    FILE* f = NULL;
+
+    if (!path_utf8 || !path_utf8[0])
+    {
+        sli_set_error(SLI_E_BAD_PARAM);
+        return NULL;
+    }
+#if defined(_WIN32)
+    {
+        wchar_t wpath[1024];
+        if (!MultiByteToWideChar(CP_UTF8, 0, path_utf8, -1, wpath,
+                                 (int)(sizeof(wpath) / sizeof(wchar_t)) - 1))
+        {
+            sli_set_error_detail(SLI_E_IO, "bad path encoding");
+            return NULL;
+        }
+        if (write)
+        {
+            if (_wfopen_s(&f, wpath, L"wb") != 0) f = NULL;
+        }
+        else if (_wfopen_s(&f, wpath, L"rb") != 0)
+        {
+            f = NULL;
+        }
+    }
+#else
+    f = fopen(path_utf8, write ? "wb" : "rb");
+#endif
+    if (!f) sli_set_error_detail(SLI_E_IO, write ? "create file" : "open file");
+    return f;
+}
+
+static unsigned char* read_file_all(const char* path_utf8, int64_t* out_size);
+
 static SliImage* image_from_handle(int64_t h)
 {
     int i = (int)(h - 1);
@@ -478,28 +514,18 @@ int sli_probe_header(const unsigned char* p, int64_t n,
 
 int sli_probe_file(const char* path_utf8, int64_t out_ptr)
 {
-#if defined(_WIN32)
     unsigned char head[256];
-    FILE* f = NULL;
+    FILE* f;
     size_t got = 0;
     int32_t* out;
     int w = 0, h = 0, fmt = 0, alpha = 0;
-    wchar_t wpath[1024];
 
     if (!s_ready) { sli_set_error(SLI_E_NOT_INITIALIZED); return 0; }
-    if (!path_utf8 || !out_ptr) { sli_set_error(SLI_E_BAD_PARAM); return 0; }
+    if (!out_ptr) { sli_set_error(SLI_E_BAD_PARAM); return 0; }
     out = (int32_t*)(intptr_t)out_ptr;
 
-    if (!MultiByteToWideChar(CP_UTF8, 0, path_utf8, -1, wpath, (int)(sizeof(wpath) / sizeof(wchar_t)) - 1))
-    {
-        sli_set_error_detail(SLI_E_IO, "bad path encoding");
-        return 0;
-    }
-    if (_wfopen_s(&f, wpath, L"rb") != 0 || !f)
-    {
-        sli_set_error_detail(SLI_E_IO, "open file");
-        return 0;
-    }
+    f = open_file_utf8(path_utf8, 0);
+    if (!f) return 0;
     got = fread(head, 1, sizeof(head), f);
     fclose(f);
     if (got < 8) { sli_set_error_detail(SLI_E_DECODE, "short file"); return 0; }
@@ -514,11 +540,6 @@ int sli_probe_file(const char* path_utf8, int64_t out_ptr)
     out[4] = alpha;
     out[5] = 0;                     /* 帧动画标记（v1 恒 0） */
     return 1;
-#else
-    (void)path_utf8; (void)out_ptr;
-    sli_set_error(SLI_E_UNSUPPORTED);
-    return 0;
-#endif
 }
 
 int sli_probe_mem(int64_t data_ptr, int64_t size, int64_t out_ptr)
@@ -616,54 +637,17 @@ static int64_t decode_mem_common(const unsigned char* data, int64_t size, int re
 
 int64_t sli_decode_file(const char* path_utf8, int req_channels)
 {
-#if defined(_WIN32)
-    FILE* f = NULL;
-    long sz;
+    int64_t size = 0;
     unsigned char* buf;
     int64_t img;
-    wchar_t wpath[1024];
 
     if (!s_ready) { sli_set_error(SLI_E_NOT_INITIALIZED); return 0; }
-    if (!path_utf8 || !path_utf8[0]) { sli_set_error(SLI_E_BAD_PARAM); return 0; }
+    buf = read_file_all(path_utf8, &size);
+    if (!buf) return 0;
 
-    if (!MultiByteToWideChar(CP_UTF8, 0, path_utf8, -1, wpath, (int)(sizeof(wpath) / sizeof(wchar_t)) - 1))
-    {
-        sli_set_error_detail(SLI_E_IO, "bad path encoding");
-        return 0;
-    }
-    if (_wfopen_s(&f, wpath, L"rb") != 0 || !f)
-    {
-        sli_set_error_detail(SLI_E_IO, "open file");
-        return 0;
-    }
-    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); sli_set_error(SLI_E_IO); return 0; }
-    sz = ftell(f);
-    if (sz <= 0 || sz > (long)(512 * 1024 * 1024))
-    {
-        fclose(f);
-        sli_set_error_detail(SLI_E_TOO_LARGE, "file %ld bytes", sz);
-        return 0;
-    }
-    rewind(f);
-    buf = (unsigned char*)malloc((size_t)sz);
-    if (!buf) { fclose(f); sli_set_error(SLI_E_MEMORY); return 0; }
-    if (fread(buf, 1, (size_t)sz, f) != (size_t)sz)
-    {
-        fclose(f);
-        free(buf);
-        sli_set_error_detail(SLI_E_IO, "short read");
-        return 0;
-    }
-    fclose(f);
-
-    img = decode_mem_common(buf, (int64_t)sz, req_channels);
+    img = decode_mem_common(buf, size, req_channels);
     free(buf);
     return img;
-#else
-    (void)path_utf8; (void)req_channels;
-    sli_set_error(SLI_E_UNSUPPORTED);
-    return 0;
-#endif
 }
 
 int64_t sli_decode_mem(int64_t data_ptr, int64_t size, int req_channels)
@@ -791,23 +775,12 @@ int sli_blob_copy(int64_t blob, int64_t dst_ptr, int64_t cap)
 
 int sli_blob_save(int64_t blob, const char* path_utf8)
 {
-#if defined(_WIN32)
     SliBlob* b = blob_from_handle(blob);
-    FILE* f = NULL;
-    wchar_t wpath[1024];
+    FILE* f;
 
     if (!b) { sli_set_error(SLI_E_BAD_HANDLE); return 0; }
-    if (!path_utf8 || !path_utf8[0]) { sli_set_error(SLI_E_BAD_PARAM); return 0; }
-    if (!MultiByteToWideChar(CP_UTF8, 0, path_utf8, -1, wpath, (int)(sizeof(wpath) / sizeof(wchar_t)) - 1))
-    {
-        sli_set_error_detail(SLI_E_IO, "bad path encoding");
-        return 0;
-    }
-    if (_wfopen_s(&f, wpath, L"wb") != 0 || !f)
-    {
-        sli_set_error_detail(SLI_E_IO, "open file");
-        return 0;
-    }
+    f = open_file_utf8(path_utf8, 1);
+    if (!f) return 0;
     if (fwrite(b->data, 1, (size_t)b->size, f) != (size_t)b->size)
     {
         fclose(f);
@@ -816,11 +789,6 @@ int sli_blob_save(int64_t blob, const char* path_utf8)
     }
     fclose(f);
     return 1;
-#else
-    (void)blob; (void)path_utf8;
-    sli_set_error(SLI_E_UNSUPPORTED);
-    return 0;
-#endif
 }
 
 int sli_blob_free(int64_t blob)
@@ -874,23 +842,12 @@ static int64_t gif_register(unsigned char* pixels, int w, int h,
 /* 读整个文件到堆块（UTF-8 路径 -> wchar 打开；512MB 上限） */
 static unsigned char* read_file_all(const char* path_utf8, int64_t* out_size)
 {
-#if defined(_WIN32)
-    FILE* f = NULL;
+    FILE* f;
     long sz;
     unsigned char* buf;
-    wchar_t wpath[1024];
 
-    if (!path_utf8 || !path_utf8[0]) { sli_set_error(SLI_E_BAD_PARAM); return NULL; }
-    if (!MultiByteToWideChar(CP_UTF8, 0, path_utf8, -1, wpath, (int)(sizeof(wpath) / sizeof(wchar_t)) - 1))
-    {
-        sli_set_error_detail(SLI_E_IO, "bad path encoding");
-        return NULL;
-    }
-    if (_wfopen_s(&f, wpath, L"rb") != 0 || !f)
-    {
-        sli_set_error_detail(SLI_E_IO, "open file");
-        return NULL;
-    }
+    f = open_file_utf8(path_utf8, 0);
+    if (!f) return NULL;
     if (fseek(f, 0, SEEK_END) != 0) { fclose(f); sli_set_error(SLI_E_IO); return NULL; }
     sz = ftell(f);
     if (sz <= 0 || sz > (long)(512 * 1024 * 1024))
@@ -912,11 +869,6 @@ static unsigned char* read_file_all(const char* path_utf8, int64_t* out_size)
     fclose(f);
     *out_size = (int64_t)sz;
     return buf;
-#else
-    (void)path_utf8; (void)out_size;
-    sli_set_error(SLI_E_UNSUPPORTED);
-    return NULL;
-#endif
 }
 
 static int64_t gif_decode_common(const unsigned char* data, int64_t size)
@@ -949,7 +901,6 @@ static int64_t gif_decode_common(const unsigned char* data, int64_t size)
 
 int64_t sli_gif_decode_file(const char* path_utf8)
 {
-#if defined(_WIN32)
     int64_t size = 0;
     unsigned char* buf;
     int64_t gif;
@@ -960,11 +911,6 @@ int64_t sli_gif_decode_file(const char* path_utf8)
     gif = gif_decode_common(buf, size);
     free(buf);
     return gif;
-#else
-    (void)path_utf8;
-    sli_set_error(SLI_E_UNSUPPORTED);
-    return 0;
-#endif
 }
 
 int64_t sli_gif_decode_mem(int64_t data_ptr, int64_t size)

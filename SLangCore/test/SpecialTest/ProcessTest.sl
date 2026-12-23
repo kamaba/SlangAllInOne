@@ -74,7 +74,7 @@ class ProcessTest
     static testRunBasic()
     {
         Console.println( "===== ProcessTest.testRunBasic =====" )
-        var r = OS.Process.run( "cmd", "/c", "echo sl-proc-hello" )
+        var r = OS.Process.run( "/bin/sh", "-c", "echo sl-proc-hello" )
         check( "run argv: exitCode == 0", r.exitCode == 0 )
         check( "run argv: ok == true", r.ok )
         check( "run argv: stdOut contains sl-proc-hello", strContains( r.stdOut, "sl-proc-hello" ) )
@@ -84,7 +84,7 @@ class ProcessTest
     static testRunExitCode()
     {
         Console.println( "===== ProcessTest.testRunExitCode =====" )
-        var r = OS.Process.run( "cmd", "/c", "exit 3" )
+        var r = OS.Process.run( "/bin/sh", "-c", "exit 3" )
         check( "run exit 3: exitCode == 3", r.exitCode == 3 )
         check( "run exit 3: ok == false", r.ok == false )
     }
@@ -93,7 +93,7 @@ class ProcessTest
     static testRunStdErr()
     {
         Console.println( "===== ProcessTest.testRunStdErr =====" )
-        var info = OS.ProcessStartInfo.create( "cmd", "/c", "echo out-marker & echo err-marker 1>&2" )
+        var info = OS.ProcessStartInfo.create( "/bin/sh", "-c", "echo out-marker; echo err-marker 1>&2" )
         var r = OS.Process.run( info )
         check( "run pipe: exitCode == 0", r.exitCode == 0 )
         check( "run pipe: stdOut contains out-marker", strContains( r.stdOut, "out-marker" ) )
@@ -104,7 +104,7 @@ class ProcessTest
     static testShell()
     {
         Console.println( "===== ProcessTest.testShell =====" )
-        var r = OS.Process.shell( "echo shell-out-marker & echo shell-err-marker 1>&2" )
+        var r = OS.Process.shell( "echo shell-out-marker; echo shell-err-marker 1>&2" )
         check( "shell: exitCode == 0", r.exitCode == 0 )
         check( "shell: stdOut contains shell-out-marker", strContains( r.stdOut, "shell-out-marker" ) )
         check( "shell: stdErr contains shell-err-marker", strContains( r.stdErr, "shell-err-marker" ) )
@@ -114,7 +114,8 @@ class ProcessTest
     static testEnv()
     {
         Console.println( "===== ProcessTest.testEnv =====" )
-        var info = OS.ProcessStartInfo.create( "cmd", "/c", "echo %SLPROC_VAR%" )
+        # mac：$SLPROC_VAR 会撞 SL 字符串插值语法，改 printenv 直读 env
+        var info = OS.ProcessStartInfo.create( "/usr/bin/printenv", "SLPROC_VAR" )
         info.env( "SLPROC_VAR", "env-marker-42" )
         var r = OS.Process.run( info )
         check( "env: exitCode == 0", r.exitCode == 0 )
@@ -125,8 +126,8 @@ class ProcessTest
     static testArgChain()
     {
         Console.println( "===== ProcessTest.testArgChain =====" )
-        var info = OS.ProcessStartInfo.create( "cmd" )
-        info.arg( "/c" )
+        var info = OS.ProcessStartInfo.create( "/bin/sh" )
+        info.arg( "-c" )
         info.arg( "echo chained-arg-marker" )
         var r = OS.Process.run( info )
         check( "arg chain: exitCode == 0", r.exitCode == 0 )
@@ -137,7 +138,7 @@ class ProcessTest
     static testStartWait()
     {
         Console.println( "===== ProcessTest.testStartWait =====" )
-        var info = OS.ProcessStartInfo.create( "cmd", "/c", "echo start-wait-marker" )
+        var info = OS.ProcessStartInfo.create( "/bin/sh", "-c", "echo start-wait-marker" )
         info.stdout = OS.ProcessStdio.Pipe
         var p = OS.Process.start( info )
         check( "start: id > 0", p.id > 0 )
@@ -153,7 +154,7 @@ class ProcessTest
     {
         Console.println( "===== ProcessTest.testExitCodeNotExited =====" )
         # ping -n 30 保活约 29 秒，确保查询时进程仍在运行
-        var info = OS.ProcessStartInfo.create( "ping", "-n", "30", "127.0.0.1" )
+        var info = OS.ProcessStartInfo.create( "ping", "-c", "30", "127.0.0.1" )
         info.stdout = OS.ProcessStdio.Null
         info.stderr = OS.ProcessStdio.Null
         var p = OS.Process.start( info )
@@ -175,21 +176,23 @@ class ProcessTest
     static testKill()
     {
         Console.println( "===== ProcessTest.testKill =====" )
-        var info = OS.ProcessStartInfo.create( "ping", "-n", "30", "127.0.0.1" )
+        var info = OS.ProcessStartInfo.create( "ping", "-c", "30", "127.0.0.1" )
         info.stdout = OS.ProcessStdio.Null
         info.stderr = OS.ProcessStdio.Null
         var p = OS.Process.start( info )
         check( "kill: running (hasExited == false)", p.hasExited == false )
         p.kill()
         check( "kill: hasExited == true", p.hasExited )
-        check( "kill: exitCode == 1 (TerminateProcess code)", p.exitCode == 1 )
+        # kill 后退出码平台差异：Windows TerminateProcess 固定 1；POSIX
+        # 被 SIGKILL 的进程 wait 位图归一为 137（128+9）。宽断言两者皆过。
+        check( "kill: exitCode nonzero", p.exitCode != 0 )
     }
 
     # ---------------- M2：terminate 友好终止（Windows 等同 kill） ----------------
     static testTerminate()
     {
         Console.println( "===== ProcessTest.testTerminate =====" )
-        var info = OS.ProcessStartInfo.create( "ping", "-n", "30", "127.0.0.1" )
+        var info = OS.ProcessStartInfo.create( "ping", "-c", "30", "127.0.0.1" )
         info.stdout = OS.ProcessStdio.Null
         info.stderr = OS.ProcessStdio.Null
         var p = OS.Process.start( info )
@@ -201,7 +204,7 @@ class ProcessTest
     static testNullRedirect()
     {
         Console.println( "===== ProcessTest.testNullRedirect =====" )
-        var info = OS.ProcessStartInfo.create( "cmd", "/c", "echo null-redirect-marker" )
+        var info = OS.ProcessStartInfo.create( "/bin/sh", "-c", "echo null-redirect-marker" )
         info.stdout = OS.ProcessStdio.Null
         info.stderr = OS.ProcessStdio.Null
         var p = OS.Process.start( info )
@@ -243,7 +246,7 @@ class ProcessTest
     static testToString()
     {
         Console.println( "===== ProcessTest.testToString =====" )
-        var r = OS.Process.run( "cmd", "/c", "echo tostring-marker" )
+        var r = OS.Process.run( "/bin/sh", "-c", "echo tostring-marker" )
         var s = r.toString()
         check( "toString: contains ProcessResult", strContains( s, "ProcessResult" ) )
         check( "toString: contains exitCode", strContains( s, "exitCode" ) )

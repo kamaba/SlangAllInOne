@@ -54,7 +54,7 @@ Project
     _main_()
     {
         SystemPrintln( "===== NestedGCProbe start =====" )
-        Memory.setMode( 1 )
+        Memory.setMode( MemoryMode.MODE_GC )
         Memory.setGcThreshold( 100000 )
         SystemPrintln( "gcThreshold=" + Memory.gcThreshold().toString() )
 
@@ -67,7 +67,7 @@ Project
         bool rootOk = midOk && ( keepRoot == "ROOT-KEEP-marker-abcdefghij" ) && ( rootTag == 777 )
         check( "nested GC keeps mid frame rows", midOk )
         check( "nested GC keeps root frame rows", rootOk )
-        SystemPrintln( "cycles=" + Memory.GcCycleCount().toString() )
+        SystemPrintln( "cycles=" + Memory.gcCycleCount().toString() )
         SystemPrintln( "===== NestedGCProbe end =====" )
     }
     _before_()

@@ -26,9 +26,14 @@ const net = require('net');
 const path = require('path');
 const { spawn } = require('child_process');
 
-const EXE = 'D:\\project\\lang\\csimple_lang\\build\\Debug\\bin\\csimple_lang.exe';
-const BASE = 'D:\\project\\lang\\SlangAllInOne\\SLangCore\\test\\Other\\DebugSmoke';
-const MODULE = path.join(BASE, 'export', 'DebugSmoke', 'DebugSmoke.module.json');
+const REPO_ROOT = path.resolve(__dirname, '../../../../..');
+const EXE = process.env.SLVM_EXE || (process.platform === 'win32'
+  ? 'D:\\project\\lang\\csimple_lang\\build\\Debug\\bin\\csimple_lang.exe'
+  : path.join(REPO_ROOT, 'SlangAllInOne/package/mac-debug/bin/csimple_lang'));
+const BASE = process.env.DEBUG_SMOKE_BASE || __dirname;
+const MODULE = process.env.DEBUG_SMOKE_MODULE || (process.platform === 'win32'
+  ? path.join(BASE, 'export', 'DebugSmoke', 'DebugSmoke.module.json')
+  : path.join(REPO_ROOT, 'SlangAllInOne/out/export/Other/DebugSmoke/DebugSmoke.json'));
 const SRC = path.join(BASE, 'DebugSmoke.sl');
 const PORT = 18110;
 
@@ -592,7 +597,7 @@ main().then(
   () => { /* done */ },
   (e) => {
     console.error('SMOKE FAILED: ' + (e && e.message ? e.message : e));
-    require('fs').writeFileSync('D:\\project\\lang\\_temp\\vm_stderr.txt', vmStderr);
+    require('fs').writeFileSync(path.join(require('os').tmpdir(), 'debug-smoke-vm-stderr.txt'), vmStderr);
     console.error('--- vm stderr tail ---\n' + vmStderr.split('\n').slice(-20).join('\n'));
     process.exit(1);
   }

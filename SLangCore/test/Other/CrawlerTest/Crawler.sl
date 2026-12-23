@@ -310,7 +310,7 @@ Crawler
         label fetchBlock
         {
             Net.HttpRequest req = Net.HttpRequest()
-            req.method = 0   # 0 = GET
+            req.method = Net.HttpMethod.Get
             req.url = url
             # identity：HttpClient 不解压，显式禁用压缩避免拿到 gzip 乱码
             req.headers.setHeader( "Accept-Encoding", "identity" )

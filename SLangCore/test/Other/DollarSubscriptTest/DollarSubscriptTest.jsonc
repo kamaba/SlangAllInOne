@@ -19,7 +19,7 @@
     "isForceUseClassKey": false,
     "isSupportDoublePlus": false,
     "requireSameNumericTypes": false,
-    "isSupportDollarSubscript": false
+    "isSupportDollarSubscript": true
   },
   "compileFiles": {
     "files": []

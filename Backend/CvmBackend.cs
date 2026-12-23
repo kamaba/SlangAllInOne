@@ -13,12 +13,14 @@ internal sealed class CvmBackend
     public string BinDir { get; }
     public string Config { get; }
 
-    /// <summary>C VM 动态库文件名：Windows 为 csimple_lang_dll.dll；Unix 为
-    /// libcsimple_lang_dll.so（CMake SHARED 目标 csimple_lang_dll 的默认命名）。
+    /// <summary>C VM 动态库文件名：Windows 为 csimple_lang_dll.dll，macOS 为
+    /// libcsimple_lang_dll.dylib，其他 Unix 为 libcsimple_lang_dll.so。
     /// DllImport 名统一写 "csimple_lang_dll.dll"，Unix 侧经 DllImportResolver
     /// 重定向（见 PrepareNativeLoad）。</summary>
     private static string DllFileName =>
-        OperatingSystem.IsWindows() ? "csimple_lang_dll.dll" : "libcsimple_lang_dll.so";
+        OperatingSystem.IsWindows() ? "csimple_lang_dll.dll"
+        : OperatingSystem.IsMacOS() ? "libcsimple_lang_dll.dylib"
+        : "libcsimple_lang_dll.so";
 
     private CvmBackend(string binDir, string config)
     {
@@ -59,6 +61,15 @@ internal sealed class CvmBackend
                 var unixDir = Path.GetFullPath(Path.Combine(repoRoot, "csimple_lang", "build", cfg + "Linux", "bin"));
                 if (File.Exists(Path.Combine(unixDir, DllFileName)))
                     return new CvmBackend(unixDir, cfg);
+                if (OperatingSystem.IsMacOS())
+                {
+                    var macDir = Path.GetFullPath(Path.Combine(repoRoot, "csimple_lang", "build", cfg + "Mac"));
+                    foreach (var macBinDir in new[] { macDir, Path.Combine(macDir, "bin") })
+                    {
+                        if (File.Exists(Path.Combine(macBinDir, DllFileName)))
+                            return new CvmBackend(macBinDir, cfg);
+                    }
+                }
             }
         }
         return null;

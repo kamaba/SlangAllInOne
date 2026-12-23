@@ -36,11 +36,17 @@ internal static class CvmInterop
     // dlopen(path, RTLD_NOW|RTLD_GLOBAL) up front makes the .so's exported
     // symbols resolvable from the main-program handle - the moral equivalent
     // of the -rdynamic link the standalone csimple_lang exe uses.
-    internal const int RtldNow = 0x2;      // glibc RTLD_NOW
-    internal const int RtldGlobal = 0x100; // glibc RTLD_GLOBAL
+    internal const int RtldNow = 0x2;
+    internal static int RtldGlobal => OperatingSystem.IsMacOS() ? 0x8 : 0x100;
 
-    [DllImport("libdl.so.2", SetLastError = true)]
-    internal static extern IntPtr dlopen(string? filename, int flags);
+    [DllImport("libdl.so.2", EntryPoint = "dlopen", SetLastError = true)]
+    private static extern IntPtr dlopen_linux(string? filename, int flags);
+
+    [DllImport("libSystem.B.dylib", EntryPoint = "dlopen", SetLastError = true)]
+    private static extern IntPtr dlopen_macos(string? filename, int flags);
+
+    internal static IntPtr dlopen(string? filename, int flags) =>
+        OperatingSystem.IsMacOS() ? dlopen_macos(filename, flags) : dlopen_linux(filename, flags);
 
     [DllImport("csimple_lang_dll.dll", CallingConvention = CallingConvention.Cdecl)]
     internal static extern int cli_main(int argc, IntPtr argv);

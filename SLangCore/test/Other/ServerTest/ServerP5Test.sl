@@ -311,7 +311,7 @@ ServerP5Test
                 {
                     break
                 }
-                s.sendText( "echo:" + m.text )
+                s.sendText( "echo:" + m.text() )
                 m.release()
             }
         }
@@ -325,7 +325,7 @@ ServerP5Test
                 {
                     break
                 }
-                s.sendText( "echo:" + m.text )
+                s.sendText( "echo:" + m.text() )
                 m.release()
             }
         }

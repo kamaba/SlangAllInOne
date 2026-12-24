@@ -472,7 +472,7 @@ CodecFrameTest
         Stream<Int32> ps = Stream<Int32>.periodic( 10, tick )
         StreamSubscription sub = ps.listen( onTick )
         int spin = 0
-        while CodecFrameTest.g_tickCount < 3 && spin < 200
+        while CodecFrameTest.g_tickLast < 3 && spin < 200
         {
             Coroutine.delay( 5 )
             spin = spin + 1

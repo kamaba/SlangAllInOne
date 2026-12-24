@@ -64,7 +64,7 @@
   "references": [
     // Tuple / List / Array / string 等来自 Core（本 jsonc 位于
     // SLangCore\Lib\SLang\Mysql\，上 2 级到 SLangCore\Lib\，同层即 Core 包）
-    { "path": "../../Core", "name": "Core" }
+    { "path": "../../../Core", "name": "Core" }
   ],
   "struct": [
     { "namespace": "SLang", "children": [
@@ -79,7 +79,7 @@
     // 纯模块（类似 DLL，2026-11-27）：publish 恒不产可执行文件（mode exe/both
     // 自动降级 slb），仅导出 .slb 模块包供消费方 references 引用（publish-guide.md §2.1）。
     "executable": false,
-    "outputDir": "..\\..\\..\\..\\out\\export",
+    "outputDir": "..\\..\\..\\..\\..\\out\\export",
     "versionMain": 1,
     "versionSub": 0,
     "versionPatch": 0,

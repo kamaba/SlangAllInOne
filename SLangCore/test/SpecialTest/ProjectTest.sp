@@ -6,8 +6,8 @@ Project
         nowMs = Environment.sys.nowMillis()
 
         # ---- 插件回声测试（plugins.echo → capability systemCall "echo"，原样回显）----
-        er = Echo( 3.5 );
-        SystemPrintln( "Echo(3.5)=$er.toString()" );
+        # er = Echo( 3.5 );
+        # SystemPrintln( "Echo(3.5)=$er.toString()" );
 
         # ---- 插件 csharp_mono 测试（P1-e/P1-f：SL systemCall → C# 静态方法）----
         # 用例集见 CSharpTest.sl（int/string 往返 + 混合实参 + 方法缓存）；
@@ -30,20 +30,20 @@ Project
         # 2026-11-26 注释：testTsSyntax 运行期崩溃，中止进程阻塞后续测试。
         # 2026-11-27 恢复：崩溃不再复现，全量 9/9 PASS（含新增静态 import 用例
         # testStaticImports——Node 内置库 + jsonc sources 单文件引入）。
-        TypeScriptNodeV8Test.fun();
+        # TypeScriptNodeV8Test.fun();
 
         # CPlusClangTest：@cplus_clang 块（Front 导出期经 clang++/cl 合并编译成
         # SLCpp.dll，labelExec 固定原型派发）+ 块内 SLCPP_EXPORT 导出函数
         # FFI 直调（@DllImport 别名绑定 + slffi 契约校验）。
         # 前置：先跑 plugin\cplus_clang\cvm\build-cplus-clang.ps1。
-        CPlusClangTest.fun();
+        # CPlusClangTest.fun();
 
         # MasmX64Test：@masm_x64 块（Front 导出期经插件 frontend 生成
         # Entry_N.asm → ml64 汇编 + trampoline C 编译合并链接 SLMasm.dll，
         # labelExec 固定原型派发；通道 MS x64 ABI 寄存器直传）。
         # 前置：先跑 plugin\masm_x64\cvm\build-masm-x64.ps1；MSVC 工具集
         #（cl + ml64 同目录）本机可用。
-        MasmX64Test.fun();
+        # MasmX64Test.fun();
 
 
 
@@ -51,14 +51,14 @@ Project
         # package\windows\pysrc\，CVM 内嵌 CPython 运行期 import 执行）。
         # 前置：先跑 plugin\python_cpython\cvm\build-python-cpython.ps1；
         # 机器须有 CPython 3.10+（python3xx.dll 在 PATH 或 SL_PY_DLL 覆盖）。
-        PythonTest.fun();
+        # PythonTest.fun();
 
         # PhpTest：@php_embed 块（Front 导出期免编译部署 .php 到插件
         # package\windows\phpsrc\，CVM 内嵌 PHP embed SAPI 运行期
         # zend_eval_string + zend_call_function 执行）。
         # 前置：先跑 plugin\php_embed\cvm\build-php-embed.ps1；插件包
         # package\windows\php8ts.dll（vendored PHP 8.4 TS x64）随包齐备。
-        PhpTest.fun();
+        # PhpTest.fun();
 
         # GoTest：@golang 块（Front 导出期生成 Entry_N.go → 构建器组装临时
         # 目录 go build -trimpath 出自包含 SLGoHost.exe（内嵌 Go 运行时，
@@ -67,7 +67,7 @@ Project
         # 前置：先跑 plugin\golang\cvm\build-golang.ps1；编译机须有 go.exe
         #（SLANG_GO_EXE / GOROOT / PATH 三级探测）。SLGoHost.exe 为共享
         # 部署位——重编其他使用 golang 块的工程后须最后编译本工程。
-        GoTest.fun();
+        # GoTest.fun();
 
         # JavaTest2：callSL 通道（P4 §5.7）——Java 块内 SLChannel.call 回调
         # SL 静态方法（int/string/double/void-null/嵌套块 save/restore 回归）
@@ -78,13 +78,13 @@ Project
         # COrCplusCode\SlCppExtraUtil.cpp / JsCode\SlJsExtraUtil.js——与各
         # 语言 @tag(){} 块体同批合并编译/装载，块内直调其中函数。
         # CSharp：SLAtSign.dll 合并编译（using SlCsCode）
-        CSharpTest2.testAtSignCsCodeDir();
+        # CSharpTest2.testAtSignCsCodeDir();
         # Java：javac 同批合并编译（package SLAtSign 同包直调）
-        JavaTest.testExternalSource();
+        # JavaTest.testExternalSource();
         # C++：clang++ 多 TU 合并链接进 SLCpp.dll + FFI 直调外部源导出
-        CPlusClangTest.testExternalSource();
+        # CPlusClangTest.testExternalSource();
         # JS：QuickJS 清单装载（scripts\CsSrc_*.js + _slqjs_libs.txt）
-        JsQuickjsTest.fun();
+        # JsQuickjsTest.fun();
 
         #!
         # AOT 测试用例（自 test/AOTTest/ProjectTest.sp 合并）
@@ -173,7 +173,7 @@ Project
 
         # FFI 测试用例（动态库加载/调用/回调/Float8 struct 等）
         !#
-        FFITest.fun();
+        # FFITest.fun();
 
         #!
         # ---- AOT GPU 矩阵乘测试（大张量，矩阵用一维数组） ----

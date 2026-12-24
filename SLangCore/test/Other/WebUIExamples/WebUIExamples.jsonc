@@ -39,7 +39,7 @@
   "references": [
     { "path": "./lib/Core.module.slb" },
     { "path": "./lib/Std.module.slb" },
-    { "type": "module", "name": "SLangWebUI", "channel": "url", "url": "https://example.com/SLangWebUI.zip" }
+    { "path": "../../../../out/export/SLangWebUI/SLangWebUI.module.json", "name": "SLangWebUI" }
   ],
   "struct": [
   ],

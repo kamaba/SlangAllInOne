@@ -69,12 +69,14 @@ void   webui_exit(void);
 void   webui_wait(void);
 bool   webui_wait_async(void);
 void   webui_clean(void);
+void   webui_set_timeout(size_t second);
 
 /* ---- 事件绑定 ---- */
 size_t webui_bind(size_t window, const char* element, void (*func)(webui_event_t* e));
 
 /* ---- 配置 ---- */
 void   webui_set_config(webui_config option, bool status);
+void   webui_set_runtime(size_t window, size_t runtime);
 
 /* ---- 窗口属性 ---- */
 void   webui_set_size(size_t window, unsigned int width, unsigned int height);

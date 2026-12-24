@@ -268,3 +268,12 @@ SLangCore/test/Other/SwitchPipeNegTest/lib/Core.module.slb
 SLangCore/test/Other/SwitchPipeNegTest/lib/Math.module.json
 SLangCore/test/Other/SwitchPipeNegTest/lib/Math.module.slb
 SLangCore/test/Other/SwitchPipeNegTest/lib/Std.module.json
+
+# 2026-12 mac 验收：统一忽略各测试目录本地复制的模块包（Core/Std/Math 的 json/slb）
+SLangCore/test/**/*.module.json
+SLangCore/test/**/*.module.slb
+# Windows 风格 outputDir（如 ..\..\..\out\export）在 mac 上生成的字面反斜杠目录
+*\\*
+# ImageTest 本地重建的原生桥（源码在 SLangCore/Lib/SLang/Image/cvm_image_lib）
+/SLangCore/test/Other/ImageTest/sl_image_lib.dll
+/SLangCore/test/Other/ImageTest/sl_image_lib.dylib

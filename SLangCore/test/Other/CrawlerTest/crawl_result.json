@@ -1,6 +1,6 @@
 {
-  "startedAt": "2026-10-05 21:21:09",
-  "durationMs": 6774,
+  "startedAt": "2026-12-24 08:08:30",
+  "durationMs": 8278,
   "totalUrls": 3,
   "successCount": 3,
   "pages": [
@@ -13,8 +13,8 @@
       "bodyLength": 577,
       "linkCount": 0,
       "links": [],
-      "fetchedAt": "2026-10-05 21:21:09",
-      "durationMs": 2917,
+      "fetchedAt": "2026-12-24 08:08:30",
+      "durationMs": 1729,
       "error": ""
     },
 {
@@ -26,8 +26,8 @@
       "bodyLength": 3741,
       "linkCount": 0,
       "links": [],
-      "fetchedAt": "2026-10-05 21:21:12",
-      "durationMs": 1704,
+      "fetchedAt": "2026-12-24 08:08:32",
+      "durationMs": 3539,
       "error": ""
     },
 {
@@ -90,8 +90,8 @@
         "/tag/reading/",
         "/tag/friendship/"
       ],
-      "fetchedAt": "2026-10-05 21:21:14",
-      "durationMs": 2146,
+      "fetchedAt": "2026-12-24 08:08:35",
+      "durationMs": 3009,
       "error": ""
     }
   ]

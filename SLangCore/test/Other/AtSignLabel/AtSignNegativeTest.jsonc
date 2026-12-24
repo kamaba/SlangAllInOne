@@ -29,6 +29,10 @@
     "isAllGroup": true,
     "isAllTag": true
   },
+  "references": [
+    { "path": "./lib/Core.module.slb" },
+    { "path": "./lib/Std.module.slb" }
+  ],
   "export": {
     "moduleName": "AtSignNegativeTest",
     "outputDir": "..\\..\\..\\..\\out\\export",

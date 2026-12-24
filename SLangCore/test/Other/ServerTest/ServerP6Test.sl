@@ -193,14 +193,14 @@ ServerP6Test
                     break
                 }
 
-                if m.text == "tag:vip"
+                if m.text() == "tag:vip"
                 {
                     ServerP6Test._sessVip = s
                     s.tag( "vip" )
                 }
                 else
                 {
-                    s.sendText( "echo:" + m.text )
+                    s.sendText( "echo:" + m.text() )
                 }
                 m.release()
             }
@@ -280,7 +280,7 @@ ServerP6Test
         SLang.WebSocketServer wss = SLang.WebSocketServer( 19462 )
         wss.onMessage( function( SLang.WsSession s, Net.WsMessage m )
         {
-            if m.text == "vip"
+            if m.text() == "vip"
             {
                 s.tag( "vip" )
             }

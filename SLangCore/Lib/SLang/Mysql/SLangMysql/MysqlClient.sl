@@ -299,7 +299,9 @@ namespace SLang
             {
                 ret "NULL"
             }
-            ret "'" + Mysql.libEscape( conn, value.toString() ) + "'"
+            string text = value.toString()
+            string escaped = Mysql.libEscape( conn, text )
+            ret "'" + escaped + "'"
         }
 
         # 把 sql 中的 "?" 依次替换为 args 的字面量（Python DB-API 的

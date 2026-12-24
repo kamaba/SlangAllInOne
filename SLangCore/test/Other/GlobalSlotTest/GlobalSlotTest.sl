@@ -53,6 +53,6 @@ class Counter
 
 class GSC
 {
-    static const Float64 PI = 3.14
+    static const Float64 PI = 3.14d
     static const Int32 COUNT = 42
 }

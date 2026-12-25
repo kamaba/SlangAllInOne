@@ -167,3 +167,5 @@
 /SLangCore/test/ExpendTest/leak-run6.log
 /SLangCore/test/ExpendTest/leak-run7.log
 /SLangCore/test/Other/*/build
+/_libpack_fresh
+/_probe

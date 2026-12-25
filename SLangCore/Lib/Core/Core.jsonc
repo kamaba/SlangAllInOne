@@ -6,7 +6,7 @@
     "desc": "Sample project",
     "mainVersion": 0,
     "subVersion": 1,
-    "buildVersion": 2,
+    "buildVersion": 4,
     "buildSubVersion": 0
   },
   "source": {
@@ -720,7 +720,18 @@
     { "name": "SystemAttributeHostClassNew",    "returnType": "object", "params": ["string"], "isVariadic": false, "cvmFunction": "vm_sys_attribute_host_class_new" },
     // ---- Attribute instance-field interfaces (@InstanceAttr 装配通道, InstanceAttr.sl _enter_ / Server registerPreload 消费) ----
     { "name": "SystemAttributeSetStaticField", "returnType": "bool",   "params": ["string", "string", "object"], "isVariadic": false, "cvmFunction": "vm_sys_attribute_set_static_field" },
-    { "name": "SystemAttributeGetInstanceField", "returnType": "object", "params": ["string"], "isVariadic": false, "cvmFunction": "vm_sys_attribute_get_instance_field" }
+    { "name": "SystemAttributeGetInstanceField", "returnType": "object", "params": ["string"], "isVariadic": false, "cvmFunction": "vm_sys_attribute_get_instance_field" },
+    // ---- Attribute C2 host query channel (契约 attribute: 回调内取宿主实参/返回值) ----
+    { "name": "SystemAttributeHostArg",   "returnType": "object", "params": ["string"], "isVariadic": false, "cvmFunction": "vm_sys_attribute_host_arg" },
+    { "name": "SystemAttributeHostArgAt", "returnType": "object", "params": ["Int32"], "isVariadic": false, "cvmFunction": "vm_sys_attribute_host_arg_at" },
+    { "name": "SystemAttributeHostResult", "returnType": "object", "params": [], "isVariadic": false, "cvmFunction": "vm_sys_attribute_host_result" },
+    // ---- Attribute C2 数值形态（契约层 Formula 绑定；仅数值/布尔可转 Float64）----
+    { "name": "SystemAttributeHostArgNum",   "returnType": "object", "params": ["string"], "isVariadic": false, "cvmFunction": "vm_sys_attribute_host_arg_num" },
+    { "name": "SystemAttributeHostResultNum", "returnType": "object", "params": [], "isVariadic": false, "cvmFunction": "vm_sys_attribute_host_result_num" },
+    // ---- Attribute 契约硬中止（违规 → 宿主方法体不执行 + 异常传播给宿主调用方）----
+    { "name": "SystemAttributeContractAbort", "returnType": "void", "params": ["object"], "isVariadic": false, "cvmFunction": "vm_sys_attribute_contract_abort" },
+    // ---- Attribute 形态 C 收尾：宿主是否以异常退出（`_exit_` 内跳过 ensures 判定）----
+    { "name": "SystemAttributeHostThrew", "returnType": "bool", "params": [], "isVariadic": false, "cvmFunction": "vm_sys_attribute_host_threw" }
   ],
   "struct": [
       { "namespace": "Core", "children": 

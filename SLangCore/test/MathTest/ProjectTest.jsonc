@@ -33,7 +33,10 @@
       { "path": "ValidateTest.sl", "group": "math", "tag": "verify", "ignore": false, "priority": 8 },
       { "path": "IntervalTest.sl", "group": "math", "tag": "verify", "ignore": false, "priority": 9 },
       { "path": "MatrixExtTest.sl", "group": "math", "tag": "verify", "ignore": false, "priority": 10 },
-      { "path": "TheoremProbe.sl", "group": "math", "tag": "verify", "ignore": false, "priority": 11 }
+      { "path": "TheoremProbe.sl", "group": "math", "tag": "verify", "ignore": false, "priority": 11 },
+      { "path": "ContractTest.sl", "group": "math", "tag": "verify", "ignore": false, "priority": 12 },
+      { "path": "ContractSyntaxTest.sl", "group": "math", "tag": "verify", "ignore": false, "priority": 13 },
+      { "path": "StaticAssertTest.sl", "group": "math", "tag": "verify", "ignore": false, "priority": 14 }
     ]
   },
   "compileFilter": {

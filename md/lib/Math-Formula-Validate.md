@@ -51,6 +51,10 @@
 | `sin cos tan asin acos atan atan2(y, x)` `deg(x)` `rad(x)` | 三角 |
 | `if(cond, a, b)` | 条件取值 |
 | `near(a, b, tol)` | `\|a - b\| <= tol` → 1，否则 0（浮点比较请用它，别用 `==`） |
+| `in(x, lo, hi)` | `x` 落在闭区间 `[lo, hi]` 内 → 1，否则 0 |
+| `sum(xs)` `avg(xs)` `count(xs)` | 对**数组变量**聚合：和 / 平均 / 元素个数；空数组 `avg` 报除零 |
+| `det(m)` `trace(m)` `norm(m)` | 对**矩阵变量**：行列式 / 迹 / Frobenius 范数（非方阵 `det` / `trace` 返回 0，与 `Matrix` 方法同语义） |
+| `mat(m, i, j)` | 取矩阵元素（下标可为变量或常量；越界报 `Type` 错误） |
 
 参数个数不符 → 运行期 `Arity` 错误；未知函数名 → **编译失败**（`UnknownFunc`）。
 
@@ -60,12 +64,13 @@
 |---|---|
 | 0 | 成功 |
 | 1 | `Unbound` 变量未绑定 |
-| 2 | `DivZero` 除零 / 模零 |
+| 2 | `DivZero` 除零 / 模零（含空数组 `avg`） |
 | 3 | `NaN` 结果为 NaN |
-| 4 | `NotBool` 保留（一期不静态判定） |
+| 4 | `NotBool` 保留（不静态判定） |
 | 5 | `Syntax` 语法错误（编译失败） |
 | 6 | `UnknownFunc` 未知函数（编译失败） |
 | 7 | `Arity` 参数个数不符 |
+| 8 | `Type` 变量类型不符（数组 / 矩阵变量被当标量读、聚合实参不是变量、`mat` 下标越界） |
 
 ### 2.5 签名
 
@@ -85,8 +90,16 @@ bool    bindVar( string name, Float64 value )   # 新增或覆盖绑定
 bool    setVar( string name, Float64 value )    # 仅覆盖已存在变量；不存在返回 false
 bool    isBound( string name )
 
+# 数组 / 矩阵变量（二期）：公式串里照常写变量名
+bool    bindArr( string name, Array<Float64> arr )   # 新增或覆盖数组绑定
+bool    setArr( string name, Array<Float64> arr )    # 仅覆盖已存在的数组变量
+bool    bindMat( string name, Matrix m )             # 新增或覆盖矩阵绑定
+bool    setMat( string name, Matrix m )              # 仅覆盖已存在的矩阵变量
+bool    isArr( string name )
+bool    isMat( string name )
+
 FormulaValue eval()                          # 用实例自身绑定
-FormulaValue evalWith( FormulaContext ctx )  # 用命名上下文（不污染实例绑定）
+FormulaValue evalWith( FormulaContext ctx )  # 用命名上下文（不污染实例绑定；ctx 只承载标量）
 Float64      evalStrict() throws             # 成功返回值，失败抛错
 ```
 
@@ -146,13 +159,40 @@ catch e
 {
     Console.println( "除零被抛出" )
 }
+
+# 数组变量：批量口径聚合
+Formula af = Formula.compile( "sum(xs) >= minV && avg(xs) <= maxV" )
+Array<Float64> xs = Array<Float64>( 3 )
+xs[0] = 1.0d
+xs[1] = 2.0d
+xs[2] = 3.0d
+af.bindArr( "xs", xs )
+af.bindVar( "minV", 1.0d )
+af.bindVar( "maxV", 3.0d )
+FormulaValue av = af.eval()                  # sum=6 / avg=2
+
+# 矩阵变量：结构性质校验
+Formula mf = Formula.compile( "near(det(m), 0, 0.0001) ? 0 : 1" )
+Matrix m = Matrix( 2, 2 )
+m.setValue( 0, 0, 1.0f )
+m.setValue( 0, 1, 2.0f )
+m.setValue( 1, 0, 3.0f )
+m.setValue( 1, 1, 4.0f )                     # det = -2
+mf.bindMat( "m", m )
+FormulaValue mv = mf.eval()                  # 1（可逆）
 ```
 
 ### 2.7 已知坑
 
 - 编译失败的方法（`isValid() == false`）**不要**拿去 `eval()`；先看 `errorKind()` / `errorMsg()`。
-- `setVar` 不会新增变量（返回 `false`）；要新增用 `bindVar`。
+- `setVar` 不会新增变量（返回 `false`）；要新增用 `bindVar`。`setArr` / `setMat` 同理（且只对**同类型**已有绑定生效）。
 - 浮点相等请用 `near(a, b, tol)`；`==` 只适合整数或确定同值的表达式。
+- **同名绑定互斥**：同一变量名只能是一种类型（标量 / 数组 / 矩阵）。`bindVar` 撞上已有数组 / 矩阵绑定、`bindArr` 撞上矩阵绑定、`bindMat` 撞上数组绑定都返回 `false`，不静默覆盖。
+- **数组 / 矩阵变量不能当标量读**：`xs + 1`、`m * 2` 会报 `Type` 错误——数组只能进 `sum/avg/count`，矩阵只能进 `det/trace/norm/mat`；聚合 / 矩阵函数的实参必须是**变量名**（`sum(xs + 1)` 也是 `Type` 错误）。
+- `sum(zz)` 里 `zz` 完全没绑定时报 `Unbound`；绑定了但类型不符时报 `Type`（8）。
+- `avg` 空数组报 `DivZero`；`sum` / `count` 空数组返回 0。
+- 数组绑定用 `Array<Float64>`（Float32 / Int 数组不适用）；矩阵变量直接绑 `Matrix` 实例，`det` / `trace` 走 `Matrix` 既有语义（非方阵返回 0）。
+- `FormulaContext`（`evalWith`）只承载标量；数组 / 矩阵变量只能绑在 Formula 实例上。
 - `evalWith` 不会写入实例绑定；混用 `eval()` 与 `evalWith()` 时注意"哪个变量在哪儿绑定"。
 - 变量名大小写敏感；不支持带点的成员访问（数组 / 矩阵变量属二期）。
 

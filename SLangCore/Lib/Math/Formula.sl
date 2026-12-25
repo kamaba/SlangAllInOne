@@ -166,6 +166,7 @@ public class Formula
     public static const Int32 K_SYNTAX = 5
     public static const Int32 K_UNKNOWN_FUNC = 6
     public static const Int32 K_ARITY = 7
+    public static const Int32 K_TYPE = 8
 
     # ── 编译结果 ─────────────────────────────────────────
     public string srcText = ""
@@ -203,6 +204,14 @@ public class Formula
     public Int32 evErr = 0
     public string evMsg = ""
     public FormulaContext curCtx = null
+
+    # ── 二期：数组 / 矩阵变量绑定（按变量名索引）─────────
+    # 变量槽仍是标量语义（K_VAR 节点不变）；数组/矩阵绑定挂在名字 → 对象的
+    # Map 上，聚合（sum/avg/count）与矩阵函数（det/trace/norm/mat）在求值期
+    # 按实参变量名查表。标量绑定与数组/矩阵绑定同名互斥（bindVar/bindArr/bindMat
+    # 互相做类型冲突检查，冲突返回 false 不静默覆盖）。
+    public Map<string, Array<Float64>> vArrMap = null
+    public Map<string, Matrix> vMatMap = null
 
     # ── 恒等式判定结果（§9.2.1 diffZero 专用）────────────
     # diffMode = true 表示本实例由 Formula.diffZero 生成：只用于 isIdentity / rest，
@@ -243,6 +252,8 @@ public class Formula
         this.evErr = 0
         this.evMsg = ""
         this.curCtx = null
+        this.vArrMap = Map<string, Array<Float64>>()
+        this.vMatMap = Map<string, Matrix>()
         this.diffMode = false
         this.polyOk = false
         this.identity = false
@@ -353,9 +364,17 @@ public class Formula
         ret lvN - 1
     }
 
-    # 新增或覆盖绑定
+    # 新增或覆盖绑定（与数组/矩阵绑定同名冲突时返回 false，不静默覆盖）
     public bool bindVar( string pName, Float64 pV )
     {
+        if this.isArr( pName )
+        {
+            ret false
+        }
+        if this.isMat( pName )
+        {
+            ret false
+        }
         Int32 lvI = this.findOrAddVar( pName )
         this.vValues._setItem_( lvI, pV )
         this.vBound._setItem_( lvI, 1 )
@@ -384,6 +403,74 @@ public class Formula
         }
         Int32 lvB = this.vBound._getItem_( lvI )
         ret lvB != 0
+    }
+
+    # ── 二期：数组 / 矩阵变量绑定 ────────────────────────
+    # 公式串里照常写变量名：sum(xs) / avg(xs) / count(xs) 吃数组变量，
+    # det(m) / trace(m) / norm(m) / mat(m, i, j) 吃矩阵变量。
+    # 绑定发生在 compile 之后（与 bindVar 同口径）。
+    public bool bindArr( string pName, Array<Float64> pArr )
+    {
+        if this.isMat( pName )
+        {
+            ret false
+        }
+        Int32 lvI = this.findOrAddVar( pName )
+        this.vBound._setItem_( lvI, 1 )
+        this.vArrMap._setItem_( pName, pArr )
+        ret true
+    }
+
+    # 仅覆盖已存在的数组变量；不存在或不是数组变量返回 false
+    public bool setArr( string pName, Array<Float64> pArr )
+    {
+        if !this.isArr( pName )
+        {
+            ret false
+        }
+        this.vArrMap._setItem_( pName, pArr )
+        ret true
+    }
+
+    public bool bindMat( string pName, Matrix pM )
+    {
+        if this.isArr( pName )
+        {
+            ret false
+        }
+        Int32 lvI = this.findOrAddVar( pName )
+        this.vBound._setItem_( lvI, 1 )
+        this.vMatMap._setItem_( pName, pM )
+        ret true
+    }
+
+    # 仅覆盖已存在的矩阵变量；不存在或不是矩阵变量返回 false
+    public bool setMat( string pName, Matrix pM )
+    {
+        if !this.isMat( pName )
+        {
+            ret false
+        }
+        this.vMatMap._setItem_( pName, pM )
+        ret true
+    }
+
+    public bool isArr( string pName )
+    {
+        if this.vArrMap == null
+        {
+            ret false
+        }
+        ret this.vArrMap.containsKey( pName )
+    }
+
+    public bool isMat( string pName )
+    {
+        if this.vMatMap == null
+        {
+            ret false
+        }
+        ret this.vMatMap.containsKey( pName )
     }
 
     # ── 词法辅助 ─────────────────────────────────────────
@@ -1302,6 +1389,15 @@ public class Formula
         if pName == "rad" { ret 22 }
         if pName == "if" { ret 23 }
         if pName == "near" { ret 24 }
+        # ── 二期：聚合 / 区间 / 矩阵函数 ─────────────────────
+        if pName == "sum" { ret 25 }
+        if pName == "avg" { ret 26 }
+        if pName == "count" { ret 27 }
+        if pName == "in" { ret 28 }
+        if pName == "det" { ret 29 }
+        if pName == "trace" { ret 30 }
+        if pName == "norm" { ret 31 }
+        if pName == "mat" { ret 32 }
         ret 0
     }
 
@@ -1314,6 +1410,8 @@ public class Formula
         if pF == 13 { ret 3 }
         if pF == 23 { ret 3 }
         if pF == 24 { ret 3 }
+        if pF == 28 { ret 3 }
+        if pF == 32 { ret 3 }
         ret 1
     }
 
@@ -1329,6 +1427,19 @@ public class Formula
             {
                 ret this.curCtx.valueAt( lvI )
             }
+        }
+        # 数组 / 矩阵变量不能当标量读（须走 sum/avg/count、det/trace/norm/mat）
+        if this.isArr( lvName )
+        {
+            this.evErr = Formula.K_TYPE
+            this.evMsg = "array variable used as scalar: " + lvName
+            ret 0.0d
+        }
+        if this.isMat( lvName )
+        {
+            this.evErr = Formula.K_TYPE
+            this.evMsg = "matrix variable used as scalar: " + lvName
+            ret 0.0d
         }
         Int32 lvB = this.vBound._getItem_( lvS )
         if lvB == 0
@@ -1509,6 +1620,14 @@ public class Formula
             this.evMsg = "arity mismatch"
             ret 0.0d
         }
+        # ── 二期：聚合 / 矩阵函数（实参是非标量变量，不走下方标量求值）──
+        if lvF == 25 { ret this.evalAgg( lvStart, lvCnt, 0 ) }
+        if lvF == 26 { ret this.evalAgg( lvStart, lvCnt, 1 ) }
+        if lvF == 27 { ret this.evalAgg( lvStart, lvCnt, 2 ) }
+        if lvF == 29 { ret this.evalMatFn( lvStart, lvCnt, 0 ) }
+        if lvF == 30 { ret this.evalMatFn( lvStart, lvCnt, 1 ) }
+        if lvF == 31 { ret this.evalMatFn( lvStart, lvCnt, 2 ) }
+        if lvF == 32 { ret this.evalMatAt( lvStart, lvCnt ) }
         Float64 lvA0 = 0.0d
         Float64 lvA1 = 0.0d
         Float64 lvA2 = 0.0d
@@ -1580,9 +1699,189 @@ public class Formula
             }
             ret 0.0d
         }
+        # in(x, lo, hi)：x 落在闭区间 [lo, hi] 内为真
+        if lvF == 28
+        {
+            if lvA0 >= lvA1 && lvA0 <= lvA2
+            {
+                ret 1.0d
+            }
+            ret 0.0d
+        }
         this.evErr = Formula.K_SYNTAX
         this.evMsg = "unknown function id"
         ret 0.0d
+    }
+
+    # ── 二期：聚合 / 矩阵函数求值辅助 ────────────────────
+    # 聚合/矩阵实参必须是变量节点：取变量名；失败置 evErr 返 ""
+    public string aggArgName( Int32 pStart )
+    {
+        Int32 lvArg = this.argPool._getItem_( pStart )
+        Int32 lvK = this.nKind._getItem_( lvArg )
+        if lvK != Formula.K_VAR
+        {
+            this.evErr = Formula.K_TYPE
+            this.evMsg = "argument must be a variable"
+            ret ""
+        }
+        Int32 lvSlot = this.nSlot._getItem_( lvArg )
+        ret this.vNames._getItem_( lvSlot )
+    }
+
+    # sum / avg / count（pMode：0=sum 1=avg 2=count）
+    public Float64 evalAgg( Int32 pStart, Int32 pCnt, Int32 pMode )
+    {
+        if pCnt != 1
+        {
+            this.evErr = Formula.K_ARITY
+            this.evMsg = "aggregate takes one array variable"
+            ret 0.0d
+        }
+        string lvName = this.aggArgName( pStart )
+        if this.evErr != 0
+        {
+            ret 0.0d
+        }
+        if !this.isArr( lvName )
+        {
+            # 完全未绑定 → UNBOUND；绑定了但不是数组（标量/矩阵）→ TYPE
+            if this.isBound( lvName )
+            {
+                this.evErr = Formula.K_TYPE
+                this.evMsg = "variable not bound as array: " + lvName
+            }
+            else
+            {
+                this.evErr = Formula.K_UNBOUND
+                this.evMsg = "unbound variable: " + lvName
+            }
+            ret 0.0d
+        }
+        Array<Float64> lvArr = this.vArrMap._getItem_( lvName )
+        Int32 lvN = lvArr.length
+        if pMode == 2
+        {
+            ret lvN.toFloat64()
+        }
+        Float64 lvAcc = 0.0d
+        Int32 lvI = 0
+        while lvI < lvN
+        {
+            lvAcc = lvAcc + lvArr[lvI]
+            lvI = lvI + 1
+        }
+        if pMode == 0
+        {
+            ret lvAcc
+        }
+        if lvN == 0
+        {
+            this.evErr = Formula.K_DIVZERO
+            this.evMsg = "avg of empty array"
+            ret 0.0d
+        }
+        ret lvAcc / lvN.toFloat64()
+    }
+
+    # det / trace / norm（pMode：0=det 1=trace 2=norm；非方阵 det/trace 按 Matrix 语义返回 0）
+    public Float64 evalMatFn( Int32 pStart, Int32 pCnt, Int32 pMode )
+    {
+        if pCnt != 1
+        {
+            this.evErr = Formula.K_ARITY
+            this.evMsg = "matrix function takes one matrix variable"
+            ret 0.0d
+        }
+        string lvName = this.aggArgName( pStart )
+        if this.evErr != 0
+        {
+            ret 0.0d
+        }
+        if !this.isMat( lvName )
+        {
+            if this.isBound( lvName )
+            {
+                this.evErr = Formula.K_TYPE
+                this.evMsg = "variable not bound as matrix: " + lvName
+            }
+            else
+            {
+                this.evErr = Formula.K_UNBOUND
+                this.evMsg = "unbound variable: " + lvName
+            }
+            ret 0.0d
+        }
+        Matrix lvM = this.vMatMap._getItem_( lvName )
+        if pMode == 0
+        {
+            ret lvM.det().toFloat64()
+        }
+        if pMode == 1
+        {
+            ret lvM.trace().toFloat64()
+        }
+        ret lvM.norm().toFloat64()
+    }
+
+    # mat(m, i, j)：取矩阵元素（下标越界按 K_TYPE 报错，不穿透 VM 数组越界）
+    public Float64 evalMatAt( Int32 pStart, Int32 pCnt )
+    {
+        if pCnt != 3
+        {
+            this.evErr = Formula.K_ARITY
+            this.evMsg = "mat takes (matrix, row, col)"
+            ret 0.0d
+        }
+        string lvName = this.aggArgName( pStart )
+        if this.evErr != 0
+        {
+            ret 0.0d
+        }
+        if !this.isMat( lvName )
+        {
+            if this.isBound( lvName )
+            {
+                this.evErr = Formula.K_TYPE
+                this.evMsg = "variable not bound as matrix: " + lvName
+            }
+            else
+            {
+                this.evErr = Formula.K_UNBOUND
+                this.evMsg = "unbound variable: " + lvName
+            }
+            ret 0.0d
+        }
+        Matrix lvM = this.vMatMap._getItem_( lvName )
+        Int32 lvRows = lvM.rows
+        Int32 lvCols = lvM.cols
+        Int32 lvArgR = this.argPool._getItem_( pStart + 1 )
+        Float64 lvRV = this.evalNode( lvArgR )
+        if this.evErr != 0
+        {
+            ret 0.0d
+        }
+        Int32 lvArgC = this.argPool._getItem_( pStart + 2 )
+        Float64 lvCV = this.evalNode( lvArgC )
+        if this.evErr != 0
+        {
+            ret 0.0d
+        }
+        Int32 lvRow = Mathd.truncate( lvRV )
+        Int32 lvCol = Mathd.truncate( lvCV )
+        if lvRow < 0 || lvRow >= lvRows
+        {
+            this.evErr = Formula.K_TYPE
+            this.evMsg = "matrix row index out of range"
+            ret 0.0d
+        }
+        if lvCol < 0 || lvCol >= lvCols
+        {
+            this.evErr = Formula.K_TYPE
+            this.evMsg = "matrix col index out of range"
+            ret 0.0d
+        }
+        ret lvM.at( lvRow, lvCol ).toFloat64()
     }
 
     # 求值：失败返回错误值，不抛

@@ -116,6 +116,54 @@ public class Attribute extends Object
     {
         ret SystemAttributeHostClassNew( this._ownerClassName )
     }
+
+    # C2 查询通道：`_enter_` 回调内按名取宿主绑定实参（未命中 / 无上下文返 null）
+    public object hostArg( string pName )
+    {
+        ret SystemAttributeHostArg( pName )
+    }
+
+    # C2 查询通道：`_enter_` 回调内按位置取宿主绑定实参（pPosition 为宿主方法
+    # 实参声明序的 0 基索引，左→右；越界 / 无上下文返 null）
+    public object hostArgAt( Int32 pPosition )
+    {
+        ret SystemAttributeHostArgAt( pPosition )
+    }
+
+    # C2 查询通道：`_exit_` 回调内取宿主返回值（void 方法 / 无上下文返 null）
+    public object hostResult()
+    {
+        ret SystemAttributeHostResult()
+    }
+
+    # C2 数值形态：按名取宿主实参转 Float64（仅数值 / 布尔可转，其余返 null）
+    # 契约层 Formula 绑定用——实参在 enter 时快照，`_exit_` 内同样可读。
+    public object hostArgNum( string pName )
+    {
+        ret SystemAttributeHostArgNum( pName )
+    }
+
+    # C2 数值形态：取宿主返回值转 Float64（void / 非数值返 null）
+    public object hostResultNum()
+    {
+        ret SystemAttributeHostResultNum()
+    }
+
+    # 宿主方法是否以**异常**退出（仅 `_exit_` 回调内有意义；无宿主上下文返 false）。
+    # 异常路径没有正常返回压栈 → `hostResult`/`hostResultNum` 均无值可读，
+    # 后置契约据此跳过判定。
+    public bool hostThrew()
+    {
+        ret SystemAttributeHostThrew()
+    }
+
+    # 契约硬中止：`_enter_` / `_exit_` 回调内请求"宿主方法体不执行 + 异常传播给
+    # 宿主调用方"。pErr 必须是 `enum extends Error` 的成员值（与 throw 同形态）。
+    # 仅在回调内调用有效；武装后钩子立即停止后续回调，由 VM 收尾传播。
+    public void hostAbort( object pErr )
+    {
+        SystemAttributeContractAbort( pErr )
+    }
 }
 
 # 序列化标签: 标注在 class/data 上, 声明该类型支持通用序列化

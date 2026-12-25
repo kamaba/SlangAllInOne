@@ -80,3 +80,12 @@ public enum MemoryError extends Error
     OOM = { code = 5, message = "small-block pool exhausted" }
 }
 
+# requires/ensures 契约子句违规错误（P6c 终态）：
+# 前端把子句展开为包装器检查代码，违规时 throw ClauseError.Require / ClauseError.Ensure，
+# 调用方 label{}catch{} 按类型捕获（与 Math 模块的 ContractError 互不相干，避免双模块撞名）。
+public enum ClauseError extends Error
+{
+    Require = { code = 1, message = "requires clause violated" }
+    Ensure = { code = 2, message = "ensures clause violated" }
+}
+

@@ -23,6 +23,13 @@
 | 方法 | `bool hostMethodIsStatic()` | 宿主方法是否静态（§4.10 双形态判定：类上无 @OnRoute 的直挂路由 必须绑定静态函数——SLang/Server registerPreload 消费） |
 | 方法 | `Function hostMethodRefOf(object instance)` | 宿主方法绑定实例引用（bound method-ref：全程以 instance 为 this） |
 | 方法 | `object hostClassNew()` | 构造宿主类新实例（NewObject 同款构造链：字段初始化器 + _init_） |
+| 方法 | `object hostArg(string pName)` | C2 查询通道：`_enter_` 回调内按名取宿主绑定实参（未命中 / 无上下文返 null） |
+| 方法 | `object hostArgAt(Int32 pPosition)` | C2 查询通道：`_enter_` 回调内按位置取宿主绑定实参（pPosition 为宿主方法实参声明序的 0 基索引，左→右；越界 / 无上下文返 null）。对应系统方法 SystemAttributeHostArgAt / C 符号 vm_sys_attribute_host_arg_at |
+| 方法 | `object hostResult()` | C2 查询通道：`_exit_` 回调内取宿主返回值（void 方法 / 无上下文返 null） |
+| 方法 | `object hostArgNum(string pName)` | C2 数值形态：按名取宿主实参转 Float64（仅数值 / 布尔可转，其余返 null）契约层 Formula 绑定用——实参在 enter 时快照，`_exit_` 内同样可读。 |
+| 方法 | `object hostResultNum()` | C2 数值形态：取宿主返回值转 Float64（void / 非数值返 null） |
+| 方法 | `bool hostThrew()` | 宿主方法是否以**异常**退出（仅 `_exit_` 回调内有意义；无宿主上下文返 false）。异常路径没有正常返回压栈 → `hostResult`/`hostResultNum` 均无值可读，后置契约据此跳过判定。 |
+| 方法 | `void hostAbort(object pErr)` | 契约硬中止：`_enter_` / `_exit_` 回调内请求"宿主方法体不执行 + 异常传播给宿主调用方"。pErr 必须是 `enum extends Error` 的成员值（与 throw 同形态）。仅在回调内调用有效；武装后钩子立即停止后续回调，由 VM 收尾传播。 |
 
 ## class `Serializable`
 

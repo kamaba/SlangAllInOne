@@ -1,0 +1,13 @@
+Project
+{
+    _main_()
+    {
+        AttrProbeTest.fun()
+    }
+    _before_()
+    {
+    }
+    _after_()
+    {
+    }
+}

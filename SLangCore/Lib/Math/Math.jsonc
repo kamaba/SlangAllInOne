@@ -5,7 +5,7 @@
     "desc": "Math library module - Math(Float64) / Mathf(Float32) / Mathh(Float16) + vectors, matrices, quaternion, big numbers",
     "mainVersion": 0,
     "subVersion": 2,
-    "buildVersion": 2,
+    "buildVersion": 4,
     "buildSubVersion": 0
   },
   "source": {
@@ -358,7 +358,10 @@
       { "path": "Formula.sl",    "group": "math", "tag": "verify", "ignore": false, "priority": 1 },
       { "path": "Validate.sl",   "group": "math", "tag": "verify", "ignore": false, "priority": 2 },
       // 多项式化简 / 恒等式判定（§9.2.1，Formula.diffZero 依赖；须排在 Formula 之后）
-      { "path": "FormulaPoly.sl","group": "math", "tag": "verify", "ignore": false, "priority": 3 }
+      { "path": "FormulaPoly.sl","group": "math", "tag": "verify", "ignore": false, "priority": 3 },
+      // 契约检查层（§3.4 形态 C / §10.8：attribute 挂契约，C2 通道取宿主实参/返回值；
+      // 须排在 Formula / Validate 之后）
+      { "path": "Contract.sl",   "group": "math", "tag": "verify", "ignore": false, "priority": 4 }
     ]
   },
   "compileFilter": {
@@ -427,7 +430,13 @@
       { "class": "ValidateBatch" },
       { "class": "Validate" },
       { "class": "FormulaPolyNames" },
-      { "class": "FormulaPoly" }
+      { "class": "FormulaPoly" },
+      { "class": "ContractViolation" },
+      { "enum": "ContractError" },
+      { "class": "Contract" },
+      { "class": "ContractBase" },
+      { "class": "Require" },
+      { "class": "Ensure" }
     ]}
   ],
   "export": {

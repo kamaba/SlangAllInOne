@@ -36,7 +36,7 @@ IR 阶段内部再切：类/成员骨架（`ParseClass`）仅 61–72 ms，其�
 | 3 | 日志逐行落盘 → 缓冲批量写 | `Log.cs` 每行 `lock` + `GetDirectoryName` + `Directory.Exists` + `File.AppendAllText`（开-写-关）；每行还 `Console.WriteLine`；无关闭开关 | 小工程几十 ms；日志多的大工程明显 | 低（缓冲 + 结束/异常 flush） | P1 | ✅ 已完成 |
 | 4 | IRManager 线性扫描改字典 | `GetIRMetaClassById/ByName` 用 `List.Find`，62 处调用（`IRMetaType.cs` 14 处）；`AddStringIRStack` 每次新增字符串常量全表扫（13 处调用）；`GetGlobalStaticMetaVariableById` 线性扫；`AddIRMetaClass` 去重用 `Find` | 消掉 IR/MetaCore 的 O(n·m) 项；是 #5 的前置 | 低（`m_IRMetaClassList` 运行期会追加，字典需同步） | P1 | ✅ 已完成 |
 | 5 | IR 方法体生成并行化 | `IRManager.TranslateIR` 的 `Parallel.ForEach` 只包住构造（`IRMethod.cs:143-174`）；产指令的 `IRMethod.Parse()`（`IRMethod.cs:379-413`）在 `ParseIRMethod()` 串行 `foreach` | 8 核下 IR 阶段可再降数倍 | 中高（共享状态：`IRStringDict`、`m_IRMetaClassList` 追加、Log 计数与写盘、`IRMethodDict` 读；#3/#4 已把前两项变成可加锁/已线程安全） | P1 | 待执行 |
-| 6 | File 阶段按文件并行 | `ProjectCompile.RunFileStep` 裸串行 `foreach`；`ProjectCompile.cs:23` `isThreadCompile` 声明后全仓零引用（死标志）；`FileParse` 三步各持独立 Lexer/TokenParse/StructParse 实例、内容各自读入 | 8 核可省 300–450 ms | 中（先只并行 Token+Node；File 步若写全局需保持串行；日志顺序变化影响"最早一条 Error"排障口径 R8；DebugCode 目录创建竞争） | P2 | 待执行 |
+| 6 | File 阶段按文件并行 | `ProjectCompile.RunFileStep` 裸串行 `foreach`；`ProjectCompile.cs:23` `isThreadCompile` 声明后全仓零引用（死标志）；`FileParse` 三步各持独立 Lexer/TokenParse/StructParse 实例、内容各自读入 | 8 核可省 300–450 ms | 中（先只并行 Token+Node；File 步若写全局需保持串行；日志顺序变化影响"最早一条 Error"排障口径 R8；DebugCode 目录创建竞争） | P2 | ✅ 已完成（低风险子集：仅 Token+Node，File 步保持串行） |
 | 7 | 引用模块跨编译缓存 + 新鲜度守卫 | RefModule 233–275 ms；`ProjectReferenceModuleLoader.cs:40` 只缓存 `SLModulePackage`，但每轮 `s_ReferenceAliasModules.Clear()` + `new MetaModule` 重建 Meta；CLI 单进程时包缓存无用；无 mtime 校验（C VM 侧有） | LSP/编辑器每次保存省 200 ms+ | 中（失效策略：slb mtime + 依赖链，对齐 R15） | P2 | 待执行 |
 | 8 | `Token.lexeme` 装箱 → 缓存字符串 | `Token.cs:10` `public object lexeme`；`IRData.SetDebugInfoByToken` 每条 IR 指令 `lexeme?.ToString()`（115 处调用点）；Parse 层大量 `lexeme?.ToString() == "…"` | 减少装箱/分配与 GC 压力，几十 ms 量级 | 中低（建议加惰性 `lexemeString`，不改 `object` 类型） | P3 | 待执行 |
 | 9 | 导出默认只写 slb，json 仅调试开 | `SLModulePackageWriter.cs:185/223` 两条写路径（复用同一 package，不重复 Build）；Export 阶段未单独计时 | 未测量（预估小） | 低 | P3 | 待执行 |
@@ -118,4 +118,47 @@ IR 阶段内部再切：类/成员骨架（`ParseClass`）仅 61–72 ms，其�
 但其语义风险（inline 展开需读被调方法已解析 IR、闭包、方法 id 分配顺序、运行期共享注册表）显著高于收益；
 建议改为先做 **#6 的低风险子集（仅并行 File 阶段的 Token + Node 两步，File 步保持串行）**，
 #5 需要单独做一次"共享状态 + 依赖顺序"的安全设计评审后再动。
+
+### [2026-12-25] #6 低风险子集：File 阶段 Token + Node 两步并行（File 步保持串行）
+
+改动：
+- `Project/ProjectCompile.cs`：新增 `RunFileStepParallel(Func<FileParse,bool>)`，`Token` / `Node` 两个小步骤改走它，
+  `File` 步仍走串行 `RunFileStep`（StructParse → FileMetaClass 含全局 `++s_IdCount`）。
+  新增 `parallelFileStepEnabled`（默认 true；环境变量 `SLANG_FILE_PARALLEL=0|false` 关闭，用于排障与 A/B 对照）。
+- `Log/Log.cs`：
+  - 新增线程局部 Error 计数 `threadErrorCount`（并行后全局 `errorCount` 差值会被其它文件的错误污染）。
+  - 新增延迟捕获 `BeginDeferredCapture()` / `EndDeferredCapture()`：并行期间当前线程日志只入线程局部缓冲，
+    由调度方在全部文件跑完后**按 `fileParseList` 顺序统一回放**（`AddLog`），保证日志落盘顺序与
+    "最早一条 Error"（R8）排障口径和串行完全一致；回放发生在步骤返回前，步骤级 `errorCount` 差值不受影响。
+- `Parse/FileParse.cs`：三个小步骤的单文件成败判定由 `Log.errorCount` 差值改为 `Log.threadErrorCount` 差值
+  （串行时与全局等价；File 步保持串行）。
+
+共享状态核验（并行前提）：
+- `LexerParse` / `TokenParse` / `Token` / `Node` 均为每文件独立实例，Parse 层无静态可变状态
+  （仅 `s_UnsupportedKeywords` 只读字典 + 纯函数 static helper）。
+- 全局写入只在 File 步（`FileMetaBase.s_IdCount`）与 MetaCore 阶段（`ModuleManager` / `ClassManager`）——均不在并行范围。
+- DebugCode 快照目录：`Directory.CreateDirectory` 幂等，且 #1 之后默认不写快照。
+
+实测（BaseTest 78 文件，Release Front，debugText 显式开，3 轮）：
+
+| 指标 | 串行 | 并行 |
+|------|------|------|
+| Token 步 | ~310–332 ms | ~128–153 ms |
+| Node 步 | ~100–120 ms | ~29–34 ms |
+| File 阶段合计 | ~676 ms | ~468 ms（**−31%**） |
+| 整进程墙钟 | 2232–2294 ms（均 2255） | 2141–2210 ms（均 2171） |
+
+编译 0 Error / 18 Warning，两模式一致。
+
+等价性验证（DebugCode 539 个快照文件）：
+- **Code / Token / Node / File / Meta 快照串并行逐字节一致**（非 IR.txt 差异数 = 0）。
+- IR.txt 差异 120 个文件，全部来自 `GetHashCode()` 派生的自动名（`autocreate_` / `for_iterator_` / `forcontent_`）
+  与 `id=` 数值——**串行两次之间本来也抖 47 个文件**（对象身份哈希随进程/分配序变化）；
+  归一化这些数值后，serial-vs-serial 与 serial-vs-parallel 的差异文件数同为 44，即并行未引入任何结构性差异。
+
+宿主回归（`CSimpleVMTest -- BaseTest -test`）：**本轮未能完成**——并行与串行（`SLANG_FILE_PARALLEL=0`）
+两种模式都在 `EnumTest` 处以 `exit code -1073741819`（VM 访问违规）崩溃，位置完全一致，
+且崩在 C VM 执行侧而非 Front 编译侧（Front 0 Error）。环境侧已定位：
+`SlangAllInOne/package/win32-release/slang.exe` 构建于 2026-12-22，而 `csimple_lang/src` 于 2026-12-25 07:36 仍有改动
+——**包与 VM 源码已漂移**，需先 `build-packages.ps1` 重建包后再复跑基线与本轮对照（待办）。
 

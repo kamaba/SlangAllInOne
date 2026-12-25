@@ -216,6 +216,148 @@ class FormulaTest
             FormulaTest.th( "evalStrict throws", true )
         }
 
+        # ── 二期：数组 / 矩阵变量（§5.3/§5.4 二期列）─────────
+        Array<Float64> lvXs = Array<Float64>( 3 )
+        lvXs[0] = 1.0d
+        lvXs[1] = 2.0d
+        lvXs[2] = 3.0d
+        Formula lvAgg = Formula.compile( "sum(xs) * 2" )
+        FormulaTest.th( "agg compile valid", lvAgg.isValid() )
+        FormulaTest.th( "bindArr", lvAgg.bindArr( "xs", lvXs ) )
+        FormulaValue lvAggV = lvAgg.eval()
+        FormulaTest.thKind( "sum eval ok", lvAggV.errKind, 0 )
+        FormulaTest.thNum( "sum value", lvAggV.num, 12.0d )
+
+        Formula lvAvg = Formula.compile( "avg(xs)" )
+        lvAvg.bindArr( "xs", lvXs )
+        FormulaValue lvAvgV = lvAvg.eval()
+        FormulaTest.thNum( "avg value", lvAvgV.num, 2.0d )
+
+        Formula lvCntF = Formula.compile( "count(xs)" )
+        lvCntF.bindArr( "xs", lvXs )
+        FormulaValue lvCntV = lvCntF.eval()
+        FormulaTest.thNum( "count value", lvCntV.num, 3.0d )
+
+        # setArr 覆盖（换数组重算）
+        Array<Float64> lvYs = Array<Float64>( 2 )
+        lvYs[0] = 10.0d
+        lvYs[1] = 20.0d
+        FormulaTest.th( "setArr", lvAgg.setArr( "xs", lvYs ) )
+        FormulaValue lvAgg2 = lvAgg.eval()
+        FormulaTest.thNum( "setArr re-eval", lvAgg2.num, 60.0d )
+        FormulaTest.th( "setArr missing false", !lvAgg.setArr( "nope", lvXs ) )
+
+        # 空数组：sum=0 / count=0 / avg 报除零
+        Array<Float64> lvEmp = Array<Float64>( 0 )
+        Formula lvAggE = Formula.compile( "sum(xs) + count(xs) * 10" )
+        lvAggE.bindArr( "xs", lvEmp )
+        FormulaValue lvAggEV = lvAggE.eval()
+        FormulaTest.thKind( "empty eval ok", lvAggEV.errKind, 0 )
+        FormulaTest.thNum( "empty sum+count", lvAggEV.num, 0.0d )
+        Formula lvAvgE = Formula.compile( "avg(xs)" )
+        lvAvgE.bindArr( "xs", lvEmp )
+        FormulaValue lvAvgEV = lvAvgE.eval()
+        FormulaTest.thKind( "avg empty div zero", lvAvgEV.errKind, 2 )
+
+        # 未绑定数组变量 → UNBOUND；标量当聚合实参 → K_TYPE(8)
+        Formula lvAggU = Formula.compile( "sum(zz)" )
+        FormulaValue lvAggUV = lvAggU.eval()
+        FormulaTest.thKind( "sum unbound", lvAggUV.errKind, 1 )
+        Formula lvAggS = Formula.compile( "sum(1)" )
+        FormulaValue lvAggSV = lvAggS.eval()
+        FormulaTest.thKind( "sum of const type error", lvAggSV.errKind, 8 )
+        Formula lvAggW = Formula.compile( "sum(ww)" )
+        lvAggW.bindVar( "ww", 5.0d )
+        FormulaValue lvAggWV = lvAggW.eval()
+        FormulaTest.thKind( "sum of scalar var type error", lvAggWV.errKind, 8 )
+
+        # 数组变量当标量用 → K_TYPE(8)；同名绑定互斥
+        Formula lvArrScalar = Formula.compile( "xs + 1" )
+        lvArrScalar.bindArr( "xs", lvXs )
+        FormulaValue lvArrSV = lvArrScalar.eval()
+        FormulaTest.thKind( "array var as scalar", lvArrSV.errKind, 8 )
+        FormulaTest.th( "bindVar clashes array", !lvArrScalar.bindVar( "xs", 1.0d ) )
+        Matrix lvMx = Matrix( 2, 2 )
+        FormulaTest.th( "bindMat clashes array", !lvArrScalar.bindMat( "xs", lvMx ) )
+        FormulaTest.th( "isArr true", lvArrScalar.isArr( "xs" ) )
+        FormulaTest.th( "isMat false on array", !lvArrScalar.isMat( "xs" ) )
+
+        # 两个数组变量同一公式
+        Formula lvTwo = Formula.compile( "sum(xs) + avg(ys)" )
+        lvTwo.bindArr( "xs", lvXs )
+        lvTwo.bindArr( "ys", lvYs )
+        FormulaValue lvTwoV = lvTwo.eval()
+        FormulaTest.thNum( "two arrays", lvTwoV.num, 21.0d )
+
+        # in(x, lo, hi)
+        Formula lvIn1 = Formula.compile( "in(2, 1, 3)" )
+        FormulaValue lvIn1V = lvIn1.eval()
+        FormulaTest.thNum( "in range", lvIn1V.num, 1.0d )
+        Formula lvIn2 = Formula.compile( "in(5, 1, 3)" )
+        FormulaValue lvIn2V = lvIn2.eval()
+        FormulaTest.thNum( "in out of range", lvIn2V.num, 0.0d )
+
+        # 矩阵变量：det / trace / norm / mat
+        Matrix lvM2 = Matrix( 2, 2 )
+        lvM2.setValue( 0, 0, 1.0f )
+        lvM2.setValue( 0, 1, 2.0f )
+        lvM2.setValue( 1, 0, 3.0f )
+        lvM2.setValue( 1, 1, 4.0f )
+        Formula lvDet = Formula.compile( "det(m)" )
+        FormulaTest.th( "mat compile valid", lvDet.isValid() )
+        lvDet.bindMat( "m", lvM2 )
+        FormulaValue lvDetV = lvDet.eval()
+        FormulaTest.thKind( "det eval ok", lvDetV.errKind, 0 )
+        FormulaTest.thNum( "det value", lvDetV.num, 0 - 2.0d )
+
+        Formula lvTr = Formula.compile( "trace(m)" )
+        lvTr.bindMat( "m", lvM2 )
+        FormulaValue lvTrV = lvTr.eval()
+        FormulaTest.thNum( "trace value", lvTrV.num, 5.0d )
+
+        Formula lvNo = Formula.compile( "norm(m)" )
+        lvNo.bindMat( "m", lvM2 )
+        FormulaValue lvNoV = lvNo.eval()
+        FormulaTest.thNum( "norm value", lvNoV.num, 5.477226d )
+
+        Formula lvMat = Formula.compile( "mat(m, 0, 1) + mat(m, 1, 0)" )
+        lvMat.bindMat( "m", lvM2 )
+        FormulaValue lvMatV = lvMat.eval()
+        FormulaTest.thNum( "mat elements", lvMatV.num, 5.0d )
+
+        Formula lvMatI = Formula.compile( "mat(m, i, j)" )
+        lvMatI.bindMat( "m", lvM2 )
+        lvMatI.bindVar( "i", 1.0d )
+        lvMatI.bindVar( "j", 1.0d )
+        FormulaValue lvMatIV = lvMatI.eval()
+        FormulaTest.thNum( "mat var index", lvMatIV.num, 4.0d )
+
+        # mat 下标越界 → K_TYPE(8)；矩阵变量当标量 → K_TYPE(8)；非方阵 det → 0
+        Formula lvMatO = Formula.compile( "mat(m, 0, 5)" )
+        lvMatO.bindMat( "m", lvM2 )
+        FormulaValue lvMatOV = lvMatO.eval()
+        FormulaTest.thKind( "mat col out of range", lvMatOV.errKind, 8 )
+        Formula lvMatS = Formula.compile( "m + 1" )
+        lvMatS.bindMat( "m", lvM2 )
+        FormulaValue lvMatSV = lvMatS.eval()
+        FormulaTest.thKind( "matrix var as scalar", lvMatSV.errKind, 8 )
+        Matrix lvM23 = Matrix( 2, 3 )
+        Formula lvDet2 = Formula.compile( "det(m)" )
+        lvDet2.bindMat( "m", lvM23 )
+        FormulaValue lvDet2V = lvDet2.eval()
+        FormulaTest.thNum( "det non-square zero", lvDet2V.num, 0.0d )
+
+        # setMat 覆盖
+        Matrix lvM9 = Matrix( 2, 2 )
+        lvM9.setValue( 0, 0, 9.0f )
+        lvM9.setValue( 1, 1, 9.0f )
+        Formula lvDet3 = Formula.compile( "det(m)" )
+        lvDet3.bindMat( "m", lvM2 )
+        FormulaTest.th( "setMat", lvDet3.setMat( "m", lvM9 ) )
+        FormulaValue lvDet3V = lvDet3.eval()
+        FormulaTest.thNum( "setMat re-eval", lvDet3V.num, 81.0d )
+        FormulaTest.th( "setMat missing false", !lvDet3.setMat( "nope", lvM9 ) )
+
         # ── 多项式化简 / 恒等式判定（§9.2.1 diffZero）────
         Formula lvId1 = Formula.diffZero( "(a + b) * (a - b)", "a * a - b * b" )
         FormulaTest.th( "diffZero square-diff can simplify", lvId1.canSimplify() )

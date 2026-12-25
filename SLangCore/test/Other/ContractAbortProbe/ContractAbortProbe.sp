@@ -1,0 +1,13 @@
+Project
+{
+    _main_()
+    {
+        ContractAbortProbe.fun()
+    }
+    _before_()
+    {
+    }
+    _after_()
+    {
+    }
+}

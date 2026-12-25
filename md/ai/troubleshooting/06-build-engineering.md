@@ -598,3 +598,208 @@
   修复：恢复源码后显式刷新时间戳（`$_.LastWriteTime = Get-Date`）再重编，并把两个配置都重编一遍。
   教训：任何"备份→回退→恢复"的对照流程，**恢复后必须 touch 源文件 + 双配置重编 + 复跑回归**，否则结论建立在错配的二进制上。
 - **通用教训**：① 下沉前必须先有**独立基准工程 + 数字**，否则"感觉慢"会下沉错方法（本轮 `det` 的阶乘复杂度就是数据暴露出来的）；② 下沉类改动要**同时留下纯 SL 参考实现与开关**——既是交叉校验（原生 vs SL 数值对拍）也是无原生环境兜底；③ systemCalls 的失败是**运行期静默 warning**，回归必须 grep 日志而非只看断言；④ 下沉后剩余耗时往往转移到**对象分配**（本轮 `emul` 的结果 Matrix 分配 + 清零），下一刀应先看分配而不是继续优化算子；⑤ 遇到疑似回归先做**回退对照**再下结论，且对照流程要闭环（touch + 双配置重编 + 复跑），避免"源码已恢复、二进制没跟上"。
+
+### [2026-12-22] P6b 契约形态 C 探针：enter 形参 / exit 返回值双侧可达性取证（env 门控只读 dump，独立最小工程绕开既有崩溃）
+
+- **背景**：形态 C（attribute 挂契约，AOP 化）开工前须判定两件事——① enter 钩子能否拿到绑定实参（requires 读形参）；② exit 钩子能否拿到返回值（ensures 读返回值）。本轮只做只读探针，不落地契约通道。
+- **探针落点**：C 侧 `vm_runtime_attribute.c` 加 `SL_ATTR_PROBE=1` 静态缓存门控（默认关，`has_runtime_attribute==0` 路径不进入）+ enter/exit 两个只读 dump；SL 侧独立工程 `SLangCore/test/AttrProbe/`（`ProbeTag` Runtime/Method 标签 + `probeEnter(Int32,double,string)->double`、`probeVoid(Int32)->void`）。
+- **坑 1（exit 返回值只能读求值栈顶，不能读返回槽行）**：callee 的 `runtime_return_objs` 行已在 `vm_frame_free_callee_resources` 释放，exit 钩子里 `vm->runtime_return_objs` 是 **caller 的**返回槽行；返回值在帧释放前已压入求值栈，`restore_caller` 也不重置 sp/栈深——**从栈顶读**（`vm_stack_slot_byte_len_inline` + sp 偏移，非破坏性 peek）。void 方法栈深 0，无返回值。
+- **坑 2（形参行下标映射 + this 槽跳过）**：实参在 callee `runtime_arg_objs[]`，行下标 = `argument_list[k].index`（`<0` 回退 k，对齐 `vm_sl_variables_slot_extent` / debugger 栈视图惯例）；隐式 this 槽按名 `this]`/`this` 跳过。值文本化复用现成导出 `vm_debug_format_runtime_object`（`runtime_object.h`），勿自造格式化。
+- **坑 3（既有崩溃套件不要硬塞探针）**：ExpendTest 整套在当前环境于 ListTest `List<int>` 泛型段既有崩溃（Debug/Release 同点、门控关闭复现，与 attribute 改动无关；BaseTest EnumTest 段同为既有缺陷，见坑 7）。探针工程**独立成最小模块**（MathBench 同款模式），不污染既有回归计数；既有套件的 SL 改动测不通就 `git checkout --` 还原基线。
+- **坑 4（日志过滤别漏明细行）**：probe 明细行（`arg[..]`/`top=..`）无前缀关键词，`Select-String "ATTR-PROBE"` 只命中表头；取证要全量看 stderr，不能只按标签过滤。
+- **验证**：① Debug/Release 双构建 0 error 0 新增警告；② AttrProbe 双 VM exit=0，stdout `return OK`（19.5 到达），stderr dump 双侧值匹配（17 / 2.5 / "hello" → 19.5；void 栈空）；③ env 关闭 0 条 probe 行（门控零开销）；④ MathTest 双 VM 回归全绿（Complex 41/0、MathR 81/0、Formula 68/0、Validate 28/0、Interval 35/0、MatrixExt 48/0、theorems 14/0）。
+- **遗留**：通道形态待拍板——C1 回调带参（牵动 Object 根声明 + override 协变链）/ C2 查询通道（回调保持 0 参，新增 `hostArgs()`/`hostResult()` 系统方法，复用 P7 查询缓存，推荐起步）；异常路径 ensures 不判定；多返回值按 `return_count` 从栈顶依次取。
+
+### [2026-12-22] P7 契约硬中止（形态 C 第二步）：系统方法武装 + 帧收尾接管，不弹帧不改调用点契约
+
+- **背景**：契约层第一步（软语义）落地后，用户拍板"两步走"第二步 = 违规时**宿主方法体不执行**、异常传播给宿主调用方。
+  阻塞点已查明：C 侧 `s_attr_call_callback` 尾部主动三清吞掉回调异常；且 SL 语法规定 `_enter_`/`_exit_` 签名固定、非 `throws`，
+  **回调内根本无法 `throw`** → 只能由系统方法武装、VM 帧层收尾。
+- **坑 1（系统方法符号只在声明模块内可解析）**：`Contract.sl`（Math 模块）里直接写 `SystemAttributeContractAbort(...)` →
+  Front 报 `MetaCoreParseCallLinkFailed`（`Call link parse failed!`），且**连带污染解析链**（MetaCore 阶段失败 → IR/Export 全 `[Skipped]`，编译"成功"但产物不更新）。
+  正确姿势：在声明该系统方法的 **Core 模块**内加 wrapper（`Attribute.sl` 的 `hostAbort(pErr)`），跨模块只调 wrapper。
+  排查口径：编译"成功"但产物没变时，先看 `out/export/<M>/Logs/Front.txt` 的**最早一条 `[Error]`**（R8），别看末尾的 `[Skipped]`。
+- **坑 2（模块静态值不是 GC 根）**：错误值存模块静态 `VMRuntimeValue` 槽后，回调尾部的分配可能把它回收。
+  对策：系统方法 pop 出错误值后**压回求值栈当 GC 根**（求值栈是 GC 根），并在钩子回调循环检出 armed 后**立即 break**
+  （其后只跑 C 代码直到帧层 park，无分配窗口）。
+- **坑 3（不能在 `push_call` 内弹帧 / 返回哨兵）**：`vm_frame_push_call_method` 的 25 处调用点只判 NULL / 非 NULL，
+  唯二例外 `runtime_call.c` 的 `vm_execute_method_by_id` 会**解引用 `pushed->caller_link`**。
+  改为"帧仍真实存在、只让方法体不执行"：`execute_index = instr_byte_count` + `ip_dispatch_epoch++`
+  （Front 从不发 `OpCode_Ret`，主循环首查 `execute_index >= instr_byte_count` → `vm_execute_return`），
+  等价于"callee 首条指令即抛出"；同时 `f->jit_entry = NULL` 禁 JIT 接管。
+- **坑 4（武装时不能直接 park 进 `vm->pending_exception`）**：回调帧弹出时 `vm_frame_pop` 会把它当作"回调自身抛出"提前传播
+  （enter 期宿主帧未开始、exit 期已回到调用方），时序不可控。改为模块静态槽 + armed 标志 + 帧层收尾统一 `take_abort()` park。
+- **坑 5（exit 路径要回退已压返回值）**：ensures 违规时返回值已压回调用方栈，须按本帧 `callee_stack_base_depth/sp_off` 回退，
+  再交既有 `vm_propagate_exception` 传播；enter 中止则让 exit 钩子走 skip 分支（只弹 C2 上下文、不抓返回值、不跑 `_exit_`）。
+- **坑 6（隐式声明警告）**：`attribute_system_method.c` 新增代码用到 `vm_pop_stack_top_to_vmvalue` / `vm_push_runtime_value`，
+  该文件未 include `../runtime/value_ops/runtime_value_ops.h`（`vm_runtime_attribute.c` 有）→ 两条 C4013；补 include 后 0 warning。
+- **坑 7（陈旧 armed 防御）**：enter 钩子开头丢弃未被消费的 armed 标记，避免极端路径下误中止后续无关宿主方法；
+  MathTest 全程无 `stale armed` 追踪行即为正常。
+- **坑 8（未捕获形态须与普通 `throw` 对齐）**：未捕获硬中止只打印 abort 前的输出、宿主方法体不执行、调用点之后语句不执行、`exit=1`、无崩溃——
+  与对照工程（普通未捕获 `throw`）逐项一致（对照工程验证后已删除）。
+- **验证**：`SL_ATTR_ABORT_TRACE=1` 取证输出 `armed → taken → enter-abort / exit-abort / exit skipped` 与断言一致；
+  `ContractTest.sl` 硬中止 12 项断言（Contract **20 → 32/0**）：requires 违规宿主副作用计数 `bodyRuns == 0`、调用方 `label{ try }catch ContractError` 捕获成功、
+  违规仍记录；ensures 违规 `bodyRuns == 1` 且异常同样可捕获；正常路径不受影响。
+  双 VM（Debug 解释器 / Release JIT）MathTest **2150 行逐位一致**：Complex 41/0、MathR 81/0、Formula 68/0、Validate 28/0、
+  Interval 35/0、MatrixExt 48/0、theorems 14/0、Contract 32/0；AttrProbe 三行断言仍全绿；双配置 **0 error / 0 warning**；
+  未捕获探针 `SLangCore/test/ContractAbortProbe/` 双 VM 行为一致。
+- **通用教训**：① "让 callee 不执行"优先选**语义等价的指令流手段**（越界即隐式返回），不要改调用点契约（弹帧/哨兵返回值）——
+  调用点假设一旦被破坏，代价是全仓 25 处调用点 + native 再入 barrier；② 跨模块新增系统方法**必须在声明模块内包一层 wrapper**，
+  否则是解析链级失败（且编译期"成功"、产物静默不更新）；③ 存到 C 静态槽的对象值要显式补 GC 根；④ 异常传播的**时序**要选在帧层收尾，
+  不要在回调内提前 park；⑤ 语义收口后必须做"未捕获路径"对照（与既有未捕获异常形态逐项比对），只测捕获路径会漏掉停机/崩溃差异。
+
+### [2026-12-22] 形态 C 收尾：异常路径 ensures 不判定 + 返回值抓拍收敛 + 规则编译缓存
+
+- **背景**：硬中止落地后，形态 C 落地清单只剩"异常 / 多返回""性能（编译缓存）"两项"全量实现时处理"。本轮一次收口。
+- **坑 1（exit 钩子内不可读 `vm->has_pending_exception`）**：首版实现想在 exit 钩子里读 VM 的 pending 标志判断"宿主是否以异常退出"，
+  探针显示**永远判不出来**——exit 钩子跑在 `vm_frame_restore_caller` **之后**，该字段已被恢复为**调用方**的保存值。
+  正确姿势：`vm_frame_pop` 在**入口**捕获本帧 `pending`，以 `int32 host_pending` 形参传给 exit 钩子
+  （`vm_runtime_attribute_method_exit(VM*, const SLMethodPackage*, int32 host_pending)`），ctx 记 `host_threw`，
+  新增 `vm_runtime_attribute_host_threw()` + `vm_sys_attribute_host_threw` + `SystemAttributeHostThrew` + `Attribute.hostThrew()`。
+  **教训：钩子/回调里读"VM 全局状态"前，先确认该状态在钩子时点是否已被上层恢复逻辑覆盖。**
+- **坑 2（抓栈顶当返回值必须按 `return_count` 收敛）**：原条件 `stack_slot_depth > 0` 会让 **void** 方法把**调用方**留在栈上的操作数
+  误当返回值；收敛为 `!threw && method->return_count == 1`——异常路径不抓、多返回值（>1）不绑 `result`。
+  注意语义保留：void 宿主 `@Ensure` 引用 `result` 仍记 1 条 Unbound（void 本就无 `result` 可绑）。
+- **坑 3（跨模块新增系统方法仍须 Core wrapper）**：本轮 `SystemAttributeHostThrew` 再次复现"系统方法符号只在声明模块内可解析"
+  ——`Contract.sl`（Math 模块）直写即 `MetaCoreParseCallLinkFailed` → MetaCore 失败 → IR/Export 全 `[Skipped]`、编译"成功"但产物不更新。
+- **坑 4（比较表达式含方法调用不可直接作实参）**：`th( "x", Contract.cacheHits() >= 1 )` 运行期失败，须先赋局部变量再传
+  （`Int32 lvHits = Contract.cacheHits()` → `th( "x", lvHits >= 1 )`）。既往前科：下标 `list[i]` 同理须先入局部变量。
+- **坑 5（"静默 exit=1" ≠ VM 缺陷，先查硬中止开关）**：MathTest 新增断言段首跑失败（跑到第 10 段后 exit=1、无任何报错）。
+  二分（早段调用新类成功 / 异常路径后再调既有宿主成功 / `SL_ATTR_PROBE=1` 显示第二次 `check` 的 ENTER+EXIT 均执行）最终定位为**测试顺序**：
+  第 10/11 段落在了 `Contract.hardAbort = false` 复位**之前**，仍处硬中止模式，B 宿主的 requires 违规触发**未捕获硬中止**——
+  未捕获形态就是**静默 exit=1**（与普通未捕获 `throw` 一致，见上一轮坑 8）。
+  **教训：新断言段必须显式复位 `Contract.hardAbort = false` 再按软语义验证。**
+- **坑 6（临时目录清理）**：`Set-Location` 进入临时工程目录后 `Remove-Item` 报 "in use"，须先 `Set-Location` 离开再删。
+- **规则编译缓存的复用安全性核验**：`Contract` 门面静态 `List<string> _ruleKeys` / `List<Formula> _ruleVals` + `ruleOf` / `cacheSize` /
+  `compileCount` / `cacheHits` / `clearCache`，`ContractBase.loadRule` 走缓存（同规则串跨使用点/跨宿主类只编译一次）。
+  可安全复用的依据：`evalWith` 只写实例级临时字段（`evErr`/`evMsg`/`curCtx`），`evalVar` 先查 ctx、实例绑定 `vBound` 全 0 不泄漏；
+  attribute 实例是 manual 对象（`vm_obj_set_gc_managed(obj, 0)`）= GC 根，`clearCache()` 后实例仍持有 Formula；契约求值无 SL 回调、不重入同一实例。
+  **仍不做进程级注册表**（无 teardown 拆除点，r7/r8 教训）。
+- **验证**：MathTest 双 VM **2172 行逐位一致**（Complex 41/0、MathR 81/0、Formula 68/0、Validate 28/0、Interval 35/0、
+  MatrixExt 48/0、theorems 14/0、Contract **32 → 43/0**）；AttrProbe 三行断言全绿；ContractAbortProbe 仍 `before abort` + exit=1 无崩溃；
+  `ContractPathProbe`（异常路径 0 违规 / void 仍 1 条 Unbound / `compileCount=1 cacheHits=1 cacheSize=1`）双 VM 一致；双配置 0 error / 0 warning。
+- **通用教训**：① 回调期"当前帧是否异常退出"这类状态必须由**调用方在正确时点取值后显式传入**，不要在回调里现读已被恢复的全局字段；
+  ② 抓栈顶当返回值的前提是 `return_count == 1`（void / 多返回值都要有明确语义，而不是"栈非空就抓"）；
+  ③ "进程静默 exit=1" 优先怀疑**未捕获的硬中止 / 异常**，再怀疑 VM；④ 缓存类改动要逐项核验"求值是否写实例状态""实例是否 GC 根""是否重入"三件事。
+
+### [2026-12-22] 二期公式能力：数组/矩阵变量 + 聚合/矩阵内建，"Compile completed" 不等于产物已更新
+
+- **背景**：路线图暂缓项「二期公式能力」落地——Formula 变量模型扩到 `Array<Float64>` / `Matrix`
+  （`bindArr`/`bindMat` + 两张按名 Map），新增 `sum/avg/count/in/det/trace/norm/mat` 八个内建函数。
+  关键取舍：节点表/变量槽保持标量语义，非标量绑定挂在名字 → 对象的 Map 上，聚合/矩阵函数在
+  `evalFunc` 的**标量实参统一求值之前**分派（实参必须 K_VAR 节点，按名查 Map）。
+- **坑 1（同作用域局部变量重名：无"重复声明"报错、类型推断沿用首次声明）**：测试里 `lvMatV`
+  先声明为 `FormulaValue`（`lvMat.eval()` 结果）、后面又声明为 `Formula`——Front **不报重复声明**，
+  而是把第二次声明的 `.bindVar/.bindMat/.eval` 调用解析到首次的 `FormulaValue` 类型上
+  （`MetaCoreParseCallNodeNotFoundInClass` + 连锁 `Call link parse failed`），**整个 FormulaTest
+  静默不进产物、编译仍 "Compile completed"**，跑的还是旧 slb（断言数 68 没变）。
+  排查口径：**断言计数没变 = 测试代码没进产物**，先看 `out/export/<M>/Logs/Front.txt` 最早 Error（R8），
+  不要信编译尾行的 "Compile completed"（有 Error 也照样打）。修法：局部变量唯一命名。
+- **坑 2（比较表达式结果不能赋给数值变量）**：`Float64 lv = a >= b` 不成立——SL 比较结果是 bool。
+  `in()` 首版这么写，改为 `if a >= b && a <= c` 直接判定（单 `&&` 在"条件链 ≤2 运算符"限额内）。
+- **坑 3（矩阵元素访问要公式层先做边界检查）**：`Matrix.at` 底层是裸数组下标，越界是 VM 异常/崩溃形态；
+  公式内建 `mat(m, i, j)` 必须在公式层先按 `rows/cols` 检查并报 `Type`(8)，把越界收敛成错误值协议。
+- **语义细化（聚合实参三态）**：`sum(zz)` 的 `zz` **完全未绑定 → Unbound**(1)；**绑定了但类型不符
+  （标量/矩阵）→ Type**(8)；实参是常量/表达式（非变量节点）→ Type(8)。区分"没绑"与"绑错类型"
+  让校验场景的诊断可操作。
+- **验证**：FormulaTest 68 → **104/0**（+36 断言）；MathTest 双 VM（Debug 解释器 / Release JIT）
+  **2244 行逐位一致**；`Math.jsonc buildVersion` 3 → 4（R17）。
+- **通用教训**：① "Compile completed" 只代表进程跑完，产物是否更新以 Logs 最早 Error 与断言计数为准；
+  ② 给既有引擎扩非标量能力时，优先"平行走一张名字索引的旁路表 + 特定函数分派"，别把节点表/求值树改成对象域——
+  标量管线是全部错误协议与折叠优化的地基；③ 引用型能力（对象返回、ctx 传对象）要明确划边界并写进文档，
+  留"暂缓 + 原因"，不做半吊子通道。
+
+## 第三十八轮：P6c 真语法契约子句——6 轮插桩定位「SL 无隐式 this」（2026-12-22）
+
+**症状**：ContractExpandManager 合成的 `xxx__impl` 调用报 MetaCoreParseCallLinkFailed
+（5 处 CallLinkFailed + 2 处连锁 DefineVarStatementIsNullTypeVariable），但手工等价代码正常。
+
+**排障过程（6 轮插桩，逐层收窄）**：
+1. 初猜「identifierNode 导致按定义签名解析」→ 去掉 SetIdentifierNode 无效
+   （保留 AtSignLabelBlockDispatch.MakeIdentLinkNode 先例形态：不设）。
+2. 注册链插桩（MetaClass.ParseFileMetaClassMemeberVarAndFunc）：__impl **已注册**
+   （clamp__impl params=3 等全部在列）——排除"没进注册链"。
+3. dict 命中插桩（GetMetaMemberFunctionByNameAndInputTemplateInputParamCount）：
+   inDict=True、候选 listCount=1、inputCount 正确——排除"查名失败"。
+4. 形参/实参逐个比对插桩：**类型逐位一致（Core.Int32）**，IsExactMatch exact=True——
+   排除"签名不匹配"。到此所有常规嫌疑排除完毕，问题必然在更上游的查找入口。
+5. MetaCallLink.Parse 链级插桩（P6cDiag8）：打印每个链节点的 ret/nodeType——
+   **决定性证据**：scale__impl（static）ret=True nodeType=MemberFunctionName，
+   其余 4 个实例方法 ret=False nodeType=None。
+6. 对照 MetaCallNode.GetFirstNode 2837-2858：非 static 成员的裸名查找直接
+   `return false`——**SL 无隐式 this，实例方法不允许裸名调用**。
+
+**根因**：合成代码 `xxx__impl(...)` 是裸名调用；原方法非 static 时 GetFirstNode 拒绝。
+唯 static 的 scale__impl 成功正是该规则的铁证。
+
+**修复**：MakeCallNode 加 withThis 分支——实例方法合成 `this.xxx__impl(...)` 链
+（This token IdentifierLink + SetIdentifierNode + Period + 函数名节点带 parNode）；
+static 方法保持裸调。修复后原判「private 权限影响可见性」被证伪为连带表象，
+**impl 私有化验证通过并保留**。
+
+**可复用结论**：
+- SL 方法互调规则：**static 成员可裸调；实例方法必须 `this.` 前缀**（或实例引用）。
+  手造/展开合成代码时务必按目标方法 static 与否选形态。
+- 合成调用节点不得设置 identifierNode（否则 Meta 层按定义签名解析而非调用链）。
+- 排障心法复验：当"注册✓、dict✓、签名✓"全绿仍失败时，把插桩上移到**链解析入口**
+  看每个节点的成败分叉点，而非继续深挖匹配细节。
+- 插桩用 `LID.MetaCoreClassInfoProjectStatic` 通道输出到 Front.txt，按 P6cDiag 前缀
+  Grep 定位；全部已移除。
+
+**验证**：ContractSyntaxTest 14/0（双 VM 逐位一致）；MathTest 全量绿；NullFast exit 0；
+BaseTest 既有 EnumTest 崩溃基线不变。
+
+## 第三十九轮：static_assert 编译期求值——metaType 强转 / const 单例污染 / 折叠返回值丢弃三连坑（2026-12-22）
+
+**症状**：static_assert 正例 4 条断言全部报 23037 NotConst（第 11 行括号版伴随
+Boolean→Int32 InvalidCastException 被 catch 收敛）；负例 A（const 引用、条件为 false）
+应报 23036 却报 23037。
+
+**排障过程（插桩两轮收窄）**：
+1. P5DiagCmp（ComputeEqualComputeRight 开头打印 op/left.eType/right.eType）：
+   GE(Int32,Int32) → **LE(Boolean,Int32)** → 崩。GE 的 left=MAX_PLAYERS 是 Int32，
+   LE 的 left=**同一个 MAX_PLAYERS 却是 Boolean**——同一 const 成员引用两次求值类型不同
+   → 指向**共享节点被原地改写**。
+2. P5DiagTree（UnwrapConst 入参树形态）：`1 < 2` 折叠后 L=Const R=Const 仍 NotConst、
+   `MAX*2 == 16` 是 Eq(L=MulOp, R=Const)——折叠发生了但**结果不在树顶**。
+
+**根因（三个独立坑叠加）**：
+- **坑 1（期望 metaType 是毒）**：求值链 `CreateExpressParam.metaType = Boolean` 让
+  Int32 常量子表达式被强转 Boolean（LessOrEqual(Boolean,Int32) → Int32 case 的
+  `(int)value` 抛 InvalidCastException）。修复 = **不设期望类型**，折叠后自行核对
+  `eType==Boolean && value is bool`。
+- **坑 2（const 成员引用共享单例污染）**：`MetaCallLink.GetMetaExpressNode` 的 const
+  成员引用分支原样返回 `constExpressNode` 单例；`ComputeEqualComputeRight` **原地改写**
+  const 节点的 eType/value——GE 折叠把 `MAX_PLAYERS` 单例改成 Boolean(true) 后，同
+  表达式后续 LE 引用拿到脏值崩。修复 = 返回 `(EType, value)` **副本**（SetToken 同步），
+  折算不回写库。
+- **坑 3（公共折叠入口丢弃返回值）**：`ExpressManager.CreateOptimizeAfterExpress` 的
+  MetaOpExpressNode 分支只调 `moen.SimulateCompute(config)` **不接返回值**（414 行）——
+  SimulateCompute 的折叠是"原地改写左叶 const + 返回 constLeft"，嵌套表达式
+  （`MAX*2 == 16`）的中间折叠结果留在子叶上、树顶取不出。修复 = 不动公共函数（正常
+  编译路径大量经过、变量初始化先例依赖现行为），ClassManager 内新增
+  `FoldDeepStaticAssert`：自底向上递归折叠、每层返回值 SetLeft/SetRight 回填树。
+
+**连带教训（伪回归）**：NullFastTest 的 jsonc `moduleName` 实为 `NullFastTest`
+（产物 `out/export/NullFastTest/NullFastTest.slb`），跑错成 `out/export/ProjectTest/
+ProjectTest.slb`（BaseTest 产物）→ 崩在 EnumTest attribute 段（**既有基线**）
+被误判为本轮回归，白白二分三处（GetMetaExpressNode 扩展 / CheckStaticAsserts 步骤 /
+Boolean case）全部"无效"。**跑回归前先核对 jsonc moduleName 与产物路径再下结论**——
+上一份交接摘要里的"NullFast moduleName=ProjectTest"已过时，以 jsonc 现值为准。
+
+**可复用结论**：
+- Front 侧做"表达式编译期求值"的标准姿势：CreateExpressNode **不带期望 metaType** →
+  CalcReturnType → SimulateExpressRun（Calllink→常量）→ **逐层折叠取返回值回填**
+  （FoldDeep 模式，勿依赖 CreateOptimizeAfterExpress 树顶形态）→ 自行核对类型。
+- `ComputeEqualComputeRight` 的折叠语义是**原地改写 + 返回自身**：任何把 const 节点
+  共享给多处引用的通道都必须出副本，否则首个折叠污染全局（const 成员引用、枚举常量
+  未来接入时同戒）。
+- 改公共 `CreateOptimizeAfterExpress` 行为前先想清楚调用面（变量初始化折叠先例依赖
+  `moen.left` 取结果）；专用场景优先在自己域内写 FoldDeep 变体，零侵入。
+
+**验证**：StaticAssertTest 正例双 VM pass=2 fail=0；StaticAssertNegTest 负例
+23036 ✓ / 23037 ✓；MathTest 全量双 VM 全绿逐位一致（Complex 41 / MathR 81 /
+Formula 104 / Validate 28 / Interval 35 / MatrixExt 48 / theorems 14 / Contract 43 /
+SyntaxContract 14 / StaticAssert 2）；NullFastTest exit 0（双 VM，正确产物路径）；
+BaseTest EnumTest 既有基线不变。插桩（P5DiagCmp/P5DiagTree）已全部移除。
+

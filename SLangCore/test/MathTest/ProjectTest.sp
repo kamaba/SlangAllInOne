@@ -14,6 +14,9 @@ Project
         IntervalTest.fun()
         MatrixExtTest.fun()
         TheoremProbe.fun()
+        ContractTest.fun()
+        SyntaxContractTest.fun()
+        StaticAssertTest.fun()
     }
     _before_()
     {

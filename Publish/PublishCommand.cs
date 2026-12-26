@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using SimpleLanguage.ExportLanguage;
@@ -153,13 +154,20 @@ internal static class PublishCommand
          * 且巨型——Audio 实录 13.9MB）。 */
         StageMainModuleNatives(result.ExportDir, publishDir, projectDir);
 
-        /* Step 5: exe 产物（载荷附着式应用）。export.executable=false（纯模块，
-         * 类似 DLL）已在 Step 2b 降级 slb，恒不进本步。双平台成对产出
-         * （2026-11-27 用户定稿）：Windows &lt;M&gt;.exe + Linux &lt;M&gt;（同一份
-         * SLB 载荷附着；C 侧 cli_app_payload.c 自检双平台通用——Win
-         * GetModuleFileNameA / Unix /proc/self/exe）。 */
+        /* Step 5: 可执行产物（载荷附着式应用）。export.executable=false（纯模块，
+         * 类似 DLL）已在 Step 2b 降级 slb，恒不进本步。当前宿主系统产出对应目标：
+         * Windows &lt;M&gt;.exe、Linux/macOS 无扩展名 &lt;M&gt;，均附着同一份 SLB；
+         * C 侧 cli_app_payload.c 使用 Win32 / /proc/self/exe /
+         * _NSGetExecutablePath 自检。 */
         if (mode == "exe" || mode == "both")
         {
+            if (OperatingSystem.IsMacOS())
+            {
+                failures += PublishMacApp(repoRoot, cvmConfig, moduleName,
+                    result.ModuleSlbPath, publishDir);
+            }
+            else
+            {
             /* 5a. Windows 应用 exe（csimple_lang.exe 模板）。 */
             string? cvmExe = LocateCvmExe(repoRoot, cvmConfig);
             if (cvmExe == null)
@@ -219,6 +227,7 @@ internal static class PublishCommand
                 string appLinux = Path.Combine(publishDir, moduleName);
                 AttachPayload(cvmLinux, appLinux, File.ReadAllBytes(result.ModuleSlbPath));
                 Console.WriteLine($"[OK]  linux: {moduleName}  (template: {Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(cvmLinux)))}\\bin\\csimple_lang, payload attached)");
+            }
             }
 
             /* 官方标准库 lib\（引用 Core/Std/Math 时必须；应用 exe 运行时按
@@ -379,6 +388,139 @@ internal static class PublishCommand
         return null;
     }
 
+    /// <summary>定位 macOS C VM 模板：宿主包布局 bin/csimple_lang 优先，
+    /// 随后查本机 CMake Release/Debug 树和 SlangAllInOne/package/mac-* 包。</summary>
+    static string? LocateCvmMacExe(string? repoRoot, string config)
+    {
+        string packaged = Path.Combine(AppContext.BaseDirectory, "bin", "csimple_lang");
+        if (File.Exists(packaged))
+        {
+            return packaged;
+        }
+        if (repoRoot == null)
+        {
+            return null;
+        }
+
+        var buildConfigs = string.Equals(config, "Release", StringComparison.OrdinalIgnoreCase)
+            ? new[] { "Release", "ReleaseMac", "Debug", "DebugMac" }
+            : new[] { "Debug", "DebugMac", "Release", "ReleaseMac" };
+        foreach (var cfg in buildConfigs)
+        {
+            string exe = Path.GetFullPath(Path.Combine(
+                repoRoot, "csimple_lang", "build", cfg, "bin", "csimple_lang"));
+            if (File.Exists(exe))
+            {
+                return exe;
+            }
+        }
+
+        var packageConfigs = string.Equals(config, "Release", StringComparison.OrdinalIgnoreCase)
+            ? new[] { "mac-release", "mac-debug" }
+            : new[] { "mac-debug", "mac-release" };
+        foreach (var pkg in packageConfigs)
+        {
+            string exe = Path.GetFullPath(Path.Combine(
+                repoRoot, "SlangAllInOne", "package", pkg, "bin", "csimple_lang"));
+            if (File.Exists(exe))
+            {
+                return exe;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>生成 macOS 无扩展名可执行应用。Mach-O 追加 payload 后原有
+    /// 链接签名会失效；用 --no-strict 重新 ad-hoc 签名，codesign 可能把签名
+    /// 放在 payload trailer 之后，C 端会在尾部窗口反向查找 trailer。</summary>
+    static int PublishMacApp(string? repoRoot, string cvmConfig, string moduleName,
+        string moduleSlbPath, string publishDir)
+    {
+        string? cvmMac = LocateCvmMacExe(repoRoot, cvmConfig);
+        if (cvmMac == null)
+        {
+            Console.WriteLine("[FAIL] macOS C VM binary not found (csimple_lang/build/Release/bin/csimple_lang or SlangAllInOne/package/mac-release/bin/csimple_lang).");
+            Console.WriteLine("       Build it first: cmake -S csimple_lang -B csimple_lang/build/Release -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=clang && ninja -C csimple_lang/build/Release");
+            return 1;
+        }
+
+        string appPath = Path.Combine(publishDir, moduleName);
+        File.Copy(cvmMac, appPath, overwrite: true);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(appPath,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+        }
+
+        RemoveMacSignature(appPath);
+        AppendPayload(appPath, File.ReadAllBytes(moduleSlbPath));
+        bool signed = TryAdHocSignMacApp(appPath);
+        Console.WriteLine(signed
+            ? $"[OK]  mac:   {moduleName}  (template: {Path.GetRelativePath(repoRoot ?? AppContext.BaseDirectory, cvmMac)}, payload attached, ad-hoc signed)"
+            : $"[WARN] mac:   {moduleName}  (payload attached; ad-hoc codesign failed, using template signature)");
+        return 0;
+    }
+
+    static void RemoveMacSignature(string appPath)
+    {
+        try
+        {
+            RunCodesign(["--remove-signature", appPath]);
+        }
+        catch
+        {
+            // 模板本来未签名时可忽略；后续签名失败会给出警告。
+        }
+    }
+
+    static bool TryAdHocSignMacApp(string appPath)
+    {
+        try
+        {
+            /* payload 位于 Mach-O 正常文件结构之外，普通严格签名会拒绝；
+             * --no-strict 仍生成可由本机内核加载的 ad-hoc 签名。 */
+            int exitCode = RunCodesign([
+                "--force", "--sign", "-", "--timestamp=none", "--no-strict", appPath
+            ]);
+            return exitCode == 0;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[WARN] codesign: {ex.Message}");
+            return false;
+        }
+    }
+
+    static int RunCodesign(IEnumerable<string> arguments)
+    {
+        var psi = new ProcessStartInfo("/usr/bin/codesign")
+        {
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+        };
+        foreach (string argument in arguments)
+        {
+            psi.ArgumentList.Add(argument);
+        }
+
+        using var process = Process.Start(psi);
+        if (process == null)
+        {
+            return -1;
+        }
+        string error = process.StandardError.ReadToEnd();
+        process.StandardOutput.ReadToEnd();
+        process.WaitForExit();
+        if (process.ExitCode != 0 && !string.IsNullOrWhiteSpace(error))
+        {
+            Console.WriteLine($"[WARN] codesign: {error.Trim()}");
+        }
+        return process.ExitCode;
+    }
+
     /// <summary>sqlite3.dll 来源探测链（与 C 侧 sl_preload_associated_dlls
     /// 探测序镜像，2026-10-30）：① VM exe 同目录（dev 树 post-build 副本位）
     /// ② <pkg>\lib\&lt;平台&gt;\（发布包布局：exe 在 bin\，lib\ 在包根）
@@ -400,13 +542,26 @@ internal static class PublishCommand
         return candidates.FirstOrDefault(File.Exists);
     }
 
-    /// <summary>载荷附着：csimple_lang.exe 副本 + SLB 字节 + u64 小端长度 +
+    /// <summary>载荷附着：csimple_lang 副本 + SLB 字节 + u64 小端长度 +
     /// "SLVMAPP1" magic（与 C 侧 cli_app_payload.c 的 trailer 解析逐字节镜像）。</summary>
     static void AttachPayload(string templateExe, string destExe, byte[] slbBytes)
     {
-        using var input = File.OpenRead(templateExe);
-        using var output = new FileStream(destExe, FileMode.Create, FileAccess.Write);
-        input.CopyTo(output);
+        File.Copy(templateExe, destExe, overwrite: true);
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(destExe,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute |
+                UnixFileMode.GroupRead | UnixFileMode.GroupExecute |
+                UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
+        }
+        AppendPayload(destExe, slbBytes);
+    }
+
+    /// <summary>向已就绪的可执行文件尾部追加 SLB trailer。macOS 追加后需用
+    /// codesign --no-strict 重签；签名可能位于 trailer 之后，由 C 端回扫定位。</summary>
+    static void AppendPayload(string appExe, byte[] slbBytes)
+    {
+        using var output = new FileStream(appExe, FileMode.Append, FileAccess.Write);
         output.Write(slbBytes, 0, slbBytes.Length);
         output.Write(BitConverter.GetBytes((ulong)slbBytes.Length), 0, 8);
         output.Write(AppPayloadMagic, 0, AppPayloadMagic.Length);

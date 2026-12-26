@@ -169,3 +169,5 @@
 /SLangCore/test/Other/*/build
 /_libpack_fresh
 /_probe
+/SLangCore/test/Other/EqFastPathProbe/lib/Core.module.slb
+/SLangCore/test/Other/EqFastPathProbe/lib/Std.module.slb

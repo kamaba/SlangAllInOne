@@ -88,12 +88,12 @@
     { "path": "../../../../Lib/Core", "name": "Core" },
     { "path": "../../../../Lib/Std", "name": "Std" },
     { "path": "../../../../Lib/Math", "name": "Math" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangRender/SLangRender.module.slb", "name": "SLangRender" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangAudio/SLangAudio.module.slb", "name": "SLangAudio" },
+    { "path": "../../../../../out/export/SLangRender/SLangRender.module.slb", "name": "SLangRender" },
+    { "path": "../../../../../out/export/SLangAudio/SLangAudio.module.slb", "name": "SLangAudio" },
     // SLangImage：compileFiles 内的 PyPlot.sl（savefig PNG 编码）依赖本模块，
     // 引擎主模块不引用它（见 SimGameEngine.jsonc drawing/PyPlot.sl 注释）
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangImage/SLangImage.module.slb", "name": "SLangImage" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SimGameEngine/SimGameEngine.module.slb", "name": "SimGameEngine" }
+    { "path": "../../../../../out/export/SLangImage/SLangImage.module.slb", "name": "SLangImage" },
+    { "path": "../../../../../out/export/SimGameEngine/SimGameEngine.module.slb", "name": "SimGameEngine" }
   ],
   "struct": [
   ],

@@ -32,9 +32,16 @@
 
 #include "vm_sl_cpu.h"
 
+/* 平台头（2026-12-27 mac 适配）：windows.h/intrin.h 仅 x64 Windows 需要
+ * （__cpuid/__cpuidex/_xgetbv 与 Interlocked/Sleep）；POSIX 用 GCC/clang
+ * 原子内建 + sched_yield 等价替换，ARM64 下 NEON 免检。 */
+#if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <intrin.h>
+#else
+#include <sched.h>
+#endif
 
 #include <string.h>
 
@@ -45,6 +52,9 @@
 
 typedef int32_t (*slcp_fn_t)(const float*, const float*, float*, const int32_t*);
 
+/* x64 kernel（2026-12-27 mac 适配：门控——ARM64 构建不编这三个文件，
+ * extern 声明与填表引用一并隐藏，避免链接缺符号）。 */
+#if defined(_M_X64) || defined(_M_AMD64) || defined(__x86_64__)
 extern int32_t slcp_matmul_sse2 (const float*, const float*, float*, const int32_t*);
 extern int32_t slcp_sum_sse2    (const float*, const float*, float*, const int32_t*);
 extern int32_t slcp_softmax_sse2(const float*, const float*, float*, const int32_t*);
@@ -59,6 +69,7 @@ extern int32_t slcp_matmul_avx512 (const float*, const float*, float*, const int
 extern int32_t slcp_sum_avx512    (const float*, const float*, float*, const int32_t*);
 extern int32_t slcp_softmax_avx512(const float*, const float*, float*, const int32_t*);
 extern int32_t slcp_conv2d_avx512 (const float*, const float*, float*, const int32_t*);
+#endif
 
 #if defined(_M_ARM64) || defined(__aarch64__)
 extern int32_t slcp_matmul_neon (const float*, const float*, float*, const int32_t*);
@@ -75,7 +86,7 @@ extern int32_t slcp_conv2d_neon (const float*, const float*, float*, const int32
 static slcp_fn_t s_table[SLCP_OP_COUNT][SLCP_ISA_COUNT];
 
 /* 检测状态：0=未跑 1=某线程执行中 2=完成（此后只读）。 */
-static volatile LONG s_init_state = 0;
+static volatile int s_init_state = 0;
 
 /* 检测结果（s_init_state==2 后只读）。s_isa_hw 为硬件检测档
    （slcp_force_isa 恢复用）；s_isa 为当前生效档（force 可改写）。 */
@@ -84,10 +95,15 @@ static int32_t s_isa_hw  = SLCP_ISA_SSE2;
 static int32_t s_has_fma = 0;
 
 /* 粘性错误码：每个入口先清零；0 = 无错。 */
+#if defined(_WIN32)
 static __declspec(thread) int t_last = 0;
 
 /* 错误文本线程局部缓冲（返回瞬间有效语义，见 vm_sl_cpu.h）。 */
 static __declspec(thread) char t_msg[128];
+#else
+static __thread int t_last = 0;
+static __thread char t_msg[128];
+#endif
 
 /* ========================================================================
  * ISA 检测（x64）
@@ -149,6 +165,7 @@ static void slcp_fill_table(void)
     /* 全列先清零（未提供实现的组合 = NULL = SLCP_E_UNSUPPORTED）。 */
     memset(s_table, 0, sizeof(s_table));
 
+#if defined(_M_X64) || defined(_M_AMD64) || defined(__x86_64__)
     s_table[SLCP_OP_MMUL][SLCP_ISA_SSE2]   = slcp_matmul_sse2;
     s_table[SLCP_OP_SUM ][SLCP_ISA_SSE2]   = slcp_sum_sse2;
     s_table[SLCP_OP_SMAX][SLCP_ISA_SSE2]   = slcp_softmax_sse2;
@@ -163,6 +180,7 @@ static void slcp_fill_table(void)
     s_table[SLCP_OP_SUM ][SLCP_ISA_AVX512] = slcp_sum_avx512;
     s_table[SLCP_OP_SMAX][SLCP_ISA_AVX512] = slcp_softmax_avx512;
     s_table[SLCP_OP_CONV][SLCP_ISA_AVX512] = slcp_conv2d_avx512;
+#endif
 
 #if defined(_M_ARM64) || defined(__aarch64__)
     s_table[SLCP_OP_MMUL][SLCP_ISA_NEON]   = slcp_matmul_neon;
@@ -179,6 +197,7 @@ static void slcp_ensure_ready(void)
         return;
     }
     /* 抢占执行权：抢到者检测 + 填表 + 置 2；没抢到者自旋等 2。 */
+#if defined(_WIN32)
     if (InterlockedCompareExchange(&s_init_state, 1, 0) == 0)
     {
         s_isa_hw = slcp_detect_x64();
@@ -193,6 +212,25 @@ static void slcp_ensure_ready(void)
             Sleep(0);
         }
     }
+#else
+    /* POSIX：GCC/clang 原子内建等价替换（返回旧值语义与 I64 一致）；
+     * 自旋等待用 sched_yield 让出时间片。 */
+    if (__sync_bool_compare_and_swap(&s_init_state, 0, 1))
+    {
+        s_isa_hw = slcp_detect_x64();
+        s_isa = s_isa_hw;
+        slcp_fill_table();
+        __sync_synchronize();
+        s_init_state = 2;
+    }
+    else
+    {
+        while (s_init_state != 2)
+        {
+            sched_yield();
+        }
+    }
+#endif
 }
 
 /* ========================================================================

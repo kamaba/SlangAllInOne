@@ -284,9 +284,38 @@ static unsigned char* read_file_utf8(const char* path_utf8, int64_t* out_size)
     *out_size = fsize;
     return data;
 #else
-    (void)path_utf8; (void)out_size;
-    sla_set_error(SLA_E_UNSUPPORTED);
-    return NULL;
+    /* POSIX（mac/linux）：UTF-8 路径直开（与 wasm MEMFS 同构）。
+     * 2026-12-27 mac 适配：原 #else 分支恒 SLA_E_UNSUPPORTED，mac 文件解码
+     * 整链失效；wasm 分支即标准 POSIX fopen，合并复用。 */
+    FILE* f = NULL;
+    long fsize;
+    unsigned char* data;
+    if (!path_utf8 || !path_utf8[0] || !out_size)
+    {
+        sla_set_error(SLA_E_BAD_PARAM);
+        return NULL;
+    }
+    f = fopen(path_utf8, "rb");
+    if (!f)
+    {
+        sla_set_error(SLA_E_IO);
+        return NULL;
+    }
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); sla_set_error(SLA_E_IO); return NULL; }
+    fsize = ftell(f);
+    if (fsize <= 0 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); sla_set_error(SLA_E_IO); return NULL; }
+    data = (unsigned char*)malloc((size_t)fsize);
+    if (!data) { fclose(f); sla_set_error(SLA_E_MEMORY); return NULL; }
+    if (fread(data, 1, (size_t)fsize, f) != (size_t)fsize)
+    {
+        free(data);
+        fclose(f);
+        sla_set_error(SLA_E_IO);
+        return NULL;
+    }
+    fclose(f);
+    *out_size = fsize;
+    return data;
 #endif
 }
 

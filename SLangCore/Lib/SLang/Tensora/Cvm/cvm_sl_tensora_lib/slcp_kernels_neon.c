@@ -20,6 +20,7 @@
 #include <arm_neon.h>
 #include <math.h>     /* expf：softmax 复刻 L0 的 exp 链路（CRT 同函数） */
 #include <stdint.h>
+#include <stddef.h>   /* size_t：2026-12-27 mac 适配（clang 严格头链不隐式带入） */
 
 #define SLCP_NEON_V 4   /* f32 通道数 */
 

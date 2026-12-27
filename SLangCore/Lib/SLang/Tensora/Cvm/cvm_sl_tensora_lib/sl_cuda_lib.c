@@ -31,8 +31,18 @@
 
 #include "vm_sl_cuda.h"
 
+/* 平台头（2026-12-27 mac 适配）：Windows 走 LoadLibrary/CRITICAL_SECTION/
+ * DllMain；POSIX 走 dlopen/dlsym（驱动名换 libcuda.dylib，mac 无 NVIDIA
+ * 驱动时恒解析失败 → SLC_E_DRIVER_MISSING 优雅降级）+ pthread_mutex
+ * 静态初始化（免 DllMain）。 */
+#if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#else
+#include <pthread.h>
+#include <dlfcn.h>
+#define WINAPI
+#endif
 
 #include <stdlib.h>
 #include <string.h>
@@ -94,10 +104,19 @@ typedef CUresult (WINAPI *PFN_cuLaunchKernel)(CUfunction,
  * 全局状态
  * ======================================================================== */
 
+#if defined(_WIN32)
 static CRITICAL_SECTION s_lock;
 static int              s_lock_ready = 0;
+#else
+/* POSIX：静态初始化锁（锁内仅 C 调用无重入，免 DllMain）。 */
+static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
+#endif
 
+#if defined(_WIN32)
 static HMODULE          s_nvcuda = NULL;   /* LoadLibrary 一次，永不卸载 */
+#else
+static void*            s_nvcuda = NULL;   /* dlopen 一次，永不 dlclose */
+#endif
 static int              s_load_failed = 0; /* 驱动缺失后不再重试 */
 static int              s_cu_ready = 0;    /* cuInit 成功过 */
 
@@ -138,7 +157,11 @@ static PFN_cuModuleGetFunction     p_cuModuleGetFunction;
 static PFN_cuLaunchKernel          p_cuLaunchKernel;
 
 /* 粘性错误码：每个入口先清零；0 = 无错 */
+#if defined(_WIN32)
 static __declspec(thread) int t_last = 0;
+#else
+static __thread int t_last = 0;
+#endif
 
 /* 主上下文缓存：下标 = 设备序号（v1 支持最多 16 卡）。
    首次绑定时 retain，永不 release——平衡点：release 时机无法与
@@ -149,7 +172,11 @@ static CUcontext s_primary[SLC_MAX_DEVICES];
 static int       s_default_dev = 0;
 
 /* 返回字符串的线程局部缓冲 */
+#if defined(_WIN32)
 static __declspec(thread) char t_buf[512];
+#else
+static __thread char t_buf[512];
+#endif
 
 /* 记录并返回错误码（供"返回 rc"形态的函数一行完成） */
 static int fail(int rc) { t_last = rc; return rc; }
@@ -169,7 +196,11 @@ static int64_t fail_h(int rc) { t_last = rc; return 0; }
 
 static void* resolve(const char* name, int optional)
 {
+#if defined(_WIN32)
     void* p = (void*)GetProcAddress(s_nvcuda, name);
+#else
+    void* p = (void*)dlsym(s_nvcuda, name);
+#endif
     if (p == NULL && !optional)
     {
         s_load_failed = 1;
@@ -181,7 +212,16 @@ static void* resolve(const char* name, int optional)
    部分驱动在 cuInit 时即探测并缓存 JIT 位置。 */
 static void slc_load_jit_compiler(void);
 
-/* 成功返回 0；把 nvcuda.dll 装入并解析全部必需符号（幂等）。 */
+/* 锁原语跨平台（Windows 临界区 / POSIX mutex） */
+#if defined(_WIN32)
+#define SLC_LOCK_ENTER()  EnterCriticalSection(&s_lock)
+#define SLC_LOCK_LEAVE()  LeaveCriticalSection(&s_lock)
+#else
+#define SLC_LOCK_ENTER()  pthread_mutex_lock(&s_lock)
+#define SLC_LOCK_LEAVE()  pthread_mutex_unlock(&s_lock)
+#endif
+
+/* 成功返回 0；把驱动库装入并解析全部必需符号（幂等）。 */
 static int slc_load_driver(void)
 {
     if (s_load_failed)    { return SLC_E_DRIVER_MISSING; }
@@ -191,10 +231,24 @@ static int slc_load_driver(void)
        nvptxJitCompiler64.dll，这里先把包含它的目录补进搜索链。 */
     slc_load_jit_compiler();
 
-    EnterCriticalSection(&s_lock);
+    SLC_LOCK_ENTER();
     if (s_nvcuda == NULL && !s_load_failed)
     {
+#if defined(_WIN32)
         s_nvcuda = LoadLibraryW(L"nvcuda.dll");
+#else
+        /* POSIX：CUDA 驱动库名（Linux nvcuda/libcuda.so.1；mac 无 NVIDIA
+         * 驱动 → 恒 NULL → s_load_failed=1 → SLC_E_DRIVER_MISSING 降级）。 */
+        s_nvcuda = dlopen("libcuda.dylib", RTLD_NOW | RTLD_LOCAL);
+        if (s_nvcuda == NULL)
+        {
+            s_nvcuda = dlopen("libcuda.so.1", RTLD_NOW | RTLD_LOCAL);
+        }
+        if (s_nvcuda == NULL)
+        {
+            s_nvcuda = dlopen("nvcuda.so", RTLD_NOW | RTLD_LOCAL);
+        }
+#endif
         if (s_nvcuda == NULL)
         {
             s_load_failed = 1;
@@ -239,7 +293,7 @@ static int slc_load_driver(void)
             p_cuLaunchKernel              = (PFN_cuLaunchKernel)resolve("cuLaunchKernel", 0);
         }
     }
-    LeaveCriticalSection(&s_lock);
+    SLC_LOCK_LEAVE();
 
     return s_load_failed ? SLC_E_DRIVER_MISSING : 0;
 }
@@ -272,6 +326,7 @@ static int slc_ready(void)
 
 static void slc_load_jit_compiler(void)
 {
+#if defined(_WIN32)
     static int        done = 0;
     HANDLE            find;
     WIN32_FIND_DATAW  fd;
@@ -336,6 +391,11 @@ static void slc_load_jit_compiler(void)
         break;    /* 命中一个驱动包即止 */
     } while (FindNextFileW(find, &fd));
     FindClose(find);
+#else
+    /* POSIX（2026-12-27 mac 适配）：DriverStore/PATH 预载是 Windows 专属
+     * 对策；POSIX 驱动（若有）由 dlopen 搜索序自担，本函数空转。 */
+    (void)0;
+#endif
 }
 
 /* 把 dev 的 primary context 绑定为当前线程上下文（懒 retain）。
@@ -353,24 +413,24 @@ static int slc_bind_ctx(int dev)
 
     if (s_primary[dev] == NULL)
     {
-        EnterCriticalSection(&s_lock);
+        SLC_LOCK_ENTER();
         if (s_primary[dev] == NULL)
         {
             rc = p_cuDeviceGet(&d, dev);
             if (rc != 0)
             {
-                LeaveCriticalSection(&s_lock);
+                SLC_LOCK_LEAVE();
                 return fail(rc);
             }
             rc = p_cuDevicePrimaryCtxRetain(&ctx, d);
             if (rc != 0)
             {
-                LeaveCriticalSection(&s_lock);
+                SLC_LOCK_LEAVE();
                 return fail(rc);
             }
             s_primary[dev] = ctx;
         }
-        LeaveCriticalSection(&s_lock);
+        SLC_LOCK_LEAVE();
     }
     return fail(p_cuCtxSetCurrent(s_primary[dev]));
 }
@@ -468,7 +528,11 @@ SLC_API const char* slc_error_string(int32_t err)
     s = cuerr_text(err);
     if (s != NULL) { return s; }
 
+#if defined(_MSC_VER)
     _snprintf(t_buf, sizeof(t_buf) - 1, "CUDA error %d", (int)err);
+#else
+    snprintf(t_buf, sizeof(t_buf) - 1, "CUDA error %d", (int)err);
+#endif
     return t_buf;
 }
 
@@ -891,9 +955,10 @@ SLC_API int32_t slc_kernel_launch(int64_t func, const void* config,
 }
 
 /* ========================================================================
- * DllMain
+ * DllMain（仅 Windows；POSIX 侧锁为静态初始化、s_primary 由 BSS 清零，
+ * 无需等价物——2026-12-27 mac 适配）
  * ======================================================================== */
-
+#if defined(_WIN32)
 BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
 {
     (void)instance; (void)reserved;
@@ -912,3 +977,4 @@ BOOL WINAPI DllMain(HINSTANCE instance, DWORD reason, LPVOID reserved)
     }
     return TRUE;
 }
+#endif

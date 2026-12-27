@@ -13,8 +13,11 @@
  * ========================================================================= */
 #define MINIMP4_IMPLEMENTATION
 /* MSVC：minimp4 内部 strdup 为 POSIX 名（SDL 检查下 C4996 升级为错误），
- * 本翻译单元用 ISO 等价 _strdup 替换 */
+ * 本翻译单元用 ISO 等价 _strdup 替换（仅 MSVC；POSIX 上 _strdup 不存在，
+ * 会把符号改成 __strdup 导致链接失败——2026-12-27 mac 适配加门控） */
+#if defined(_MSC_VER)
 #define strdup _strdup
+#endif
 #include "../third_party/minimp4/minimp4.h"
 
 #include "../sl_audio_internal.h"

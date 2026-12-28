@@ -88,6 +88,7 @@ SLVM_EC_BEGIN
 /* 弹出栈顶数组槽（引用以 PTR 槽压栈，与对象同一弹法），只做指针
  * 层防御（地址 >= 0x10000、data 非空）；元素类型由调用方按
  * MATHVM_ARR_UNIT_LENGTH 校验。 */
+static int32 mathvm_pop_object(VM* vm, void** out_obj);
 static int32 mathvm_pop_array(VM* vm, void** out_arr)
 {
     return mathvm_pop_object(vm, out_arr);

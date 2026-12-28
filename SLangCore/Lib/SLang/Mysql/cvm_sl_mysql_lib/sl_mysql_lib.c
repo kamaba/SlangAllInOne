@@ -28,8 +28,18 @@
 
 #include "vm_sl_mysql.h"
 
+#if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#else
+/* POSIX（macOS/Linux）：互斥锁用 pthread；TLS 用编译器 __thread。
+ * 与 CRITICAL_SECTION 同为进程内递归无关的普通互斥，语义等价。 */
+#include <pthread.h>
+#include <dlfcn.h>
+#include <libgen.h>
+#include <stdio.h>
+#include <unistd.h>
+#endif
 
 #include <stdlib.h>
 #include <string.h>
@@ -62,7 +72,18 @@ typedef struct _SLRowSlot
 } SLRowSlot;
 
 static SLRowSlot*  s_slots = NULL;
+
+/* 行旁路表锁：Windows 用 CRITICAL_SECTION（DllMain 初始化）；
+ * POSIX 用静态初始化的 pthread_mutex_t，无需构造入口。 */
+#if defined(_WIN32)
 static CRITICAL_SECTION s_lock;
+#define SL_LOCK_ENTER()  EnterCriticalSection(&s_lock)
+#define SL_LOCK_LEAVE()  LeaveCriticalSection(&s_lock)
+#else
+static pthread_mutex_t s_lock = PTHREAD_MUTEX_INITIALIZER;
+#define SL_LOCK_ENTER()  pthread_mutex_lock(&s_lock)
+#define SL_LOCK_LEAVE()  pthread_mutex_unlock(&s_lock)
+#endif
 
 static SLRowSlot* slot_find( MYSQL_RES* res, int create )
 {
@@ -87,7 +108,7 @@ static SLRowSlot* slot_find( MYSQL_RES* res, int create )
 static void slot_bind( MYSQL_RES* res, MYSQL_ROW row, unsigned long* lengths, unsigned int count )
 {
     SLRowSlot* s;
-    EnterCriticalSection( &s_lock );
+    SL_LOCK_ENTER();
     s = slot_find( res, 1 );
     if ( s != NULL )
     {
@@ -95,7 +116,7 @@ static void slot_bind( MYSQL_RES* res, MYSQL_ROW row, unsigned long* lengths, un
         s->lengths = lengths;
         s->count   = count;
     }
-    LeaveCriticalSection( &s_lock );
+    SL_LOCK_LEAVE();
 }
 
 static void slot_release( MYSQL_RES* res )
@@ -103,7 +124,7 @@ static void slot_release( MYSQL_RES* res )
     SLRowSlot* prev = NULL;
     SLRowSlot* cur;
 
-    EnterCriticalSection( &s_lock );
+    SL_LOCK_ENTER();
     cur = s_slots;
     while ( cur != NULL )
     {
@@ -116,9 +137,11 @@ static void slot_release( MYSQL_RES* res )
         prev = cur;
         cur  = cur->next;
     }
-    LeaveCriticalSection( &s_lock );
+    SL_LOCK_LEAVE();
 }
 
+/* Windows 侧锁的初始化/销毁挂 DllMain；POSIX 侧静态初始化无入口。 */
+#if defined(_WIN32)
 BOOL WINAPI DllMain( HINSTANCE instance, DWORD reason, LPVOID reserved )
 {
     (void)instance; (void)reserved;
@@ -135,13 +158,19 @@ BOOL WINAPI DllMain( HINSTANCE instance, DWORD reason, LPVOID reserved )
     }
     return TRUE;
 }
+#endif
 
 /* ========================================================================
  * 线程局部临时缓冲（转义结果）
  * ======================================================================== */
 
+#if defined(_WIN32)
 static __declspec(thread) char*  t_buf = NULL;
 static __declspec(thread) size_t t_cap = 0;
+#else
+static __thread char*  t_buf = NULL;
+static __thread size_t t_cap = 0;
+#endif
 
 static char* scratch( size_t need )
 {
@@ -162,10 +191,39 @@ static char* scratch( size_t need )
  * 生命周期 / 连接
  * ======================================================================== */
 
+#if !defined(_WIN32)
+/* 自包含发布：libmysqlclient 的认证插件（MySQL 9.x 的 mysql_native_password
+ * 已改为运行时可加载插件）默认按编译期 Homebrew/Cellar 插件目录 dlopen，
+ * 干净用户机上该路径不存在。以本桥镜像自身所在目录为基准，把插件目录显式
+ * 重定向到 <lib/macos>/plugin（插件 .so 随发布包携带，依赖同样 @loader_path
+ * 化）；目录不存在时不设置，退回 libmysqlclient 内建/默认搜索行为。 */
+static void slm_apply_plugin_dir( MYSQL* c )
+{
+    Dl_info info;
+    char    self_path[4096];
+    char    plugin_path[4096];
+    char*   dir;
+
+    if ( c == NULL ) { return; }
+    if ( dladdr( (void*)&slm_apply_plugin_dir, &info ) == 0 || info.dli_fname == NULL ) { return; }
+    if ( realpath( info.dli_fname, self_path ) == NULL ) { return; }
+    dir = dirname( self_path );   /* macOS dirname 可能原地改写缓冲区 */
+    if ( dir == NULL ) { return; }
+    if ( snprintf( plugin_path, sizeof(plugin_path), "%s/plugin", dir ) >= (int)sizeof(plugin_path) ) { return; }
+    if ( access( plugin_path, F_OK ) != 0 ) { return; }
+    mysql_options( c, MYSQL_PLUGIN_DIR, plugin_path );
+}
+#else
+static void slm_apply_plugin_dir( MYSQL* c ) { (void)c; }
+#endif
+
 SLM_API int64_t slm_init( void )
 {
+    MYSQL* c;
     /* 静态链接下 mysql_init 内部会自动完成 mysql_server_init()。 */
-    return to_handle( mysql_init( NULL ) );
+    c = mysql_init( NULL );
+    slm_apply_plugin_dir( c );
+    return to_handle( c );
 }
 
 SLM_API void slm_close( int64_t conn )
@@ -392,9 +450,9 @@ SLM_API const char* slm_row_value( int64_t res, int32_t index )
 
     if ( r == NULL ) { return NULL; }
 
-    EnterCriticalSection( &s_lock );
+    SL_LOCK_ENTER();
     s = slot_find( r, 0 );
-    LeaveCriticalSection( &s_lock );
+    SL_LOCK_LEAVE();
 
     if ( s == NULL || s->row == NULL ) { return NULL; }
     if ( index < 0 || (unsigned int)index >= s->count ) { return NULL; }
@@ -408,9 +466,9 @@ SLM_API int64_t slm_row_length( int64_t res, int32_t index )
 
     if ( r == NULL ) { return 0; }
 
-    EnterCriticalSection( &s_lock );
+    SL_LOCK_ENTER();
     s = slot_find( r, 0 );
-    LeaveCriticalSection( &s_lock );
+    SL_LOCK_LEAVE();
 
     if ( s == NULL || s->row == NULL || s->lengths == NULL ) { return 0; }
     if ( index < 0 || (unsigned int)index >= s->count ) { return 0; }

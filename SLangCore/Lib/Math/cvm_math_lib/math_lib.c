@@ -21,11 +21,14 @@
 #include <math.h>
 
 /* wasm 载体：MAIN_MODULE=1 全量符号导出，无需 dllexport 标记；
- * sl_vm_ext_api.h 由 VM 头目录提供（math_vm_object_bridge 引用）。 */
+ * sl_vm_ext_api.h 由 VM 头目录提供（math_vm_object_bridge 引用）。
+ * mac/linux：dlopen/dlsym 按默认可见性解析符号，gcc/clang 无 __declspec。 */
 #if defined(__EMSCRIPTEN__)
 #define MATH_LIB_API
-#else
+#elif defined(_WIN32)
 #define MATH_LIB_API __declspec(dllexport)
+#else
+#define MATH_LIB_API __attribute__((visibility("default")))
 #endif
 
 /* ===================== Float32（mathf_*） ===================== */

@@ -138,9 +138,9 @@
     }
   },
   "references": [
-    { "path": "../Core", "name": "Core" },
-    { "path": "../Std", "name": "Std" },
-    { "path": "../Math", "name": "Math" }
+    { "path": "../../Core", "name": "Core" },
+    { "path": "../../Std", "name": "Std" },
+    { "path": "../../Math", "name": "Math" }
   ],
   // 注意：新增类必须追加在 children 末尾（Backends 之后）——插在中间会使
   // 既有类槽位后移，实测触发 C VM vm_sys_array_set_value_this 访问违例

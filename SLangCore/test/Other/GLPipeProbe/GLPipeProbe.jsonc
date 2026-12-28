@@ -26,11 +26,11 @@
   "compileFilter": { "isAllGroup": true, "isAllTag": true },
   "global": { "imports": [] },
   "references": [
-    { "path": "D:/project/lang/SlangAllInOne/out/export/Core/Core.module.slb", "name": "Core" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/Std/Std.module.slb", "name": "Std" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/Math/Math.module.slb", "name": "Math" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SLangRender/SLangRender.module.slb", "name": "SLangRender" },
-    { "path": "D:/project/lang/SlangAllInOne/out/export/SimGameEngine/SimGameEngine.module.slb", "name": "SimGameEngine" }
+    { "path": "./lib/Core.module.slb", "name": "Core" },
+    { "path": "./lib/Std.module.slb", "name": "Std" },
+    { "path": "./lib/Math.module.slb", "name": "Math" },
+    { "path": "../../../../out/export/SLangRender/SLangRender.module.slb", "name": "SLangRender" },
+    { "path": "../../../../out/export/SimGameEngine/SimGameEngine.module.slb", "name": "SimGameEngine" }
   ],
   "struct": [],
   "export": {

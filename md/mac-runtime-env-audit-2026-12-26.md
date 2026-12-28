@@ -563,11 +563,51 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
 - 无害警告：`Replace uses of missing font family "Sans Serif"`
   （Homebrew Qt 字体回退，不影响断言）。
 
-### 9.6 遗留（P2-4）
+### 9.6 P2-4 自包含模块包（2026-12-28 完成）
 
-- Qt frameworks 目前由 Homebrew 动态提供（rpath 指向 `/opt/homebrew`），
-  尚未 macdeployqt 自包含；模块 zip/合包未含 Qt 运行时。P2-4 做
-  macdeployqt + 插件同位、`SLangQT.zip` 与
-  `slang_modules_mac_0.0.76_arm64.zip` 重建（与 P4-1 九模块 slb
-  重建合并一次打包）；干净无 brew 环境验证与公网上传归 P5。
+- 固化脚本 `package/dist/bundle-macos-qt.sh`（`package/` 不入库；bash
+  内嵌 python3 做依赖解析与幂等重写，可重复出包），产出
+  `package/mac-release/modules/SLangQT.zip`：**48,417,274B / 3155 条目 /
+  sha256 `c7cb298932c51ee6923d85b9234f734c49e824889215f5065eb93927e0c2a50e`**，
+  `unzip -t` 通过。
+- 包内布局：根 `SLangQT.slb`（271389B 新版）；`lib/windows/` 4 个 PE
+  （Qt6Core/Gui/Widgets + slang_qt.dll，旧 zip 条目逐字节保留）；
+  `lib/macos/slang_qt.dll`（398704B 新桥）+ `Frameworks/` 17 个 Qt
+  framework（保留 Versions/A 与符号链接）+ `plugins/` 19 个插件
+  （platforms cocoa/offscreen、imageformats 12 个、iconengines/svg、
+  sqldrivers/sqlite、networkinformation/apple、styles/macstyle、tls
+  certonly+securetransport）+ 平铺 28 个 Homebrew 三方运行时 dylib
+  （icu4c 79、glib2/gthread、pcre2-8/16、openssl4、freetype/harfbuzz/
+  graphite2、png/jpeg-turbo/tiff/webp、brotli、dbus、zstd、lzma/xz、
+  gettext/intl、md4c、double-conversion、libb2 等）。
+- 解耦做法：对包内 65 个 Mach-O（桥 + 17 framework + 19 插件 + 28 三方）
+  用 `otool -l` 解析 LC_LOAD/LOAD_WEAK/REEXPORT（排除 LC_ID），从
+  `/opt/homebrew`、`/usr/local` 出发 BFS 递归闭包（@loader_path/@rpath
+  按各二进制 LC_RPATH 解析到磁盘），28 个闭包节点 0 未解析。重写规则：
+  桥与三方 dylib → `@loader_path/<n>`（三方 LC_ID 同步改写并清空其
+  brew rpath）；framework 主二进制 → `@rpath/<F>.framework/...`（保留
+  Homebrew 原生 `@loader_path/../../../` rpath，经验证恰好指向
+  `lib/macos/Frameworks`）；插件 → Qt 依赖 `@rpath/...` 并补
+  `@loader_path/../../Frameworks`，三方依赖按深度改 `@loader_path/../../<n>`。
+  改完全部 `codesign --force --sign -`，`codesign --verify` 通过；独立
+  复核残留 brew/local LC_LOAD=0、不可解析 @ 路径=0、签名异常=0。
+- **裸机级干净环境验证**：`/tmp/slqt-clean` 仅放 VM（csimple_lang +
+  libcsimple_lang_dll.dylib + Core/Std/Math，删除其预置 `lib/macos`），
+  叠加新 zip 的 `SLangQT/lib/macos`；sandbox profile
+  `(allow default)(deny file-read* (subpath "/opt/homebrew")(subpath
+  "/usr/local"))`（对照 `cat /opt/homebrew/bin/brew` 被拒、`/bin/ls`
+  正常，确认拦截生效）；unset 两个 QT 环境变量 +
+  `DYLD_PRINT_LIBRARIES=1` 跑 QTTest：**cocoa 平台 RC=0，
+  `modules=14/14 panels ok=13/13 failed=0 QTTest: PASS`，GL 380 帧**；
+  日志 `/opt/homebrew`、`/usr/local` 镜像计数均为 **0**，63 个镜像全部
+  来自 `/private/tmp/slqt-clean`（桥 + 17 框架 + 16 插件 + 28 三方）。
+  VM 本体与 mac-debug `lib/macos` 其余 dylib（mysql/image/render/audio
+  等）经 `otool -L` 核查仅依赖 /usr/lib 系统库，无 Homebrew LC_LOAD。
+- 已知边界：① 未收 libqpdf（依赖未打包的 QtPdf）与 libqopensslbackend
+  （额外 openssl TLS 后端；TLS 已由 SecureTransport/certonly 覆盖）；
+  ② framework 内 Headers 等开发文件仍在 zip 中（条目数大头），P4 统一
+  合包前可裁剪瘦身；③ 插件定位当前靠桥内 argv/`addLibraryPath` 注入
+  （全拒绝沙箱实测可靠），未额外放置 qt.conf；④ 本 zip 尚未并入
+  `slang_modules_mac_0.0.76_arm64.zip`——按计划与 P4-1 九模块 slb 重建
+  合并一次打包；公网发布、vsix 内嵌 runtime 与 Apple 公证归 P5。
 

@@ -707,3 +707,195 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
   覆盖 ADTS 与 MP4 AAC，且依赖全部为系统库；后续若需更多容器/编码，
   再评估 AudioFileStream/MediaToolbox。
 
+## 11. P4 收尾：模块包契约修复、Tensora 断言、测试工具链与 WebUI 冒烟（2026-12-28）
+
+### 11.1 P4-1 九模块 slb 双命名重打包与 spm 全链路验收
+
+**现象**：官网/本地 spm 安装的 `Tensora.zip`（slb 与 native 库 sha256
+均与构建产物一致）被 `TensorTest` 引用时 Front 编译 0 错误，但运行期基础
+Tensor 数值全空、149 FAIL，收尾 SIGSEGV（PAC violation，rc=139）；换
+VM Debug/Release、JIT 组合、`/tmp` 路径深度、绝对/相对引用均稳定复现，
+而同字节健康工程副本直接跑通过。
+
+**定位（矩阵实验 + VM 文件日志）**：
+
+- 新 Front 导出的模块根 slb 名为简写 `<Name>.slb`；旧消费工程与 C VM
+  规范依赖链使用 `<Name>.module.slb` / `<Name>.module`。
+- 当 jsonc 显式 strict 引用一个存在的 `<Name>.slb` 绝对路径时该包可装载；
+  但主包/模块内部规范化后的非 strict 相对引用 `<Name>.module` 只在同目录
+  探测 `<Name>.module.slb`、`<Name>.module.json` 等 legacy 文件名，
+  **不回退到简写 `<Name>.slb`**（探测代码：
+  `csimple_lang/src/vm/load/slir_json_module_loader.c`；内存入口
+  `csimple_lang/src/cli/cli.c` 的 `cli_cmd_run_memory_binary` 走同一套逻辑）。
+- 对照：M3 简写名单文件 → VM 日志缺 `Tensora.module` 候选、依赖图
+  49 Packages、149 FAIL/139；M4 同一字节改名为 `Tensora.module.slb`
+  → 50 Packages、全过；M5 补 sidecar `.module.json` 同样通过。
+- VM 日志取法：`SL_VM_LOG=on <vm> info <slb>`，日志落在 **CWD** 的
+  `build/logs/VM.txt`；`--log <path>` 在当前 CLI 不产生独立日志。
+
+**修复（打包契约，不改 VM）**：
+
+- `package/dist/repack-modules-mac.sh` 重打九个 zip，每个 zip 根同时写入
+  同字节的 `<Name>.slb` 与 `<Name>.module.slb`（SimGameEngine/Tensora
+  同构），并保留 `SLangRender.zip` 的 `lib/macos/sl_render_lib.dll`
+  （360624 B）与 `modules/SLangImage/SLangImage.module.slb`、
+  `SimGameEngine.zip` 的 `lib/macos/sl_audio_lib.dll`（163360 B）。
+- `package/dist/merge-modules-mac.py` 重跑合包：**3227 条目**（旧 3218，
+  新增 9 个双命名条目），
+  `package/dist/slang_modules_mac_0.0.76_arm64.zip`
+  **65,202,322 B / sha256
+  `28aef958c7c730908c6aa78beedb4adaa69127e12aa1603a036e2e5b4cad6cfc`**。
+- 九单包大小与 sha256 完整记录在
+  `package/dist/SHA256SUMS-mac-0.0.76.txt`（例如
+  `Tensora.zip` 1,655,771 B /
+  `d2122b8278867b781a2e8a0962ab46b4e7995bb0b3447d61664d595b9cdb0771`，
+  `SimGameEngine.zip` 2,789,063 B /
+  `7442756bc9289dc461371761e3c186ffbe4f88d3229813ef48bba3a2b0dac1e2`）。
+
+**验收（全新临时工程，零污染）**：
+
+- `package/dist/verify-spm-install-mac.sh`：全新工程
+  `/tmp/p41-spm-proj.5GOJoc` 九模块 local-zip 安装 **9/9 `[VERIFIED]`**，
+  `spm.json` Md5 与 zip 一致（汇总 `/tmp/p41-spm-install.log`）。
+- `package/dist/verify-module-load-mac.sh`：对该工程 9/9 import/load PASS
+  （日志 `/tmp/p41-load-logs/<Name>.compile.log|run.log`）。
+- 深度 API 验收：裁剪 TensorTest 工程
+  `/tmp/p41-final-acc/SLangCore/test/TensoraTest/` 显式引用
+  `/tmp/p41-spm-proj.5GOJoc/modules/Tensora/Tensora.module.slb` 与
+  `.../SimGameEngine/SimGameEngine.module.slb`，
+  **RC=0、26 OK / 0 FAIL**，含
+  `[TensorTest] offset[1,2,3]==23 : OK`（`/tmp/p41-final-acc.log`）。
+- 修复布局全套件观察：`/tmp/p41-spm-full.log` 达 **195 OK / 0 FAIL** 并越过
+  `TransformerModelTest trainTest epoch 20 loss=0.01486… acc=1`，
+  其后 Benchmark 极慢，主动 `kill`（末尾 RC=143，属人工终止非失败）。
+- 权威基线对照：原始 TDIR
+  `SlangAllInOne/SLangCore/test/TensoraTest` 直接
+  `package/mac-release/slang.bin ProjectTest.sp --no-banner`
+  自然退出 **RC=0**，`/tmp/p41-direct-tdir.log` 有 **295 个 `: OK`**；
+  日志中的 `FAIL` 字样为负例名称/汇总文本，非真实失败。
+
+### 11.2 P4-2 Tensora 三个遗留 FAIL 定性与修复
+
+1. **isa 名称名单缺 NEON**：`CpuSimdTest.sl` 的 `isa name known`
+   断言增加 `"NEON"`（与 SSE2/AVX2/AVX512 并列）。
+2. **ARM64 无 SSE2 kernel**：`Cpu_x64.isaId()` 在 arm64 返回
+   `ISA_NEON = 3`；SSE2 表项为 NULL，`forceIsa(ISA_SSE2)` 会拒绝切换并
+   返回当前档。测试改为 NEON 下打印
+   `[skip] force SSE2 on ARM64/NEON (no SSE2 kernel)`，仅在非 SSE2 且
+   非 NEON（x64 真实异构档）时执行强制切换/一致性/恢复断言。
+3. **TtsTest 形状偶发不一致**：`tts.buildVocab(corpus)` 后设置
+   `tts.encoder.context.dropout.training = false`。根因是两次 forward
+   （显式一次 + `synthesize` 内部一次）在训练态 Dropout 下随机掩码不同，
+   mel 帧数可能变化，使 `wav == mel.rows * hop` 的确定性断言偶发失败；
+   属测试确定性问题，非跨平台数值缺陷。
+
+两处修改均在 R 仓 `SLangCore/test/TensoraTest/` 入库，权威原始工程复跑
+RC=0（见 11.1 基线）。
+
+### 11.3 P4-3 `slang test --filter` Mac 固化脚本
+
+采清单方案 B（固化可重复脚本，不扩产品 CLI）：
+
+- 入库 `SlangAllInOne/scripts/mac/test-filter.sh`。
+- 复制 `TestHarness.jsonc` 与 `tests/` 到
+  `mktemp -d /tmp/slang-test-filter.XXXXXX` 临时工程执行，不在跟踪工程
+  产生 `out/`/日志噪声；CLI 默认 `package/mac-release/slang.bin`，可用
+  `SLANG_CLI` 或第一参数覆盖。
+- 兼容 macOS 自带 bash 3.2 + `set -u`：空数组展开用
+  `"${args[@]+"${args[@]}"}"`。
+- 实跑 **4/4 OK**：`all` rc=1（含 Bad 预期失败）、`Good` rc=0、
+  `Bad` rc=1、`nomatch` rc=0，输出 `verify-test-filter(mac): PASS`
+  （`/tmp/slang-test-filter-mac.log`）。
+
+### 11.4 P4-4 LSP/DAP Mac 一键冒烟
+
+**LSP**：`SlangAllInOne/scripts/mac/lsp-smoke-mac.mjs`
+（`node scripts/mac/lsp-smoke-mac.mjs`，可用 `SLANG_LSP` 覆盖宿主）
+**9/9 PASS**，日志 `/tmp/lsp-smoke-mac.log`：
+
+- `initialize` → `serverInfo={"name":"slang-lsp","version":"0.3"}`，
+  completion/hover/definition Provider 齐全；
+- didOpen 坏 `return;` 夹具 → 收到 `textDocument/publishDiagnostics`：
+  severity=1、`code=TokenLexerReturnNotSupported`、
+  `range.start.line=5`（0-based，即第 6 行）；
+- 合法工程 definition `Console.println` →
+  `SLangCore/Lib/Std/IO/Console.sl`（磁盘存在）；hover 返回
+  `static Void println(String text, Array<T> param)` + `Std.Console` 卡片；
+- `shutdown`/`exit` 进程退出码 0。
+
+排障要点（后续维护必看）：
+
+- 临时工程必须同时写 **`LspSmoke.sp` 入口**（`_main_` 调 `LspSmoke.fun()`）
+  与 **`LspSmoke.jsonc`**，且源文件清单 schema 是
+  `compileFiles.files: [{path, group, tag, ignore, priority}]`；
+  自造 `compile.files` 会被忽略，`lsp-compile` 假返回
+  `success:true, diagnostics:[], index.files:[]` 且仍导出空 slb。
+- LSP stdout 必须按 `Content-Length` 头做 **Buffer 字节分帧**后再
+  `toString("utf8")`；诊断含中文时按字符串索引切包会造成多字节错位。
+- 手动复现：
+  `slang.bin lsp-compile <dir>/LspSmoke.jsonc --cwd <dir>`。
+
+**DAP**：`SlangAllInOne/scripts/mac/dap-smoke-mac.mjs`
+由已验证的 `/tmp/dap-smoke-mac.mjs` 固化，仓库相对路径 + 环境变量
+（`SLANG_DAP_PLUGIN`/`SLANG_DAP_ADAPTER`/`SLANG_APP`）参数化；
+仓内复跑 **43/43 ALL DAP-P3-1+P3-2 + D-P4b v1.2 SMOKE CHECKS PASSED**
+（Node client → `kamaba.slang-vscode-0.0.72/dist/adapterMain.js`
+→ SLDP → `slang.bin ... --debug-server=<port>`），
+日志 `/tmp/dap-smoke-mac.log`。
+
+### 11.5 P4-5 WebUIExamples 分层冒烟与 README
+
+入库 `SlangAllInOne/scripts/mac/webui-smoke-mac.sh`
+（`SLANG_CLI` 可覆盖宿主）：
+
+- **L0（默认，31 项断言 PASS）**：启动
+  `SLangCore/test/Other/WebUIExamples/WebUIExamples.sp`（CWD=示例目录，
+  保证 `www_serve/www_editor/www_react` 相对路径有效）→
+  `lsof` 取 `127.0.0.1` 随机监听端口 → 等待日志
+  `Connection authentication OK`（真实 WKWebView 窗口已起、带 token
+  连接并通过 WS 鉴权）→ 从日志提取
+  `Set-Cookie: webui_auth=<token>` → 带 cookie
+  `curl http://127.0.0.1:<port>/`：
+  - 无 cookie 的 curl 一律 `403 Forbidden`（webui 原生鉴权，非故障）；
+  - 认证后 `200` + 1537 B 菜单 HTML，含 9 个 handler
+    `run_minimal/run_hello/run_calljs/run_callpy/run_raw/run_public/run_react/run_serve/run_editor`
+    与 9 个按钮文案及 `exit_all`；
+  - 同时对绑定日志的 `[run_*]`/`[exit_all]` 固定串做双断言
+    （多线程并发写可能插断整行，如 `Eleme…nt: [run_raw]`，故不用整行正则）。
+  - 日志 `/tmp/webui-smoke-mac.log`，脚本输出 `/tmp/webui-smoke-run.out`。
+- **L1（`WEBUI_FULL=1`）**：改跑
+  `SLangCore/test/Other/WebUITest/WebUITest.sp`，轮询哨兵
+  `=== pass=26 fail=0 ===` 与 `RESULT: PASS` 后 TERM 进程组；
+  2026-12-28 通过（`/tmp/webuitest-mac.log` L35714-35715）。
+- README：`SLangCore/test/Other/WebUIExamples/README.md` 新增
+  「macOS（arm64，2026-12-28 验证）」章节，记录启动命令、arm64 原生库
+  `package/mac-release/lib/macos/webui_lib.dll`（Mach-O arm64，
+  466896 B，sha256 前缀 `5d34a54e`）、cookie 鉴权机制、L0/L1 脚本用法、
+  示例 6（public_ui 占位）/7（react 需 `npm run build`）/
+  9（编辑器保存走浏览器 File System，MANUAL）的边界。
+
+### 11.6 工作区噪声与遗留（提交纪律）
+
+- 以下为运行产物/明确噪声，**不入库**：`package/` 整个目录（含 dist
+  可重复脚本与产物）、`SLangCore/test/ExpendTest/Resources/ttest`、
+  `SLangCore/test/Other/CrawlerTest/crawl_result.json`、
+  `SLangCore/test/RenderTest/out/rt_webui/result.txt`、
+  `SLangCore/test/RenderTest/lib`。
+- WebUITest 运行会重整跟踪目录
+  `SLangCore/test/Other/WebUITest/modules/SLangWebUI/`（新增
+  `SLangWebUI.slb`、`lib/macos/`、`spm.json`，修改
+  `SLangWebUI.module.slb` 与 `lib/windows/webui_lib.dll`，删除若干
+  `.bak1029/.bak1031` 与旧 `lib/{Core,Math,Std}.module.slb`、
+  `lib/windows/math_lib.dll`、根 `webui_lib.dll*`）。这些是测试自更新/
+  本地安装产物，本次**不提交、不还原**；后续若要提交该目录需单独评审
+  是否应把 spm 安装态整体移出跟踪树。
+- `SLangCore/test/.p41-iso2/`（约 11 MB）为 P4-1 隔离实验残留的未跟踪
+  测试源副本；删除操作被安全策略拦截，保留在工作区，精确 `git add`
+  不会带入；可由用户确认后手动删除。
+- 环境注记：默认沙箱内串行单实例运行 `slang.bin` 稳定；关闭沙箱通道曾
+  瞬时 rc=137（SIGKILL）；不要并发跑多个重型 VM/`slang.bin`。旧僵尸进程
+  PID 13160/67324/83401 不占 CPU，可忽略。
+- 剩余 P5 外部阻塞：官网 `/admin/package` 写通道 500、nginx 放行
+  pkg/dmg、Apple Developer ID 签名公证、VSCode 插件上游 darwin 映射与
+  slb 回退同步、`root@110.40.210.34` SSH 凭据、本机 `gh` 未安装。
+

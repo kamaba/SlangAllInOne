@@ -411,6 +411,9 @@ TtsTest
 
         TtsModel tts = TtsModel( 16, 8 )
         tts.buildVocab( corpus )
+        # 关闭 Dropout 训练态：否则两次 forward（显式一次 + synthesize 内部一次）
+        # 随机掩码不同，mel 帧数可能变化，导致 wav == mel.rows * hop 确定性断言偶发失败
+        tts.encoder.context.dropout.training = false
 
         Tensor mel = tts.forward( "hello" )
         global.println( "mel shape = " + mel.shape().toString() )

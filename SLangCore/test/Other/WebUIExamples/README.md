@@ -23,7 +23,41 @@ WebUIExamples/
 
 ## 运行方式
 
-### 方式 A：测试宿主（推荐，自动托管依赖）
+### macOS（arm64，2026-12-28 验证）
+
+在仓库内用 mac-release 宿主直接跑工程（**CWD 必须为本目录**，示例用相对路径
+找 `www_serve/`、`www_editor/`、`www_react/`）：
+
+```bash
+cd SlangAllInOne/SLangCore/test/Other/WebUIExamples
+/Users/mobao/fkcode/sl-l/SlangAllInOne/package/mac-release/slang.bin \
+  WebUIExamples.sp --no-banner
+```
+
+- 原生库：`package/mac-release/lib/macos/webui_lib.dll`（arm64 Mach-O，
+  与 `.dylib` 同内容双后缀；sha256 前缀 `5d34a54e`，466896 B），
+  由宿主按 mac 平台目录约定自动预载，无需 `DYLD_LIBRARY_PATH`。
+- 9 个按钮对应下表 9 个示例；hello_world 口令为 `123456`。
+- 示例 6 `public_ui`（setPublic）在本机浏览器/网络环境下仅做占位验证；
+  示例 7 `react` 需先 `npm run build` 并把产物放入 `www_react/`；
+  示例 9 `text-editor` 的保存动作涉及浏览器 File System/下载行为，按 MANUAL 处理。
+- 自动化冒烟（2026-12-28 实跑通过）：
+  - L0 菜单链路：`bash SlangAllInOne/scripts/mac/webui-smoke-mac.sh`。
+    脚本启动菜单工程，等待内嵌 WKWebView 带 `webui_auth` token 连接并通过
+    WebSocket 鉴权（日志 `Connection authentication OK`），从日志取会话 cookie
+    后认证 `GET /` 断言 200 + 9 个 handler/9 个按钮文案 + `exit_all`，
+    同时核对绑定日志 10 个 `[run_*]`/`[exit_all]` 元素；共 31 项检查。
+    注意 webui 对无 cookie 的 curl 一律返回 `403 Forbidden`，必须带窗口会话 cookie。
+    日志：`/tmp/webui-smoke-mac.log`（脚本输出 `/tmp/webui-smoke-run.out`）。
+  - L1 完整桥用例：`WEBUI_FULL=1 bash SlangAllInOne/scripts/mac/webui-smoke-mac.sh`，
+    改跑 `../WebUITest/WebUITest.sp` 并轮询哨兵 `=== pass=26 fail=0 ===` 与
+    `RESULT: PASS`（2026-12-28 通过；日志 `/tmp/webuitest-mac.log`）。
+  - 收尾：脚本断言完成后主动 TERM/KILL 菜单进程（GUI 事件循环不会自行退出属预期）；
+    手动运行时关闭全部窗口或点 Exit All 即可退出。
+  - 副作用提示：WebUITest 运行会重整其 `modules/SLangWebUI/` 目录（补双命名 slb 与
+    `lib/macos/`、清理旧 `.bak`/重复 lib），这些均为本地运行产物，不入库。
+
+### 方式 A：测试宿主（Windows，自动托管依赖）
 
 ```powershell
 # 在工程根目录（SlangAllInOne/）执行；最后一个参数是显式工程路径（可省略 .sp）

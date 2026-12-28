@@ -898,4 +898,11 @@ RC=0（见 11.1 基线）。
 - 剩余 P5 外部阻塞：官网 `/admin/package` 写通道 500、nginx 放行
   pkg/dmg、Apple Developer ID 签名公证、VSCode 插件上游 darwin 映射与
   slb 回退同步、`root@110.40.210.34` SSH 凭据、本机 `gh` 未安装。
+- 提交记录：本节文档连同 Tensora 两处测试修复、`scripts/mac/` 四个脚本、
+  WebUIExamples README 为 R 仓提交 `39bceea`（8 文件，+1336/-3），
+  已推送 `origin/main`。当日推送遇 github.com DNS 污染/443 QoS 抖动
+  （`api.github.com` 可达），用本地固定 GitHub IP（140.82.121.3 等）的
+  一次性 CONNECT 代理（`/tmp/pin-github-proxy.py`，仅 /tmp 不入库）
+  配合环境内 `GH_TOKEN` 完成；后续若复现 `curl 28` 可复用该通道。
+  主清单 `Mac环境整合未完成清单-2026-12-28.md` 在 R 仓外，仅本地维护。
 

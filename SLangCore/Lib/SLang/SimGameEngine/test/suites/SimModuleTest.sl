@@ -105,8 +105,16 @@ public class SimModuleTest
     # ── 4. Audio.AudioIO.probeFile（string 参数静态）────
     static void testAudioProbeFile()
     {
-        # fixture 同 RenderTest（相对 CWD=SlangAllInOne 优先，绝对兜底）
-        string rel = "SlangAllInOne/SLangCore/test/RenderTest/test_audio.wav"
+        # fixture 同 RenderTest：兼容测试源码目录、R 仓根与 Windows 基线 CWD
+        string rel = "../../../../test/RenderTest/test_audio.wav"
+        if SystemFileExists( rel ) == false
+        {
+            rel = "SlangAllInOne/SLangCore/test/RenderTest/test_audio.wav"
+        }
+        if SystemFileExists( rel ) == false
+        {
+            rel = "SLangCore/test/RenderTest/test_audio.wav"
+        }
         if SystemFileExists( rel ) == false
         {
             rel = "D:/project/lang/SlangAllInOne/SLangCore/test/RenderTest/test_audio.wav"

@@ -22,10 +22,24 @@ public class RenderTestAudio
     # fixture 路径（相对 CWD 优先，绝对路径兜底，同 test_image.png 约定）
     public static string audioFixture( string name )
     {
+        if SystemFileExists( name )
+        {
+            ret name
+        }
+        string localRel = "../../../../test/RenderTest/" + name
+        if SystemFileExists( localRel )
+        {
+            ret localRel
+        }
         string rel = "SlangAllInOne/SLangCore/test/RenderTest/" + name
         if SystemFileExists( rel )
         {
             ret rel
+        }
+        string coreRel = "SLangCore/test/RenderTest/" + name
+        if SystemFileExists( coreRel )
+        {
+            ret coreRel
         }
         ret "D:/project/lang/SlangAllInOne/SLangCore/test/RenderTest/" + name
     }

@@ -611,3 +611,99 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
   `slang_modules_mac_0.0.76_arm64.zip`——按计划与 P4-1 九模块 slb 重建
   合并一次打包；公网发布、vsix 内嵌 runtime 与 Apple 公证归 P5。
 
+## 10. P3 CoreAudio 播放与 AudioToolbox AAC 解码（2026-12-28）
+
+### 10.1 原生实现
+
+- [sl_audio_wave_stub_posix.c](../SLangCore/Lib/SLang/Audio/cvm_audio_lib/Codec/sl_audio_wave_stub_posix.c)
+  的 Apple 分支由“恒 `NO_DEVICE` 占位”替换为 **AudioQueue 真实输出**：
+  4 个输出 buffer、2048 帧/buffer、pthread 保护的可扩容 PCM ring
+  （初始 256KiB、上限 64MiB），实现设备枚举、S16 interleaved 入队、
+  播放/暂停/停止、播放帧位置、缓冲帧数与音量；欠载补静音且回调连续。
+  非 Apple POSIX 分支保留原优雅降级占位，`sla_wave_*` 符号契约不变。
+- 新增 [sl_audio_aac_coreaudio.c](../SLangCore/Lib/SLang/Audio/cvm_audio_lib/Codec/sl_audio_aac_coreaudio.c)
+  实现同一组 `sla_mf_aac_*` 契约：ADTS 同步/头解析（profile、sr_idx、
+  channel）、raw MP4 AAC 的 AudioSpecificConfig 接收、两字节 ASC 自动
+  包装为 AudioConverter 所需的完整 ESDS magic cookie，输出统一 S16。
+  单包 pull 回调在数据耗尽时返回结束码，调用方保留已解 PCM 并可继续
+  喂下一帧；非 Apple POSIX 仍为不可用占位。
+- [sl_audio.c](../SLangCore/Lib/SLang/Audio/cvm_audio_lib/sl_audio.c)
+  Apple 后端串更新为
+  `wav,pcm,mp3,mp4,coreaudio-aac,coreaudio-wave`，版本串
+  `sl_audio_lib 1.1 (minimp4 + minimp3 CC0; CoreAudio AAC/AudioQueue)`。
+- 上层 SL 音频 API/ABI 未改；仅便携化三处测试 fixture 搜索路径：
+  [RenderTestAudio.sl](../SLangCore/test/RenderTest/RenderTestAudio.sl)、
+  [SimModuleTest.sl](../SLangCore/Lib/SLang/SimGameEngine/test/suites/SimModuleTest.sl)、
+  [SimSystemsTest.sl](../SLangCore/Lib/SLang/SimGameEngine/test/suites/SimSystemsTest.sl)
+  增加 CWD 直取与 `../../../../test/RenderTest/` 候选，Windows 绝对路径
+  兜底保持不变。
+
+### 10.2 构建与部署
+
+- 固化本机脚本 `package/dist/build-macos-audio.sh`（`package/` 不入库）：
+  clang arm64 `-O2 -Wall` 编译 8 个 C 源（含 minimp3/minimp4/librosa 与
+  两个 Apple 后端），链接
+  `-framework AudioToolbox -framework AudioUnit -framework CoreAudio
+  -framework CoreFoundation`，设置 `@loader_path/sl_audio_lib.dylib`
+  并 ad-hoc 重签。
+- 产物 `sl_audio_lib.dylib`：**163,360B / sha256
+  `973ff8d96a5f2d821d959a3c539d9f9ac92ad66cfc16abe76e94425194168c44`**；
+  `otool -L` 仅依赖 `@loader_path` 自身、四个系统 framework 与
+  `/usr/lib/libSystem.B.dylib`，无 Homebrew LC_LOAD。
+- 已部署 mac-debug `bin/lib/macos/` 与 mac-release `lib/macos/` 的
+  `.dylib` + `.dll` 双份；`package/mac-release/modules/SLangAudio.zip`
+  已更新 `lib/macos/sl_audio_lib.{dll,dylib}` 两个 Mach-O 条目
+  （zip **513,953B / sha256
+  `e13450b81d87675b3b643342d9eedbfedd2964222c3733f98ddd87d5b28d4698`**，
+  7 条目；包内 `.dylib` sha256 与部署件一致）。zip 根 `SLangAudio.slb`
+  仍是 12-28 09:42 版本，SL Audio 源码本次未改，按计划随 P4-1 九模块
+  slb 统一重建。
+
+### 10.3 验证证据（2026-12-28，M2 Pro / macOS arm64）
+
+- **原生 ctypes 探针**：`sla_init=1`、`sla_device_available=1`、
+  backends 为 `wav,pcm,mp3,mp4,coreaudio-aac,coreaudio-wave`；四个
+  fixture 均探测为 44100Hz/mono，整段解码帧数：wav=88200、
+  mp4-PCM=88200、ADTS AAC=88064、MP4-AAC=88064；CoreAudio 播放实例
+  enqueue 88200 帧后位置从 0 推进到 51200（约 1.16s），证明 AudioQueue
+  回调与位置时钟工作。
+- **AAC vs WAV PCM 容差**（标准库 `audioop` 全偏移对齐）：
+  `test_audio.aac` 与 `test_audio_aac.mp4` 结果一致——最佳偏移
+  **2205 帧**（AAC priming）、重叠 85859 帧、RMSE=55、参考 RMS=11583、
+  **SNR=46.47dB、corr4=0.999991**，满足有损 AAC 容差；断言
+  `AAC_PCM_TOLERANCE PASS`。
+- **TestLibrosa 回归**：使用部署后的新库复跑
+  `SLangCore/Lib/SLang/Audio/test/publish/release/TestLibrosa.slb`，
+  **TOTAL PASS=45 FAIL=0 / rc=0**。
+- **RenderTest**：入口必须编译 `RenderTest.sp`（仅编译
+  `RenderTest.jsonc` 得到无 `_main_` 的库 slb，VM 只打印 banner 后
+  rc=1）。CWD=`SLangCore/test/RenderTest` 运行
+  `export/RenderTest/RenderTest.slb`，Audio 相位全绿：
+  `[aud] probe PASS (4 fixtures: 44100Hz mono)`；
+  clip 帧数 wav/mp4-pcm=88200、aac/mp4-aac=88064，
+  `clip PASS`；stream 三路径 `wav=88200/aac=88064/pcm=88200`，
+  `stream PASS`；`[aud] pos=2048 buffered=86152` 后
+  `playback PASS`；`AudioSource PASS`。进程 **rc=0**。
+  同次全量日志另有 `[cam]`/`[shadow2]`/`[csm]`/`[webui]` 的非 Audio
+  FAIL 文本（WebUI verdict 仍 PASS），不属 P3 音频契约，留 P4 与
+  Render/SGE 统一复跑定性。
+- **SimGameEngine 全套**：入口同样为 `Test.sp`（不是 `Test.jsonc`）。
+  修复 `SimModuleTest` 的 M4b 路径后，首次全量剩 `SimSystemsTest`
+  的 S8 使用另一处旧 fixture 路径；一并修复并重编后：
+  **`=== TOTAL PASS=1452 FAIL=0 ===` / rc=0**。原唯一 FAIL
+  `M4b wav: 44100Hz / 1ch / PCM` 转 PASS，S7/S8/S9 实际执行且
+  `S8 loadClip fixture`、`createSource` 通过，不再出现
+  `[SKIP] no audio output device`；SimDrawingTest 78/0、
+  SimTextDrawTest 54/0、SimRDataTest 96/0 保持全绿。
+
+### 10.4 边界与后续
+
+- 自动证据为设备枚举成功、AudioQueue 播放位置/缓冲推进、SL 播放断言
+  PASS 与 AAC PCM 数值对齐；未做人耳听感确认。无输出设备的 CI 上
+  `sla_wave_open` 仍返回 `SLA_E_NO_DEVICE`，上层按既有 SKIP/降级链处理。
+- Audio 单模块 zip 的原生库已更新；九模块 slb 重建、合包
+  `slang_modules_mac_0.0.76_arm64.zip` 重打与公网上传归 P4-1/P5。
+- 未使用 MediaToolbox `MTFormatReader`：AudioToolbox AudioConverter 已
+  覆盖 ADTS 与 MP4 AAC，且依赖全部为系统库；后续若需更多容器/编码，
+  再评估 AudioFileStream/MediaToolbox。
+

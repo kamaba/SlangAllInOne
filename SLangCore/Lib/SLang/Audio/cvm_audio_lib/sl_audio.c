@@ -166,12 +166,20 @@ int sla_uninit(void)
 
 const char* sla_version_string(void)
 {
+#if defined(__APPLE__)
+    return "sl_audio_lib 1.1 (minimp4 + minimp3 CC0; CoreAudio AAC/AudioQueue)";
+#else
     return "sl_audio_lib 1.0 (minimp4 + minimp3 CC0; MF AAC; waveOut)";
+#endif
 }
 
 const char* sla_backend_list(void)
 {
+#if defined(__APPLE__)
+    return "wav,pcm,mp3,mp4,coreaudio-aac,coreaudio-wave";
+#else
     return "wav,pcm,mp3,mp4,mf-aac,wave";
+#endif
 }
 
 /* ================= 嗅探 / ADTS 工具 ================= */

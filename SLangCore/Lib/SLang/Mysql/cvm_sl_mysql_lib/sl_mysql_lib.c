@@ -35,6 +35,10 @@
 /* POSIX（macOS/Linux）：互斥锁用 pthread；TLS 用编译器 __thread。
  * 与 CRITICAL_SECTION 同为进程内递归无关的普通互斥，语义等价。 */
 #include <pthread.h>
+#include <dlfcn.h>
+#include <libgen.h>
+#include <stdio.h>
+#include <unistd.h>
 #endif
 
 #include <stdlib.h>
@@ -187,10 +191,39 @@ static char* scratch( size_t need )
  * 生命周期 / 连接
  * ======================================================================== */
 
+#if !defined(_WIN32)
+/* 自包含发布：libmysqlclient 的认证插件（MySQL 9.x 的 mysql_native_password
+ * 已改为运行时可加载插件）默认按编译期 Homebrew/Cellar 插件目录 dlopen，
+ * 干净用户机上该路径不存在。以本桥镜像自身所在目录为基准，把插件目录显式
+ * 重定向到 <lib/macos>/plugin（插件 .so 随发布包携带，依赖同样 @loader_path
+ * 化）；目录不存在时不设置，退回 libmysqlclient 内建/默认搜索行为。 */
+static void slm_apply_plugin_dir( MYSQL* c )
+{
+    Dl_info info;
+    char    self_path[4096];
+    char    plugin_path[4096];
+    char*   dir;
+
+    if ( c == NULL ) { return; }
+    if ( dladdr( (void*)&slm_apply_plugin_dir, &info ) == 0 || info.dli_fname == NULL ) { return; }
+    if ( realpath( info.dli_fname, self_path ) == NULL ) { return; }
+    dir = dirname( self_path );   /* macOS dirname 可能原地改写缓冲区 */
+    if ( dir == NULL ) { return; }
+    if ( snprintf( plugin_path, sizeof(plugin_path), "%s/plugin", dir ) >= (int)sizeof(plugin_path) ) { return; }
+    if ( access( plugin_path, F_OK ) != 0 ) { return; }
+    mysql_options( c, MYSQL_PLUGIN_DIR, plugin_path );
+}
+#else
+static void slm_apply_plugin_dir( MYSQL* c ) { (void)c; }
+#endif
+
 SLM_API int64_t slm_init( void )
 {
+    MYSQL* c;
     /* 静态链接下 mysql_init 内部会自动完成 mysql_server_init()。 */
-    return to_handle( mysql_init( NULL ) );
+    c = mysql_init( NULL );
+    slm_apply_plugin_dir( c );
+    return to_handle( c );
 }
 
 SLM_API void slm_close( int64_t conn )

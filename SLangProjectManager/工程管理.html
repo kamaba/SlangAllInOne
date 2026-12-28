@@ -1,0 +1,3332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLang 工程管理</title>
+<style>
+/* ===== 主题变量 ===== */
+:root{
+  --bg:#0e1319; --panel:#131a23; --card:#182230; --card2:#1e2836;
+  --line:#26313f; --line2:#31405020;
+  --txt:#dce5f0; --muted:#8fa0b4; --dim:#64748b;
+  --accent:#4f8cff; --accent2:#7c5cff;
+  --ok:#34d399; --err:#f87171; --warn:#fbbf24; --info:#60a5fa;
+  --radius:10px;
+  --mono:"Cascadia Mono",Consolas,"JetBrains Mono",monospace;
+  --sans:"Segoe UI","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px;overflow:hidden;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#2c3846;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:#3a4a5c}
+::-webkit-scrollbar-track{background:transparent}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,select,textarea{font-family:inherit;color:var(--txt);background:#0f151d;border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+input[type=checkbox]{width:15px;height:15px;accent-color:var(--accent);padding:0}
+input[type=number]{width:70px}
+.hidden{display:none!important}
+
+/* ===== 顶栏 ===== */
+.topbar{min-height:52px;display:flex;align-items:center;gap:10px;padding:6px 14px;background:linear-gradient(180deg,#141c26,#111820);border-bottom:1px solid var(--line);flex-shrink:0;flex-wrap:wrap;row-gap:6px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-mark{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#fff}
+.logo b{font-size:15px;letter-spacing:.5px}
+.logo span{font-size:12px;color:var(--muted)}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);background:#1d2a3a}
+.btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;color:#fff;font-weight:600}
+.btn.primary:hover{filter:brightness(1.12)}
+.btn.danger{color:var(--err);border-color:#7f2d2d55}
+.btn.small{padding:3px 10px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.mode-badge{font-size:12px;padding:3px 10px;border-radius:20px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.mode-badge.rw{color:var(--ok);border-color:#34d39955}
+.mode-badge.ro{color:var(--warn);border-color:#fbbf2455}
+.root-chip{font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:4px 10px;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ===== 布局 ===== */
+.layout{display:flex;flex:1 1 auto;min-height:0}
+.sidebar{width:320px;min-width:220px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column}
+.side-head{padding:12px 14px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.side-head b{font-size:13px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+.side-head .btn{margin-left:auto}
+#tree{flex:1;overflow:auto;padding:8px 6px 20px}
+.side-foot{padding:10px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);display:flex;gap:12px;flex-wrap:wrap}
+.side-foot b{color:var(--txt)}
+
+/* ===== 树 ===== */
+.tnode{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;cursor:pointer;font-size:13px;white-space:nowrap;position:relative}
+.tnode:hover{background:#1c2733}
+.tnode.sel{background:#223047;outline:1px solid #3a5a8a55}
+.tnode .tw{width:14px;height:14px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:10px;transition:transform .12s}
+.tnode .tw.open{transform:rotate(90deg)}
+.tnode svg{width:14px;height:14px;flex-shrink:0}
+.tnode .nm{overflow:hidden;text-overflow:ellipsis}
+.tnode .cnt{margin-left:auto;font-size:11px;color:var(--dim)}
+.tnode.badge-miss::after{content:attr(data-miss);margin-left:6px;font-size:10px;background:#7f1d1d;color:#fca5a5;border-radius:8px;padding:0 6px;line-height:16px}
+.tnode-addable{outline:1px dashed var(--accent2);background:#241d3a!important}
+.tnode-kids{margin-left:16px;border-left:1px solid #222e3c;padding-left:2px}
+/* 分组层级：编译清单 / 引用 组头 + 子项缩进连线 */
+.tnode.tgroup{font-size:12.5px;background:rgba(138,180,255,.05)}
+.tnode.tgroup:hover{background:rgba(138,180,255,.12)}
+.tnode.tgroup .tw{color:#8ab4ff}
+.tnode.tentry{font-size:12px}
+.tsub{margin-left:15px;border-left:1px solid #223142;padding-left:2px}
+.st-icon{font-size:12px;flex-shrink:0}
+.st-ok{color:var(--ok)} .st-err{color:var(--err)} .st-warn{color:var(--warn)} .st-info{color:var(--info)} .st-off{color:var(--dim)}
+.addmode-banner{margin:8px;padding:10px;border:1px dashed var(--accent2);border-radius:8px;background:#241d3a66;font-size:12px;color:#c4b5fd;display:flex;align-items:center;gap:8px}
+.addmode-banner button{margin-left:auto}
+
+/* ===== 主区 ===== */
+.content{flex:1;overflow:auto;padding:20px 26px 60px}
+.welcome{max-width:760px;margin:60px auto 0;text-align:center}
+.welcome h1{font-size:26px;margin-bottom:10px}
+.welcome h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.welcome p{color:var(--muted);margin-bottom:26px;line-height:1.7}
+.welcome .bigbtns{display:flex;gap:14px;justify-content:center;margin-bottom:34px}
+.welcome .bigbtns .btn{padding:11px 26px;font-size:15px;border-radius:12px}
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;text-align:left}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.feat b{display:flex;gap:8px;align-items:center;margin-bottom:6px;font-size:13.5px}
+.feat span{color:var(--muted);font-size:12.5px;line-height:1.6}
+.feat .ficon{width:26px;height:26px;border-radius:7px;background:#22304a;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* 工程头与 tabs */
+.proj-head{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.proj-head h2{font-size:19px;display:flex;align-items:center;gap:9px}
+.proj-head h2 svg{width:22px;height:22px;color:var(--accent)}
+.proj-head .dir{font-size:12px;color:var(--muted);font-family:var(--mono)}
+.proj-head .dirty{font-size:11px;color:var(--warn);border:1px solid #fbbf2455;padding:2px 8px;border-radius:10px}
+.tabs{display:flex;gap:6px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+.tab{padding:8px 16px;font-size:13.5px;color:var(--muted);border-radius:8px 8px 0 0;border-bottom:2px solid transparent;transition:.15s}
+.tab:hover{color:var(--txt);background:#1a2430}
+.tab.active{color:var(--txt);border-bottom-color:var(--accent);font-weight:600}
+.tab .dot{font-size:11px;margin-left:4px}
+/* 主层级切换 + 编辑器文件标签条（VSCode 风格） */
+#mainTabs{margin-bottom:0}
+#mainTabs .tab{font-size:14px;padding:9px 18px}
+#tabs{margin-top:4px}
+#codeTabs{gap:2px;margin-top:4px;margin-bottom:14px;flex-wrap:nowrap;overflow-x:auto}
+.ctab{display:flex;align-items:center;gap:7px;padding:6px 8px 6px 12px;font-size:12.5px;color:var(--muted);border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:none;cursor:pointer;white-space:nowrap;transition:.15s}
+.ctab:hover{color:var(--txt);background:#1a2430}
+.ctab.active{color:var(--txt);background:var(--card);border-color:var(--line);font-weight:600}
+.ctab .cclose{width:16px;height:16px;line-height:14px;text-align:center;border-radius:4px;font-size:13px;color:var(--muted)}
+.ctab .cclose:hover{background:#2a3850;color:var(--txt)}
+.ctab .cdot{width:7px;height:7px;border-radius:50%;background:var(--warn);display:inline-block;flex-shrink:0}
+#mainTabs .tab.active{border-bottom-color:var(--accent)}
+
+/* 卡片 / 网格 */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px}
+.card h3{font-size:13px;color:var(--muted);letter-spacing:1px;margin-bottom:12px;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.card h3 .btn{margin-left:auto;letter-spacing:0;text-transform:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:1100px){.grid2,.grid3{grid-template-columns:1fr}}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:13px}
+.kv .k{color:var(--muted)}
+.kv .v{font-family:var(--mono);word-break:break-all}
+.stat-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.stat{flex:1;min-width:130px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px}
+.stat .n{font-size:24px;font-weight:700;font-family:var(--mono)}
+.stat .l{font-size:12px;color:var(--muted);margin-top:2px}
+.stat.ok .n{color:var(--ok)} .stat.err .n{color:var(--err)} .stat.info .n{color:var(--info)}
+
+/* 检查清单 */
+.check-item{display:flex;align-items:center;gap:9px;padding:7px 4px;font-size:13px;border-bottom:1px dashed #22304066}
+.check-item:last-child{border-bottom:none}
+.check-item .t{color:var(--muted);margin-left:auto;font-size:12px;font-family:var(--mono)}
+
+/* 表格 */
+table.tb{width:100%;border-collapse:collapse;font-size:13px}
+.tb th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tb td{padding:6px 8px;border-bottom:1px solid #1e2834;vertical-align:middle}
+.tb tr:hover td{background:#1a2530}
+.tb .path{font-family:var(--mono);font-size:12.5px;word-break:break-all}
+.tb input[type=text]{padding:3px 7px;font-size:12.5px;width:90px}
+.tb .rowdel{color:var(--dim);padding:2px 6px;border-radius:5px}
+.tb .rowdel:hover{color:var(--err);background:#2a1a1a}
+.tb .rowadd{color:var(--dim);padding:1px 9px;font-size:15px;line-height:20px;border:1px solid var(--line);border-radius:5px;background:var(--card);cursor:pointer}
+.tb .rowadd:hover{color:var(--ok,#4cc38a);border-color:var(--ok,#4cc38a);background:#12241a}
+tr.unlisted td{color:var(--dim)}
+.sltree{font-size:12.5px;line-height:1.9}
+.sldir{cursor:pointer;padding:1px 6px;border-radius:5px;color:var(--txt)}
+.sldir:hover{background:rgba(255,255,255,.05)}
+.slkids{margin-left:10px;padding-left:12px;border-left:1px dashed var(--line)}
+.slfile{display:flex;align-items:center;justify-content:space-between;padding:1px 6px;border-radius:5px;color:var(--dim)}
+.slfile:hover{background:rgba(255,255,255,.05)}
+.slfile .rowadd{flex:none}
+.slfile .nm{cursor:pointer}
+.slfile .nm:hover{color:var(--txt);text-decoration:underline}
+.tb td.path[data-openf]{cursor:pointer}
+.tb td.path[data-openf]:hover{color:var(--txt);text-decoration:underline}
+.kvblock{margin-bottom:10px}
+.kvblock:last-child{margin-bottom:0}
+.kvhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.kvhead .btn{margin-left:auto}
+.kvblock td{padding:2px 4px}
+.gkvc h3{display:flex;align-items:center;gap:10px}
+.gkvc h3 .btn{margin-left:auto}
+.gkvc .gkvdesc{font-size:12px;color:var(--dim);margin:2px 0 10px}
+.gkvc .gkv input{padding:6px 10px;font-size:13px}
+.gkvc .gkv td{padding:3px 4px}
+.gkvc .gkv tr:hover td{background:rgba(255,255,255,.03)}
+.modal pre{background:#111820;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;color:#9ec3ff;margin:6px 0}
+.modal code{font-family:var(--mono);color:#9ec3ff}
+.modal ol,.modal ul{padding-left:20px;margin:4px 0}
+.modal li{margin:3px 0}
+.modal h5{margin:8px 0 4px;color:#9ec3ff;font-size:13px}
+.chkline{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;cursor:pointer}
+.sttree{font-size:13px}
+.stnode{position:relative}
+.strow{display:flex;align-items:center;gap:5px;padding:3px 6px;border-radius:6px;cursor:grab;border:1px solid transparent;position:relative}
+.strow:hover{background:rgba(255,255,255,.04)}
+.strow.dragover-top{box-shadow:0 -2px 0 0 #4c8dff}
+.strow.dragover-bottom{box-shadow:0 2px 0 0 #4c8dff}
+.strow.dragover-in{background:rgba(76,141,255,.15);border:1px dashed #4c8dff}
+.sthandle{cursor:grab;color:var(--dim);flex:none;font-size:11px}
+.stcaret{width:16px;flex:none;text-align:center;cursor:pointer;color:#9ec3ff;font-size:12px;line-height:1}
+.stcaret.leaf{cursor:default;opacity:.3}
+/* 树型连线：父级竖线 + 每行横向接管 */
+.stkids{margin-left:8px;padding-left:16px;position:relative}
+.stkids::before{content:"";position:absolute;left:8px;top:0;bottom:10px;width:1px;background:var(--line)}
+.stkids>.stnode>.strow::before{content:"";position:absolute;left:-16px;top:50%;width:14px;height:1px;background:var(--line)}
+.strow .stkind{width:84px;flex:none;font-size:11.5px;padding:1px 4px;border-radius:999px;background:transparent;cursor:pointer}
+.stkind.k-ns{color:#8ab4ff;border-color:rgba(138,180,255,.5)}
+.stkind.k-cl{color:#7ee2a8;border-color:rgba(126,226,168,.5)}
+.stkind.k-da{color:#ffce8a;border-color:rgba(255,206,138,.5)}
+.stkind.k-en{color:#d0a3ff;border-color:rgba(208,163,255,.5)}
+.strow.isns{background:rgba(138,180,255,.05)}
+.strow .stname{flex:1;min-width:120px}
+.stdrophint{margin-top:10px;padding:10px;border:1px dashed var(--line);border-radius:8px;text-align:center;color:var(--dim);font-size:12px}
+.stdrophint.dragover{background:rgba(76,141,255,.1);border-color:#4c8dff}
+.btn.tiny{padding:1px 6px;font-size:11px}
+.cfrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:rgba(76,141,255,.14);border:1px solid rgba(76,141,255,.4);color:#9ec3ff;font-size:12px;font-family:var(--mono)}
+.chip.none{background:transparent;border:1px dashed var(--line);color:var(--dim);font-family:inherit}
+.chip.warn{background:rgba(255,179,71,.12);border-color:rgba(255,179,71,.45);color:#ffce8a;font-family:inherit}
+.chipx{border:none;background:none;color:#9ec3ff;cursor:pointer;font-size:11px;padding:0}
+.chipx:hover{color:#ff7b7b}
+.cfadd{width:auto;min-width:180px}
+/* 对象选项块（export 高级选项）：并行勾选 + 文本项 */
+.optblock{gap:6px}
+.optrow{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.optchk{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.optchk span{font-size:12.5px;color:var(--txt)}
+.opttxt{display:inline-flex;align-items:center;gap:6px}
+.opttxt span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.opttxt input{width:190px;padding:4px 8px}
+.optdef{font-style:normal;font-size:11px;color:var(--dim);margin-left:8px}
+.pill{font-size:11px;padding:2px 9px;border-radius:10px;white-space:nowrap}
+.pill.ok{background:#0d2e22;color:var(--ok)} .pill.err{background:#331515;color:var(--err)}
+.pill.info{background:#12253c;color:var(--info)} .pill.off{background:#1d2530;color:var(--dim)}
+.pill.warn{background:#332611;color:var(--warn)}
+.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .hint{font-size:12px;color:var(--dim);margin-left:auto}
+.empty{padding:36px;text-align:center;color:var(--dim);font-size:13px}
+
+/* 配置编辑 */
+.cfg-layout{display:grid;grid-template-columns:minmax(430px,1fr) minmax(360px,1fr);gap:14px}
+@media(max-width:1250px){.cfg-layout{grid-template-columns:1fr}}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px 14px}
+.fld{display:flex;flex-direction:column;gap:4px}
+.fld>span{font-size:12px;color:var(--muted)}
+.fld select,.fld input[type=text]{width:100%}
+.fld.bool{flex-direction:row;align-items:center;gap:7px;padding-top:16px}
+.fld.bool span{font-size:12.5px;color:var(--txt)}
+.fld.wide{grid-column:1/-1}
+.fld.wide textarea{min-height:64px;height:auto;resize:vertical;font-family:var(--mono);font-size:12px;line-height:1.5;background:#0c1117;white-space:pre;tab-size:2}
+/* 表单内的 JSON 选项块不要吃 rawbox 的 430px 大高度（那是 raw 源码编辑区专用） */
+.form-grid .rawbox{height:auto;min-height:64px}
+.dirrow{display:flex;gap:6px;align-items:center}
+.dirrow input{flex:1;min-width:0}
+.dirhint{font-size:11px;color:var(--dim);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.vergrp{display:flex;align-items:flex-start;gap:2px}
+.verseg{display:flex;flex-direction:column;align-items:center;gap:2px}
+.verbtn{padding:0 7px;font-size:10px;line-height:15px;border:1px solid var(--line);border-radius:4px;background:var(--card);cursor:pointer;color:var(--muted)}
+.verbtn:hover{border-color:var(--accent);color:var(--txt)}
+.verin{width:46px;text-align:center;padding:3px 4px;font-size:12.5px;font-family:var(--mono)}
+.verdot{font-size:15px;font-weight:700;padding:0 2px;line-height:40px;color:var(--muted)}
+.rawbox{width:100%;height:430px;resize:vertical;font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#0c1117;white-space:pre;tab-size:2}
+.save-bar{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.save-bar .note{font-size:12px;color:var(--dim)}
+
+/* 新建工程 */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:5px 13px;border:1px solid var(--line);border-radius:16px;font-size:12.5px;color:var(--muted);cursor:pointer;transition:.15s;user-select:none}
+.chip:hover{border-color:var(--accent);color:var(--txt)}
+.chip.on{background:#1d2f4d;border-color:var(--accent);color:#9ec3ff}
+.sp-preview{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1000px){.sp-preview{grid-template-columns:1fr}}
+.preview-pre{font-family:var(--mono);font-size:12.5px;background:#0c1117;border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre;overflow:auto;max-height:340px;color:#b8c9dd}
+
+.editor-wrap{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;height:480px;background:#0c1117}
+.gutter{width:56px;flex-shrink:0;overflow:hidden;padding:10px 8px 10px 0;text-align:right;color:#4a5a6c;font-family:var(--mono);font-size:12.5px;line-height:1.55;background:#0a0e13;border-right:1px solid var(--line);user-select:none;white-space:pre}
+#codeTa{flex:1;background:transparent;border:none;resize:none;outline:none;padding:10px 14px;font-family:var(--mono);font-size:12.5px;line-height:1.55;color:#b8c9dd;white-space:pre;overflow:auto;tab-size:2}
+#codeTa:focus{border:none}
+.ed-bar{display:flex;gap:10px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.ed-bar .note{font-size:12px;color:var(--dim)}
+
+/* 快速调试 / 运行：顶栏内一排（与「工程管理」同一排）；宽度不够时整行落到顶栏第二行，按钮不被裁切 */
+#quickbar{display:flex;gap:4px;align-items:center;margin-left:8px;flex:0 1 auto;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+#quickbar .qb-label{font-size:12px;color:var(--dim);margin-right:2px;white-space:nowrap;flex:0 0 auto}
+#quickbar .qb-sep{width:1px;height:18px;background:var(--line);margin:0 2px;flex:0 0 auto}
+#quickbar .btn{flex:0 0 auto;white-space:nowrap;padding:4px 9px;font-size:12.5px}
+#quickbar .qb-label{display:none}
+@media (max-width:1700px){ .logo span{display:none} }
+@media (max-width:1480px){ #quickbar{order:9;flex:1 0 100%;margin-left:0;overflow-x:visible} }
+
+/* CLI 底部终端面板 */
+#cliDock{position:fixed;left:322px;right:0;bottom:0;height:240px;background:#0f151c;border-top:1px solid var(--line);display:flex;flex-direction:column;z-index:50}
+body:not(.dock-open) #cliDock{display:none}
+body.dock-open .content{padding-bottom:256px}
+.dock-head{display:flex;align-items:center;gap:10px;padding:7px 14px;border-bottom:1px solid var(--line);background:#121a23;flex-shrink:0}
+.dock-head b{font-size:12.5px;color:var(--muted);letter-spacing:1px}
+#cliCmd{font-family:var(--mono);font-size:12px;color:#9ec3ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#cliOut{flex:1;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.55;color:#a9bdd1;padding:8px 14px;white-space:pre-wrap;word-break:break-all}
+#cliOut .err{color:var(--err)} #cliOut .okc{color:var(--ok)} #cliOut .cmdline{color:var(--warn)} #cliOut .warnc{color:var(--warn)}
+.cli-empty{color:var(--dim);font-size:12px}
+
+/* Toast / Modal */
+#toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.toast{padding:10px 16px;border-radius:9px;font-size:13px;background:#1e2836;border:1px solid var(--line);box-shadow:0 6px 24px #00000066;animation:tin .2s ease;display:flex;gap:8px;align-items:center;max-width:420px}
+.toast.ok{border-color:#34d39966}.toast.err{border-color:#f8717166}.toast.warn{border-color:#fbbf2466}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#modal-mask{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:100}
+.modal{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:22px;width:min(440px,92vw)}
+.modal h4{margin-bottom:10px;font-size:15px}
+.modal p{color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.6}
+.modal input{width:100%;margin-bottom:16px}
+.modal .mrow{display:flex;gap:10px;justify-content:flex-end}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-mark">SL</div>
+    <div><b>工程管理</b> <span>SLang Project Manager · 本地版</span></div>
+  </div>
+  <!-- 快速调试 / 运行：随当前选中工程渲染（renderQuickbar），无工程时隐藏 -->
+  <div id="quickbar" class="hidden"></div>
+  <div class="top-actions">
+    <button class="btn small" id="cliDockBtn" title="显示/收起底部 CLI 终端面板">⌨ 终端</button>
+    <button class="btn small" id="cliBadge" title="本地 CLI 桥接状态，点击重新检测">CLI ○ 检测中</button>
+    <span id="modeBadge" class="mode-badge hidden"></span>
+    <span id="rootChip" class="root-chip hidden"></span>
+    <button class="btn" id="btnRescan" title="重新扫描当前文件夹">⟳ 重新扫描</button>
+    <button class="btn" id="btnOpen">📂 打开工程文件夹</button>
+    <button class="btn primary" id="btnNew">＋ 新建工程</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <div class="side-head"><b>工程树</b>
+      <button class="btn small" id="btnCollapse" title="折叠全部目录">⊟</button>
+      <button class="btn small" id="btnExpand" title="展开全部目录">⊞</button>
+      <button class="btn small" id="btnRescan2" title="重新扫描">⟳</button>
+    </div>
+    <div id="addBanner" class="addmode-banner hidden">
+      <span id="addBannerText"></span>
+      <button class="btn small" id="btnCancelAdd">取消</button>
+    </div>
+    <div id="tree"></div>
+    <div class="side-foot" id="scanStats"></div>
+  </aside>
+
+  <section class="content">
+    <!-- 欢迎页 -->
+    <div id="welcome" class="welcome">
+      <h1>SLang <em>工程管理</em></h1>
+      <p>纯本地网页，不依赖任何服务器。基于 H5 File System Access API 直接读写你磁盘上的 SLang 工程：<br>
+      选中一个文件夹 → 自动总结出所有 SLang 工程 → 在网页里管理工程配置（.jsonc）、编译文件清单、库与模块引用。</p>
+      <div class="bigbtns">
+        <button class="btn primary" id="btnOpen2">📂 选择文件夹开始</button>
+        <button class="btn" id="btnDemo">🧪 加载内置示例</button>
+      </div>
+      <div id="resumeBox" class="hidden" style="margin-bottom:26px">
+        <button class="btn" id="btnResume"></button>
+      </div>
+      <p id="diag" style="font-size:12px;color:var(--dim);margin-bottom:10px"></p>
+      <p id="diagCli" style="font-size:12px;color:var(--dim);margin-bottom:10px"></p>
+      <p style="font-size:12px;color:var(--dim);margin-bottom:26px">💡 也可以把工程文件夹<b style="color:var(--muted)">直接拖进本页面</b>；若点击选文件夹无反应，请用系统 Chrome / Edge 打开本文件以获得完整读写能力。</p>
+      <div class="feat-grid">
+        <div class="feat"><b><span class="ficon">📁</span>扫描总结工程</b><span>递归扫描所选文件夹，识别所有 .sp / .jsonc 工程对，生成工程清单与健康检查报告。</span></div>
+        <div class="feat"><b><span class="ficon">🧩</span>编译文件管理</b><span>compileFiles 逐条管理：点击树中 .sl 文件手动加入清单，立即做文件存在性检查。</span></div>
+        <div class="feat"><b><span class="ficon">🔗</span>库与模块关联</b><span>references 手动点选：官方库一键预设，或点选树中 .module.slb / .module.json 建立关联并校验。</span></div>
+        <div class="feat"><b><span class="ficon">⚙️</span>jsonc 详细配置</b><span>project / compile / export / publish 全部字段表单化编辑，支持源码模式，一键保存回写 .jsonc。</span></div>
+        <div class="feat"><b><span class="ficon">🌲</span>树结构可视化</b><span>工程树中直接显示编译清单、引用模块及其存在状态（绿=存在，红=缺失）。</span></div>
+        <div class="feat"><b><span class="ficon">✨</span>新建工程</b><span>表单化创建：生成 &lt;名&gt;.sp + &lt;名&gt;.jsonc + 入口 .sl，直接写入选中文件夹。</span></div>
+      </div>
+    </div>
+
+    <!-- 工程视图 -->
+    <div id="projView" class="hidden">
+      <div class="proj-head">
+        <h2 id="pvName"></h2>
+        <span class="dir" id="pvDir"></span>
+        <span class="dirty hidden" id="pvDirty">● 未保存</span>
+        <span style="flex:1"></span>
+        <button class="btn small" id="btnSaveJsonc">💾 保存 .jsonc</button>
+      </div>
+      <div class="tabs" id="mainTabs">
+        <button class="tab active" data-mtab="cfg">⚙ 工程配置</button>
+        <button class="tab" data-mtab="code">📄 代码编辑</button>
+      </div>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-tab="overview">概览</button>
+        <button class="tab" data-tab="files">编译文件</button>
+        <button class="tab" data-tab="refs">库与模块</button>
+        <button class="tab" data-tab="global">全局数据</button>
+        <button class="tab" data-tab="struct">结构声明</button>
+        <button class="tab" data-tab="xpub">导出发布</button>
+        <button class="tab" data-tab="config">配置编辑</button>
+      </div>
+      <div class="tabs hidden" id="codeTabs"></div>
+      <div id="pane-overview"></div>
+      <div id="pane-files" class="hidden"></div>
+      <div id="pane-refs" class="hidden"></div>
+      <div id="pane-global" class="hidden"></div>
+      <div id="pane-struct" class="hidden"></div>
+      <div id="pane-xpub" class="hidden"></div>
+      <div id="pane-config" class="hidden"></div>
+      <div id="pane-code" class="hidden"></div>
+    </div>
+
+    <!-- 新建工程 -->
+    <div id="newView" class="hidden"></div>
+  </section>
+</main>
+
+<!-- CLI 底部终端 -->
+<div id="cliDock">
+  <div class="dock-head">
+    <b>CLI 终端</b>
+    <span id="cliCmd" class="cli-empty">尚未执行命令</span>
+    <span style="flex:1"></span>
+    <button class="btn small danger hidden" id="cliKill" title="终止正在运行的进程（Job 整树击杀）">⏹ 终止</button>
+    <button class="btn small" id="cliClear">清空</button>
+    <button class="btn small" id="cliToggle">收起 ▾</button>
+  </div>
+  <div id="cliOut"><span class="cli-empty">连接本地命令服务后，编译 / 运行 / 调试 / 测试 / 库修复的输出会实时显示在这里。<br>服务启动：双击 slpm-server.exe，或运行 安装服务.ps1 注册为开机自启的 Windows 服务。</span></div>
+</div>
+
+<div id="toasts"></div>
+<div id="modal-root"></div>
+
+<script>
+"use strict";
+/* ============================================================
+ * SLang 工程管理 · 本地 demo
+ * H5 能力：File System Access API（showDirectoryPicker / 可写回）、
+ *          IndexedDB（记住上次文件夹句柄）、
+ *          webkitdirectory input（Firefox 等只读降级）
+ * ============================================================ */
+
+/* ---------- 小工具 ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const normPath = p => String(p || "").replace(/\\/g, "/").replace(/^\.\/+/, "");
+function toast(msg, type) {
+  const t = document.createElement("div");
+  t.className = "toast " + (type || "");
+  t.innerHTML = (type === "ok" ? "✅ " : type === "err" ? "❌ " : type === "warn" ? "⚠️ " : "ℹ️ ") + esc(msg);
+  $("#toasts").appendChild(t);
+  setTimeout(() => { t.style.opacity = "0"; t.style.transition = "opacity .3s"; setTimeout(() => t.remove(), 320); }, 3200);
+}
+function askModal(title, desc, defVal) {
+  return new Promise(res => {
+    const root = $("#modal-root");
+    root.innerHTML = '<div id="modal-mask"><div class="modal"><h4>' + esc(title) + '</h4><p>' + esc(desc) +
+      '</p><input id="mv" type="text" value="' + esc(defVal || "") + '"><div class="mrow"><button class="btn" id="mNo">取消</button><button class="btn primary" id="mYes">确定</button></div></div></div>';
+    const done = v => { root.innerHTML = ""; res(v); };
+    $("#mNo").onclick = () => done(null);
+    $("#mYes").onclick = () => done($("#mv").value.trim());
+    $("#mv").onkeydown = e => { if (e.key === "Enter") done($("#mv").value.trim()); if (e.key === "Escape") done(null); };
+    $("#mv").focus(); $("#mv").select();
+    $("#modal-mask").addEventListener("click", e => { if (e.target.id === "modal-mask") done(null); });
+  });
+}
+/* 相对路径解析（项目目录 + 引用 → 根下相对路径）；逃出根返回 null */
+function resolveRel(projDir, ref) {
+  const parts = (projDir ? projDir.split("/") : []).concat(normPath(ref).split("/"));
+  const st = [];
+  for (const s of parts) {
+    if (!s || s === ".") continue;
+    if (s === "..") { st.pop(); } else st.push(s);
+  }
+  return st.join("/");
+}
+/* 是否本地引用（带路径）；裸名视为官方库 */
+const isLocalRef = ref => /[\/]/.test(normPath(ref));
+const stemOf = n => n.replace(/\.[^.]+$/, "");
+function downloadText(name, text) {
+  const blob = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = name; document.body.appendChild(a); a.click();
+  a.remove(); setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/* ---------- IndexedDB：记住文件夹句柄 ---------- */
+function idb() {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open("slang-pm", 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore("kv");
+    rq.onsuccess = () => res(rq.result);
+    rq.onerror = () => rej(rq.error);
+  });
+}
+async function idbSet(k, v) { try { const db = await idb(); await new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = rej; }); } catch (e) { } }
+async function idbGet(k) { try { const db = await idb(); return await new Promise((res, rej) => { const t = db.transaction("kv", "readonly"); const rq = t.objectStore("kv").get(k); rq.onsuccess = () => res(rq.result); rq.onerror = rej; }); } catch (e) { return undefined; } }
+
+/* ---------- JSONC 解析 / 生成 ---------- */
+function stripJsonc(src) {
+  let out = "", i = 0, n = src.length;
+  let inStr = false, inLC = false, inBC = false;
+  while (i < n) {
+    const c = src[i], c2 = src[i + 1];
+    if (inLC) { if (c === "\n") { inLC = false; out += c; } i++; continue; }
+    if (inBC) { if (c === "*" && c2 === "/") { inBC = false; i += 2; } else i++; continue; }
+    if (inStr) {
+      out += c;
+      if (c === "\\") { out += c2 || ""; i += 2; continue; }
+      if (c === '"') inStr = false;
+      i++; continue;
+    }
+    if (c === '"') { inStr = true; out += c; i++; continue; }
+    if (c === "/" && c2 === "/") { inLC = true; i += 2; continue; }
+    if (c === "/" && c2 === "*") { inBC = true; i += 2; continue; }
+    out += c; i++;
+  }
+  /* 去掉尾逗号（字符串感知） */
+  let res = "", s2 = false;
+  for (let j = 0; j < out.length; j++) {
+    const ch = out[j];
+    if (s2) { res += ch; if (ch === "\\") { res += out[j + 1] || ""; j++; } else if (ch === '"') s2 = false; continue; }
+    if (ch === '"') { s2 = true; res += ch; continue; }
+    if (ch === ",") {
+      let k = j + 1; while (k < out.length && /\s/.test(out[k])) k++;
+      if (out[k] === "}" || out[k] === "]") continue;
+    }
+    res += ch;
+  }
+  return res;
+}
+function parseJsonc(text) {
+  return JSON.parse(stripJsonc(text));
+}
+/* 规范键序输出 jsonc */
+const CFG_ORDER = ["project", "source", "compile", "compileFiles", "compileFilter", "global", "dllImports", "vmDlls", "lib", "references", "struct", "export", "spm", "publish"];
+function cfgToText(cfg) {
+  const ordered = {};
+  for (const k of CFG_ORDER) if (cfg[k] !== undefined) ordered[k] = cfg[k];
+  for (const k of Object.keys(cfg)) if (!(k in ordered)) ordered[k] = cfg[k];
+  return JSON.stringify(ordered, null, 2) + "\n";
+}
+function getConfig(p, sec) { p.config[sec] = p.config[sec] || {}; return p.config[sec]; }
+
+/* ---------- 全局状态 ---------- */
+const SKIP_DIRS = new Set(["node_modules", ".git", ".vs", ".idea", "__pycache__", ".doubao", "$RECYCLE.BIN"]);
+const EXTS_SHOWN = new Set([".sp", ".jsonc", ".sl", ".slb", ".s", ".json", ".slffi.json"]);
+const PRESET_LIBS = ["Core", "Std", "Math", "Render", "Tensora", "SLangQT"];
+const S = {
+  mode: null,          // 'fsa' 可读写 | 'input' 只读 | 'demo'
+  root: null, rootName: "",
+  flat: new Map(),     // relPath -> {kind:'dir'|'file', handle?, file?}
+  projects: [],
+  sel: -1,
+  tab: "overview",
+  mtab: "cfg",         // 主层级：'cfg' 工程配置 | 'code' 代码编辑（多文件标签）
+  editors: [],         // 打开的代码文件编辑器数组 [{rel,text,orig,dirty}]
+  editorIdx: -1,       // 当前激活编辑器下标
+  view: "proj",        // 'welcome' | 'proj' | 'new'
+  addMode: null,       // null | 'compileFile' | 'reference'
+  slTreeCollapsed: new Set(),  // 未收录 .sl 树的折叠目录（完整相对路径）
+  expanded: new Set(),
+};
+
+/* ---------- 图标 ---------- */
+const IC = {
+  folder: '<svg viewBox="0 0 24 24" fill="none" stroke="#7ea6d8" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  folderOpen: '<svg viewBox="0 0 24 24" fill="none" stroke="#a9c6ea" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L2 18V7z"/><path d="M2.6 18l2-7h17l-2.2 7.2a2 2 0 0 1-1.9 1.4H4.6a2 2 0 0 1-2-1.6z"/></svg>',
+  sp: '<svg viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/><path d="M9 13l-2 3 2 3M15 13l2 3-2 3" stroke-width="1.6"/></svg>',
+  jsonc: '<svg viewBox="0 0 24 24" fill="none" stroke="#4f8cff" stroke-width="2"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/><path d="M9 13h6M9 17h4" stroke-width="1.6"/></svg>',
+  sl: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fd3a8" stroke-width="2"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/><path d="M8 14l2 2-2 2M12.5 18H16" stroke-width="1.6"/></svg>',
+  slb: '<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  file: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fa0b4" stroke-width="2"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/></svg>',
+  pkg: '<svg viewBox="0 0 24 24" fill="none" stroke="#e8b04f" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+};
+
+/* ============================================================
+ * 文件夹接入
+ * ============================================================ */
+function setMode(mode, rootName) {
+  S.mode = mode; S.rootName = rootName || "";
+  const b = $("#modeBadge"), c = $("#rootChip");
+  b.classList.remove("hidden");
+  if (mode === "fsa") { b.textContent = "● 读写模式（File System Access）"; b.className = "mode-badge rw"; }
+  else if (mode === "input") { b.textContent = "● 只读模式（浏览器降级）"; b.className = "mode-badge ro"; }
+  else { b.textContent = "● 内置示例"; b.className = "mode-badge ro"; }
+  if (rootName) { c.textContent = "📁 " + rootName; c.classList.remove("hidden"); }
+  else c.classList.add("hidden");
+  $("#btnOpen").textContent = mode === "fsa" ? "📂 重新选择文件夹" : "📂 打开工程文件夹";
+}
+async function openFolder() {
+  try {
+    if (!window.showDirectoryPicker) { openFolderInput(); return; }
+    let h;
+    try { h = await window.showDirectoryPicker({ id: "slangRoot", mode: "readwrite" }); }
+    catch (e) {
+      if (e && e.name === "AbortError") { toast("已取消选择文件夹", "warn"); return; }
+      /* FSA 存在但被环境拒绝（如内嵌浏览器 file:// 限制）→ 显式降级 */
+      toast("文件系统访问被当前浏览器拒绝（" + (e && e.name || "Error") + "），降级为只读模式", "warn");
+      openFolderInput(); return;
+    }
+    await idbSet("root", h);
+    await connect(h, "fsa");
+  } catch (e) {
+    toast("打开文件夹失败：" + ((e && e.message) || e), "err");
+    console.error("openFolder failed:", e);
+  }
+}
+function openFolderInput() {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.webkitdirectory = true; inp.multiple = true;
+  inp.onchange = async () => {
+    const files = [...inp.files];
+    if (!files.length) return;
+    await connect(null, "input", files);
+  };
+  inp.click();
+  toast("当前浏览器不支持 File System Access API，已进入只读模式（可浏览与检查，保存改为下载）。建议使用 Chrome / Edge 获得完整读写能力。", "warn");
+}
+async function connect(root, mode, inputFiles) {
+  try {
+    S.flat.clear(); S.projects = []; S.sel = -1; S.expanded.clear();
+    if (mode === "fsa") {
+      setMode("fsa", root.name);
+      S.root = root;
+      await walkFsa("", root, 0);
+    } else if (mode === "input") {
+      let rootName = "";
+      for (const f of inputFiles) {
+        let rel = f.webkitRelativePath || f.name;
+        const seg = rel.split("/");
+        if (!rootName) rootName = seg[0];
+        rel = seg.slice(1).join("/");
+        if (!rel) continue;
+        S.flat.set(rel, { kind: "file", file: f });
+      }
+      setMode("input", rootName || "（拖入内容）");
+      S.root = null;
+    }
+    await scanAndBuild();
+    switchView("proj");
+    if (S.projects.length) selectProject(0);
+    else toast("该文件夹下没有找到 SLang 工程（未发现 .sp 文件）", "warn");
+    toast("扫描完成：" + S.projects.length + " 个工程，" + countFiles() + " 个文件", "ok");
+  } catch (e) {
+    toast("读取文件夹失败：" + ((e && e.message) || e), "err");
+    console.error("connect failed:", e);
+  }
+}
+async function walkFsa(rel, dirHandle, depth) {
+  if (depth > 8 || S.flat.size > 12000) return;
+  for await (const [name, h] of dirHandle.entries()) {
+    const r = rel ? rel + "/" + name : name;
+    if (h.kind === "directory") {
+      if (SKIP_DIRS.has(name)) continue;
+      S.flat.set(r, { kind: "dir", handle: h });
+      await walkFsa(r, h, depth + 1);
+    } else {
+      S.flat.set(r, { kind: "file", handle: h });
+    }
+  }
+}
+function countFiles() { let n = 0; S.flat.forEach(v => { if (v.kind === "file") n++; }); return n; }
+
+/* ============================================================
+ * 扫描 → 工程
+ * ============================================================ */
+async function scanAndBuild() {
+  /* 按目录聚合 .sp */
+  const spByDir = new Map();
+  S.flat.forEach((v, rel) => {
+    if (v.kind !== "file" || !rel.endsWith(".sp")) return;
+    const dir = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
+    if (!spByDir.has(dir)) spByDir.set(dir, []);
+    spByDir.get(dir).push(rel);
+  });
+  const projects = [];
+  for (const [dir, sps] of spByDir) {
+    const dirEntry = dir ? S.flat.get(dir) : null;
+    const dirHandle = dirEntry ? dirEntry.handle : (dir === "" ? S.root : null);
+    for (const spRel of sps.sort()) {
+      const base = stemOf(spRel.split("/").pop());
+      projects.push({
+        dir, dirHandle, spRel, name: base,
+        jsoncRel: findJsoncFor(dir, base),
+        config: null, rawJsonc: null, cfgError: null,
+        dirty: false, checks: null,
+      });
+    }
+  }
+  /* 有 jsonc 的完整工程排在前面，其余按目录名排序 */
+  projects.sort((a, b) => ((b.jsoncRel ? 1 : 0) - (a.jsoncRel ? 1 : 0)) || (a.dir + a.name).localeCompare(b.dir + b.name));
+  S.projects = projects;
+  /* 默认展开工程目录及其祖先，让工程节点直接可见 */
+  for (const p of projects) {
+    const segs = p.dir ? p.dir.split("/") : [];
+    for (let i = 1; i <= segs.length; i++) S.expanded.add(segs.slice(0, i).join("/"));
+  }
+  await Promise.all(projects.map(p => loadProject(p)));
+  renderScanStats();
+}
+function findJsoncFor(dir, base) {
+  const cand = dir ? dir + "/" + base + ".jsonc" : base + ".jsonc";
+  if (S.flat.has(cand) && S.flat.get(cand).kind === "file") return cand;
+  /* 同目录任一 .jsonc */
+  for (const [rel, v] of S.flat) {
+    if (v.kind !== "file" || !rel.endsWith(".jsonc")) continue;
+    const d = rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "";
+    if (d === dir) return rel;
+  }
+  return null;
+}
+async function readFileEntry(p, rel) {
+  const e = rel ? S.flat.get(rel) : null;
+  if (!e || e.kind !== "file") return null;
+  try {
+    if (e.text != null) return e.text;
+    if (e.file) return await e.file.text();
+    if (e.handle) return await (await e.handle.getFile()).text();
+  } catch (e2) { return null; }
+  return null;
+}
+async function loadProject(p) {
+  /* 先同步建立 checks 占位，避免渲染期 null 访问 */
+  runChecks(p);
+  if (p.jsoncRel) {
+    const text = await readFileEntry(p, p.jsoncRel);
+    p.rawJsonc = text;
+    if (text != null) {
+      try { p.config = parseJsonc(text); p.cfgError = null; }
+      catch (e) { p.config = null; p.cfgError = "jsonc 解析失败：" + e.message; }
+    }
+  } else { p.rawJsonc = null; p.config = null; p.cfgError = null; }
+  /* jsonc 缺失时给出最小骨架 */
+  if (!p.config) {
+    p.config = {
+      project: { name: p.name, desc: p.name + " project", mainVersion: 0, subVersion: 0, buildVersion: 1 },
+      source: { root: "." },
+      compile: { optimize: false, optimizeLevel: 1, target: "x64", debug: true, isUseForceSemiColonInLineEnd: true, isForceUseClassKey: false, isSupportDoublePlus: false, requireSameNumericTypes: false, isAllowSystemMethodCall: true, isForceSpaceAfterSharp: false },
+      compileFiles: { files: [{ path: p.name + ".sl", group: "core", tag: "base", ignore: false, priority: 0 }] },
+      compileFilter: { isAllGroup: true, isAllTag: true },
+      global: { imports: [], replace: {} },
+      references: [],
+      struct: [],
+      export: { moduleName: p.name, outputDir: "out\\export", publicExport: "public", format: "binary", executable: true, versionMain: 0, versionSub: 0, versionPatch: 1, includeMetadata: true },
+      publish: { mode: "exe", outputDir: "publish", config: "Release", includeLibs: true, gui: false },
+    };
+    p.skeleton = !p.jsoncRel;
+  }
+  runChecks(p);
+}
+function runChecks(p) {
+  const cfg = p.config || {};
+  const files = (cfg.compileFiles && cfg.compileFiles.files) || [];
+  const refs = cfg.references || [];
+  const cf = files.map(f => {
+    const path = normPath(f.path);
+    const rel = resolveRel(p.dir, path);
+    return { ...f, _path: path, _rel: rel, _exists: !!(rel && S.flat.get(rel) && S.flat.get(rel).kind === "file") };
+  });
+  const rr = refs.map(r => {
+    const path = normPath(r.path);
+    const local = isLocalRef(path);
+    const rel = local ? resolveRel(p.dir, path) : path;
+    return { ...r, _path: path, _local: local, _rel: rel, _exists: local ? !!(rel && S.flat.get(rel) && S.flat.get(rel).kind === "file") : null };
+  });
+  const missF = cf.filter(x => !x._exists && !x.ignore).length;
+  const missR = rr.filter(x => x._local && !x._exists).length;
+  p.checks = {
+    cf, rr, missF, missR,
+    hasJsonc: !!p.jsoncRel,
+    spOk: !!S.flat.get(p.spRel),
+    jsoncParsed: !p.cfgError && !!p.jsoncRel,
+  };
+}
+
+/* ============================================================
+ * 树渲染
+ * ============================================================ */
+function buildTreeData() {
+  const root = { name: S.rootName || "（已选内容）", path: "", kind: "dir", children: [] };
+  const dirNodes = new Map([["", root]]);
+  const dirOf = path => {
+    if (dirNodes.has(path)) return dirNodes.get(path);
+    const parentPath = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+    const parent = dirOf(parentPath);
+    const node = { name: path.split("/").pop(), path, kind: "dir", children: [] };
+    parent.children.push(node);
+    dirNodes.set(path, node);
+    return node;
+  };
+  let shown = 0;
+  for (const [rel, v] of S.flat) {
+    const d = dirOf(rel.includes("/") ? rel.slice(0, rel.lastIndexOf("/")) : "");
+    if (v.kind === "dir") { if (!dirNodes.has(rel)) { const n = { name: rel.split("/").pop(), path: rel, kind: "dir", children: [] }; d.children.push(n); dirNodes.set(rel, n); } }
+    else {
+      const ext = rel.slice(rel.lastIndexOf("."));
+      if (!EXTS_SHOWN.has(ext) && !rel.endsWith(".module.json") && !rel.endsWith(".slffi.json")) continue;
+      if (++shown > 6000) continue;
+      d.children.push({ name: rel.split("/").pop(), path: rel, kind: "file" });
+    }
+  }
+  /* 工程目录追加虚拟分组：编译清单 / 引用 */
+  for (const p of S.projects) {
+    const node = dirNodes.get(p.dir);
+    if (!node || !p.checks) continue;
+    node.isProject = true; node.projIdx = S.projects.indexOf(p);
+    const kids = [];
+    if (p.checks.cf.length) kids.push({ name: "编译清单 (" + p.checks.cf.length + ")", kind: "group-cf", projIdx: node.projIdx, entries: p.checks.cf });
+    if (p.checks.rr.length) kids.push({ name: "引用 (" + p.checks.rr.length + ")", kind: "group-rr", projIdx: node.projIdx, entries: p.checks.rr });
+    node.virtual = kids;
+  }
+  const sortRec = n => {
+    if (n.children) {
+      n.children.sort((a, b) => a.kind === b.kind ? a.name.localeCompare(b.name) : (a.kind === "dir" ? -1 : 1));
+      n.children.forEach(sortRec);
+    }
+    if (n.virtual) sortLst(n.virtual);
+  };
+  const sortLst = lst => lst.sort((a, b) => a.name.localeCompare(b.name));
+  sortRec(root);
+  return root;
+}
+function stIcon(st) {
+  if (st === true) return '<span class="st-icon st-ok">●</span>';
+  if (st === false) return '<span class="st-icon st-err">●</span>';
+  if (st === "warn") return '<span class="st-icon st-warn">●</span>';
+  if (st === "info") return '<span class="st-icon st-info">●</span>';
+  return '<span class="st-icon st-off">○</span>';
+}
+function fileIcon(name) {
+  if (name.endsWith(".sp")) return IC.sp;
+  if (name.endsWith(".jsonc")) return IC.jsonc;
+  if (name.endsWith(".sl")) return IC.sl;
+  if (name.endsWith(".slb")) return IC.slb;
+  if (name.endsWith(".json")) return IC.jsonc;
+  return IC.file;
+}
+function renderTree() {
+  const data = buildTreeData();
+  if (!S.treeGroupCollapsed) S.treeGroupCollapsed = new Set();
+  const html = [];
+  const renderNode = (n, depth) => {
+    const isOpen = depth === 0 || S.expanded.has(n.path);
+    const proj = n.isProject ? S.projects[n.projIdx] : null;
+    const miss = proj ? (proj.checks.missF + proj.checks.missR) : 0;
+    let cls = "tnode" + (proj && S.sel === n.projIdx && n.kind === "dir" ? " sel" : "");
+    if (S.addMode && n.kind === "file") cls += " tnode-addable";
+    const icon = n.kind === "dir" ? (isOpen ? IC.folderOpen : IC.folder) : fileIcon(n.name);
+    html.push('<div class="' + cls + '" data-p="' + esc(n.path) + '" data-kind="' + n.kind + '" data-idx="' + (proj ? n.projIdx : -1) + '"' +
+      (miss && proj ? ' data-miss="' + miss + '"' : "") + '>' +
+      (n.kind === "dir" && (n.children.length || n.virtual) ? '<span class="tw ' + (isOpen ? "open" : "") + '">▶</span>' : '<span class="tw"></span>') +
+      icon + '<span class="nm">' + esc(n.name) + '</span>' +
+      (n.kind === "dir" && n.children.length ? '<span class="cnt">' + n.children.length + '</span>' : "") + "</div>");
+    if (n.kind === "dir" && isOpen) {
+      html.push('<div class="tnode-kids">');
+      if (n.virtual) {
+        for (const g of n.virtual) {
+          const gkey = n.projIdx + ":" + g.kind;
+          const gOpen = !S.treeGroupCollapsed.has(gkey);
+          /* 分组头（编译清单 / 引用）：可折叠的层级节点 */
+          html.push('<div class="tnode tgroup" data-vg="1" data-gkey="' + esc(gkey) + '" data-idx="' + n.projIdx + '" data-gkind="' + g.kind + '">' +
+            '<span class="tw ' + (gOpen ? "open" : "") + '">▶</span>' + (g.kind === "group-cf" ? IC.sl : IC.pkg) +
+            '<span class="nm" style="color:#8fa0b4">' + esc(g.name) + '</span>' +
+            (g.entries.length ? '<span class="cnt">' + g.entries.length + '</span>' : "") + '</div>');
+          if (gOpen) {
+            html.push('<div class="tnode-kids tsub">');
+            for (const e of g.entries) {
+              const st = g.kind === "group-cf" ? (e.ignore ? "warn" : e._exists) : (e._local ? e._exists : "info");
+              html.push('<div class="tnode tentry" data-entry="1" data-idx="' + n.projIdx + '" data-gkind="' + g.kind + '" data-epath="' + esc(e._path) + '">' +
+                '<span class="tw"></span>' + stIcon(st) + '<span class="nm" style="color:#a7b6c8">' + esc(e._path) + (e.name ? ' <span style="color:#64748b">·' + esc(e.name) + '</span>' : "") + '</span></div>');
+            }
+            html.push('</div>');
+          }
+        }
+      }
+      for (const c of n.children) renderNode(c, depth + 1);
+      html.push('</div>');
+    }
+  };
+  renderNode(data, 0);
+  $("#tree").innerHTML = html.join("") || '<div class="empty">暂无内容</div>';
+}
+function renderScanStats() {
+  const miss = S.projects.reduce((a, p) => a + (p.checks ? p.checks.missF + p.checks.missR : 0), 0);
+  $("#scanStats").innerHTML = "工程 <b>" + S.projects.length + "</b> · 文件 <b>" + countFiles() + "</b>" +
+    (miss ? ' · <span style="color:var(--err)">缺失 <b>' + miss + "</b></span>" : ' · <span style="color:var(--ok)">无缺失</span>');
+}
+/* 树事件（事件委托） */
+$("#tree").addEventListener("click", async ev => {
+  const node = ev.target.closest(".tnode");
+  if (!node) return;
+  if (node.dataset.entry) { selectProject(+node.dataset.idx); return; }
+  if (node.dataset.vg) {
+    /* 分组头：点 ▶ 折叠/展开；点名称跳对应标签页 */
+    if (ev.target.classList.contains("tw")) {
+      const gk = node.dataset.gkey;
+      if (S.treeGroupCollapsed.has(gk)) S.treeGroupCollapsed.delete(gk); else S.treeGroupCollapsed.add(gk);
+      renderTree();
+      return;
+    }
+    selectProject(+node.dataset.idx);
+    switchTab(node.dataset.gkind === "group-cf" ? "files" : "refs");
+    return;
+  }
+  const path = node.dataset.p, kind = node.dataset.kind, idx = +node.dataset.idx;
+  if (kind === "dir") {
+    /* 展开/收起；同时选中该工程 */
+    if (idx >= 0) selectProject(idx);
+    if (S.expanded.has(path) && depthOf(path) > 0) S.expanded.delete(path); else S.expanded.add(path);
+    renderTree();
+    return;
+  }
+  /* 文件节点：添加模式优先 */
+  if (S.addMode) { handleAddClick(path); return; }
+  /* .sp/.jsonc → 选中所属工程；.sp 也进代码编辑器，.jsonc 直接进配置界面 */
+  if (path.endsWith(".sp") || path.endsWith(".jsonc")) {
+    const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+    const pi = S.projects.findIndex(p => p.dir === dir && (path.endsWith(".sp") ? p.spRel === path : p.jsoncRel === path));
+    if (pi >= 0) selectProject(pi);
+    else if (idx >= 0) selectProject(idx);
+    if (path.endsWith(".jsonc")) switchTab("config");
+    else openCode(path);
+    return;
+  }
+  const pIdx = S.projects.findIndex(p => p.dir && (path === p.dir || path.startsWith(p.dir + "/")));
+  if (pIdx >= 0 && S.sel !== pIdx) { S.sel = pIdx; switchView("proj"); }
+  openCode(path);
+});
+function depthOf(p) { return p ? p.split("/").length : 0; }
+
+/* ============================================================
+ * 添加（手动点选 → 立即存在性检查）
+ * ============================================================ */
+function enterAddMode(mode) {
+  S.addMode = mode;
+  const b = $("#addBanner");
+  b.classList.remove("hidden");
+  $("#addBannerText").innerHTML = mode === "compileFile"
+    ? "👉 点击左侧树中的 <b>.sl 源文件</b> 加入编译清单（加入后立即检查存在性）"
+    : "👉 点击左侧树中的 <b>.module.slb / .module.json / .slb</b> 建立引用关联（加入后立即检查存在性）";
+  renderTree();
+}
+function exitAddMode() { S.addMode = null; $("#addBanner").classList.add("hidden"); renderTree(); }
+$("#btnCancelAdd").onclick = exitAddMode;
+async function handleAddClick(fileRel) {
+  const p = curProj(); if (!p) return;
+  const projDir = p.dir;
+  /* 计算相对工程的引用路径 */
+  const dirParts = projDir ? projDir.split("/") : [];
+  const fileParts = fileRel.split("/");
+  let i = 0;
+  while (i < dirParts.length && fileParts[i] === dirParts[i]) i++;
+  const up = dirParts.length - i;
+  const down = fileParts.slice(i).join("/");
+  const refPath = (up ? "../".repeat(up) : "./") + down;
+  if (S.addMode === "compileFile") {
+    if (!/\.(sl|s)$/i.test(fileRel)) { toast("请选择 .sl / .s 源文件", "warn"); return; }
+    const cfgFiles = getConfig(p, "compileFiles");
+    cfgFiles.files = cfgFiles.files || [];
+    if (cfgFiles.files.some(f => normPath(f.path) === normPath(refPath))) { toast("已在编译清单中：" + refPath, "warn"); exitAddMode(); return; }
+    cfgFiles.files.push({ path: refPath, group: "core", tag: "base", ignore: false, priority: 0 });
+    markDirty(p); runChecks(p);
+    const added = p.checks.cf.find(x => normPath(x.path) === normPath(refPath));
+    toast("已加入编译清单：" + refPath + " · 存在性检查：" + (added && added._exists ? "✓ 文件存在" : "✗ 文件不存在！"), added && added._exists ? "ok" : "err");
+  } else {
+    if (!/\.(slb|json)$/i.test(fileRel) || !/\bmodule\b/i.test(fileRel) && !fileRel.endsWith(".slb")) {
+      const okc = await askModal("引用模块", "该文件不是 .module.slb / .module.json，仍要作为引用加入吗？\n" + fileRel, "");
+      if (okc === null) return;
+    }
+    const refs = p.config.references = p.config.references || [];
+    if (refs.some(r => normPath(r.path) === normPath(refPath))) { toast("已在引用列表中：" + refPath, "warn"); exitAddMode(); return; }
+    const entry = { path: refPath };
+    const fname = fileParts[fileParts.length - 1];
+    if (fname.includes(".module.")) entry.name = fname.split(".module.")[0];
+    refs.push(entry);
+    markDirty(p); runChecks(p);
+    const added = p.checks.rr.find(x => normPath(x.path) === normPath(refPath));
+    toast("已建立引用：" + refPath + " · 存在性检查：" + (added && added._exists ? "✓ 文件存在" : "✗ 文件不存在！"), added && added._exists ? "ok" : "err");
+  }
+  const backTab = lastTabWas("files") ? "files" : lastTabWas("refs") ? "refs" : undefined;
+  exitAddMode();
+  renderAll();
+  if (backTab) switchTab(backTab);
+}
+
+/* ============================================================
+ * 保存 / 写回
+ * ============================================================ */
+function markDirty(p) { p.dirty = true; $("#pvDirty").classList.remove("hidden"); }
+async function saveJsonc(p) {
+  if (!p.config) { toast("配置未就绪", "err"); return; }
+  const text = cfgToText(p.config);
+  if (S.mode === "fsa" && p.dirHandle) {
+    try {
+      const name = p.jsoncRel ? p.jsoncRel.split("/").pop() : p.name + ".jsonc";
+      const fh = await p.dirHandle.getFileHandle(name, { create: true });
+      const w = await fh.createWritable();
+      await w.write(text); await w.close();
+      p.jsoncRel = p.dir ? p.dir + "/" + name : name;
+      p.dirty = false; $("#pvDirty").classList.add("hidden");
+      S.flat.set(p.jsoncRel, { kind: "file", handle: fh });
+      runChecks(p);
+      toast("已保存：" + p.jsoncRel, "ok");
+      renderAll();
+    } catch (e) { toast("保存失败：" + e.message, "err"); }
+  } else {
+    downloadText(p.name + ".jsonc", text);
+    p.dirty = false; $("#pvDirty").classList.add("hidden");
+    toast(S.mode === "demo" ? "示例模式：已改为下载 .jsonc" : "只读模式：已下载 .jsonc（用 Chrome/Edge 打开可直接写回）", "warn");
+  }
+}
+async function writeFileIn(rootDir, dirPath, name, text) {
+  let dh = rootDir;
+  if (dirPath) for (const seg of dirPath.split("/")) dh = await dh.getDirectoryHandle(seg, { create: true });
+  const fh = await dh.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  await w.write(text); await w.close();
+  return fh;
+}
+
+/* ============================================================
+ * 视图 / 标签页
+ * ============================================================ */
+function curProj() { return S.projects[S.sel] || null; }
+function switchView(v) {
+  S.view = v;
+  $("#welcome").classList.toggle("hidden", v !== "welcome");
+  $("#projView").classList.toggle("hidden", v !== "proj");
+  $("#newView").classList.toggle("hidden", v !== "new");
+  if (v === "new") renderNewTab();
+  if (v === "proj") renderProject();
+}
+function lastTabWas(t) { return S.tab === t; }
+const CODE_PANES = ["overview", "files", "refs", "global", "struct", "xpub", "config", "code"];
+function setMainTabVisual() {
+  document.querySelectorAll("#mainTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.mtab === S.mtab));
+  $("#tabs").classList.toggle("hidden", S.mtab !== "cfg");
+  $("#codeTabs").classList.toggle("hidden", S.mtab !== "code");
+}
+function switchTab(t) {
+  /* 代码标签统一走主层级「代码编辑」 */
+  if (t === "code") { switchMainTab("code"); return; }
+  if (t !== undefined) S.tab = t;
+  S.mtab = "cfg"; setMainTabVisual();
+  document.querySelectorAll("#tabs .tab").forEach(b => b.classList.toggle("active", b.dataset.tab === S.tab));
+  CODE_PANES.forEach(k => $("#pane-" + k).classList.toggle("hidden", k !== S.tab));
+  renderProject();
+}
+function switchMainTab(m) {
+  if (m === "cfg") { switchTab(S.tab === "code" ? "overview" : S.tab); return; }
+  S.mtab = "code"; S.tab = "code"; setMainTabVisual();
+  CODE_PANES.forEach(k => $("#pane-" + k).classList.toggle("hidden", k !== "code"));
+  renderCodeTabs();
+  renderCodeTab();
+}
+document.querySelectorAll("#tabs .tab").forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+document.querySelectorAll("#mainTabs .tab").forEach(b => b.onclick = () => switchMainTab(b.dataset.mtab));
+function selectProject(i) { S.sel = i; switchView("proj"); renderTree(); renderProject(); }
+
+function renderProject() {
+  const p = curProj();
+  if (!p) {
+    $("#pvName").textContent = "未选择工程";
+    $("#pvDir").textContent = "";
+    $("#pvDirty").classList.add("hidden");
+    ["pane-overview", "pane-files", "pane-refs", "pane-config", "pane-global", "pane-struct", "pane-xpub"].forEach(id => { const e = $("#" + id); if (e) e.innerHTML = ""; });
+    $("#quickbar").classList.add("hidden");
+    renderCodeTabs(); renderCodeTab();   /* 编辑器不依赖选中工程 */
+    return;
+  }
+  if (!p.checks) runChecks(p);
+  renderQuickbar(p);
+  $("#pvName").innerHTML = IC.sp + " " + esc(p.name);
+  $("#pvDir").textContent = "📁 " + (S.rootName ? S.rootName + "/" : "") + p.dir;
+  $("#pvDirty").classList.toggle("hidden", !p.dirty);
+  if (S.tab === "overview") renderOverview(p);
+  else if (S.tab === "files") renderFilesTab(p);
+  else if (S.tab === "refs") renderRefsTab(p);
+  else if (S.tab === "global") renderGlobalTab(p);
+  else if (S.tab === "struct") renderStructTab(p);
+  else if (S.tab === "xpub") renderExportTab(p);
+  else if (S.tab === "config") renderConfigTab(p);
+  else if (S.tab === "code") { renderCodeTabs(); renderCodeTab(); }
+}
+function renderAll() { renderTree(); renderScanStats(); if (S.view === "proj") renderProject(); }
+
+/* ---------- 概览 ---------- */
+function renderOverview(p) {
+  const c = p.checks, cfg = p.config;
+  const proj = cfg.project || {};
+  const comp = cfg.compile || {};
+  const exp = cfg.export || {};
+  const refsLocal = c.rr.filter(r => r._local);
+  const refsOff = c.rr.filter(r => !r._local);
+  const health = [];
+  health.push(["工程入口 .sp", c.spOk, p.spRel]);
+  health.push(["工程配置 .jsonc", c.hasJsonc, p.jsoncRel || "缺失（保存时将创建）"]);
+  health.push(["jsonc 解析", c.jsoncParsed, p.cfgError || "OK"]);
+  health.push(["编译清单文件", c.cf.length ? (c.missF === 0) : "warn", c.missF ? c.missF + " 个缺失" : c.cf.length + " 个全部存在"]);
+  health.push(["本地模块引用", refsLocal.length ? (c.missR === 0) : "info", c.missR ? c.missR + " 个缺失" : (refsLocal.length + " 个全部存在")]);
+  if (refsOff.length) health.push(["官方库引用", "info", refsOff.map(r => r._path).join("、") + "（由编译器解析）"]);
+  const allMiss = c.missF + c.missR + (c.hasJsonc ? 0 : 0) + (p.cfgError ? 1 : 0);
+  $("#pane-overview").innerHTML =
+    '<div class="stat-row">' +
+      '<div class="stat ok"><div class="n">' + c.cf.length + '</div><div class="l">编译源文件</div></div>' +
+      '<div class="stat info"><div class="n">' + c.rr.length + '</div><div class="l">引用（含官方库）</div></div>' +
+      '<div class="stat ' + (allMiss ? "err" : "ok") + '"><div class="n">' + allMiss + '</div><div class="l">缺失 / 异常项</div></div>' +
+      '<div class="stat"><div class="n">' + esc((proj.mainVersion ?? 0) + "." + (proj.subVersion ?? 0) + "." + (proj.buildVersion ?? 0)) + '</div><div class="l">版本</div></div>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="card"><h3>🩺 存在性检查</h3>' + health.map(h =>
+        '<div class="check-item">' + stIcon(h[1]) + '<span>' + esc(h[0]) + '</span><span class="t">' + esc(h[2]) + '</span></div>').join("") +
+      '</div>' +
+      '<div class="card"><h3>📋 配置摘要</h3><div class="kv">' +
+        '<span class="k">工程名</span><span class="v">' + esc(proj.name || "-") + '</span>' +
+        '<span class="k">描述</span><span class="v">' + esc(proj.desc || "-") + '</span>' +
+        '<span class="k">目标架构</span><span class="v">' + esc(comp.target || "-") + '</span>' +
+        '<span class="k">调试 / 优化</span><span class="v">' + (comp.debug ? "开" : "关") + " · O" + (comp.optimizeLevel ?? 1) + (comp.optimize ? "（优化构建开）" : "") + '</span>' +
+        '<span class="k">模块名</span><span class="v">' + esc(exp.moduleName || "-") + '</span>' +
+        '<span class="k">导出目录</span><span class="v">' + esc(exp.outputDir || "-") + '</span>' +
+        '<span class="k">导出格式</span><span class="v">' + esc(exp.format || "-") + '</span>' +
+        '<span class="k">发布形态</span><span class="v">' + esc((cfg.publish && cfg.publish.mode) || "-") + '</span>' +
+        (cfg.spm && cfg.spm.registry ? '<span class="k">spm registry</span><span class="v">' + esc(cfg.spm.registry) + '</span>' : "") +
+      '</div></div>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="card"><h3>📄 编译文件 <button class="btn small" id="goFiles">管理 →</button></h3>' +
+        (c.cf.length ? c.cf.slice(0, 12).map(f =>
+          '<div class="check-item">' + stIcon(f.ignore ? "warn" : f._exists) + '<span class="path" style="font-family:var(--mono);font-size:12px">' + esc(f._path) + '</span><span class="t">' + esc(f.group || "") + "/" + esc(f.tag || "") + '</span></div>').join("") +
+          (c.cf.length > 12 ? '<div class="check-item"><span style="color:var(--dim)">… 共 ' + c.cf.length + ' 项</span></div>' : "")
+          : '<div class="empty">compileFiles 为空</div>') +
+      '</div>' +
+      '<div class="card"><h3>🔗 库与模块引用 <button class="btn small" id="goRefs">管理 →</button></h3>' +
+        (c.rr.length ? c.rr.map(r =>
+          '<div class="check-item">' + stIcon(r._local ? r._exists : "info") + '<span class="path" style="font-family:var(--mono);font-size:12px">' + esc(r._path) + '</span><span class="t">' + (r._local ? esc(r.name || "") : "官方库") + '</span></div>').join("")
+          : '<div class="empty">无引用</div>') +
+      '</div>' +
+    '</div>' +
+    '<div class="card"><h3>🖥 CLI 快捷操作 <span class="pill ' + (S.cli.online ? "ok" : "off") + '">' + (S.cli.online ? "桥接在线" : "桥接离线") + '</span></h3>' +
+      '<div class="chips" id="cliActs">' +
+        '<span class="chip" data-cli="compile">⚙ 编译 slang compile</span>' +
+        '<span class="chip" data-cli="run">▶ 编译并运行 slang &lt;工程&gt;</span>' +
+        '<span class="chip" data-cli="debug">🐞 调试运行 --debug-server</span>' +
+        '<span class="chip" data-cli="test">🧪 测试 slang test</span>' +
+        '<span class="chip" data-cli="publish">📦 发布 slang publish</span>' +
+        '<span class="chip" data-cli="detect">🔎 检查 slang.exe 位置</span>' +
+        '<span class="chip" data-cli="root">📂 设置 CLI 根目录</span>' +
+        '<span class="chip" data-cli="fixenv">🔧 环境修复</span>' +
+      '</div>' +
+      '<p style="font-size:12px;color:var(--dim);margin-top:10px">命令在本机 CLI（slang.exe）执行，工作目录 = CLI 根目录（当前：<b>' + esc(S.cli.rootPath || "未设置") + '</b>）下该工程所在目录，输出显示在底部「CLI 终端」面板。桥接离线时先双击「启动CLI桥接.ps1」。</p>' +
+    '</div>';
+  $("#goFiles").onclick = () => switchTab("files");
+  $("#goRefs").onclick = () => switchTab("refs");
+  document.querySelectorAll("#cliActs .chip").forEach(b => { b.onclick = () => cliProjectAction(b.dataset.cli, p); });
+}
+
+/* ---------- 编译文件 ---------- */
+/* 未收录 .sl 目录树：父子节点展示，目录可折叠（折叠态记 S.slTreeCollapsed） */
+function buildSlTree(paths) {
+  const root = { dirs: new Map(), files: [] };
+  for (const rel of paths) {
+    const segs = rel.split("/");
+    let node = root;
+    for (let i = 0; i < segs.length - 1; i++) {
+      if (!node.dirs.has(segs[i])) node.dirs.set(segs[i], { dirs: new Map(), files: [] });
+      node = node.dirs.get(segs[i]);
+    }
+    node.files.push(segs[segs.length - 1]);
+  }
+  return root;
+}
+function slTreeNodeCount(node) { let n = node.files.length; node.dirs.forEach(s => { n += slTreeNodeCount(s); }); return n; }
+function slTreeRows(node, path) {
+  let html = "";
+  Array.from(node.dirs.entries()).sort((a, b) => a[0].localeCompare(b[0])).forEach(([name, sub]) => {
+    const full = path ? path + "/" + name : name;
+    const collapsed = S.slTreeCollapsed && S.slTreeCollapsed.has(full);
+    html += '<div class="sldir" data-dir="' + esc(full) + '">📁 <b>' + esc(name) + '</b> <span class="dim">(' + slTreeNodeCount(sub) + ')</span><span class="dim" style="margin-left:6px">' + (collapsed ? "▸" : "▾") + '</span></div>';
+    html += '<div class="slkids" data-kid="' + esc(full) + '"' + (collapsed ? ' style="display:none"' : "") + '>' + slTreeRows(sub, full) + '</div>';
+  });
+  node.files.sort((a, b) => a.localeCompare(b)).forEach(f => {
+    const full = path ? path + "/" + f : f;
+    html += '<div class="slfile"><span class="nm" data-open="' + esc(full) + '" title="点击预览/编辑">' + (IC.sl || "") + ' ' + esc(f) + '</span>' +
+      '<button class="rowadd" data-add="' + esc(full) + '" title="加入编译清单并写回 .jsonc">＋</button></div>';
+  });
+  return html;
+}
+/* 把当前配置整份写回磁盘 .jsonc：FSA 直写；否则经 CLI 桥接 /write 写盘；都不行返回 {ok:false}（内存 dirty 已标） */
+async function writeJsoncToDisk(p) {
+  const text = cfgToText(p.config);
+  const name = p.jsoncRel ? p.jsoncRel.split("/").pop() : p.name + ".jsonc";
+  if (S.mode === "fsa" && p.dirHandle) {
+    try {
+      const fh = await p.dirHandle.getFileHandle(name, { create: true });
+      const w = await fh.createWritable(); await w.write(text); await w.close();
+      p.jsoncRel = p.dir ? p.dir + "/" + name : name;
+      S.flat.set(p.jsoncRel, { kind: "file", handle: fh });
+      p.rawJsonc = text; p.dirty = false; $("#pvDirty").classList.add("hidden");
+      runChecks(p);
+      return { ok: true };
+    } catch (e) { return { ok: false, err: e.message }; }
+  }
+  if (S.cli.online) {
+    const t = await resolveProj(p);
+    if (t) {
+      try {
+        const r = await fetch(cliBase() + "/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: t.dir + "\\" + name, content: text }) });
+        const d = await r.json();
+        if (d && d.ok) {
+          p.rawJsonc = text; p.dirty = false; $("#pvDirty").classList.add("hidden");
+          runChecks(p);
+          return { ok: true };
+        }
+        dockPrint("[写回失败] " + (d.error || "未知错误") + "\n", "err");
+        return { ok: false, err: d.error || "未知错误" };
+      } catch (e) { dockPrint("[写回失败] " + e.message + "\n", "err"); return { ok: false, err: e.message }; }
+    }
+  }
+  return { ok: false, fallback: true };
+}
+/* ＋ 加入 compileFiles 并直接写回磁盘 .jsonc（复用 writeJsoncToDisk；都不行才退化为内存 dirty） */
+async function addCompileFileToDisk(p, rel) {
+  const cfgFiles = getConfig(p, "compileFiles");
+  cfgFiles.files = cfgFiles.files || [];
+  if (cfgFiles.files.some(f => normPath(f.path) === normPath(rel))) return { dup: true };
+  cfgFiles.files.push({ path: rel, group: "core", tag: "base", ignore: false, priority: 0 });
+  runChecks(p);
+  const res = await writeJsoncToDisk(p);
+  if (!res.ok) markDirty(p);
+  return res;
+}
+/* 扫描当前工程目录下全部 .sl：FSA 模式取自扫描树；否则经 CLI 桥接 /list 从磁盘递归列出 */
+function projectSlListLocal(p) {
+  const arr = [];
+  S.flat.forEach((v, rel) => {
+    if (v.kind !== "file" || !/\.sl$/i.test(rel)) return;
+    const relFor = p.dir && rel.startsWith(p.dir + "/") ? rel.slice(p.dir.length + 1) : rel;
+    if (p.dir && relFor === rel) return;
+    arr.push(relFor);
+  });
+  return arr.sort();
+}
+async function projectSlListRemote(p) {
+  if (!S.cli.online) return null;
+  const t = await resolveProj(p);
+  if (!t) return null;
+  try {
+    const r = await fetch(cliBase() + "/list", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: t.dir, ext: ".sl" }) });
+    const d = await r.json();
+    if (d && d.ok && d.files) { dockPrint("[扫描] " + t.dir + " 下 .sl × " + d.count + "\n", "okc"); return d.files; }
+    dockPrint("[扫描失败] " + (d.error || "未知错误") + "\n", "err");
+  } catch (e) { dockPrint("[扫描失败] " + e.message + "\n", "err"); }
+  return null;
+}
+function renderFilesTab(p) {
+  const c = p.checks;
+  /* 不在 compileFiles 的列为未收录 */
+  const inCfg = new Set(((p.config.compileFiles && p.config.compileFiles.files) || []).map(f => normPath(f.path)));
+  let allSl = projectSlListLocal(p);
+  if (!allSl.length && !p._slList && !p._slListPending) {
+    /* 扫描树里没有本工程文件（如只读模式打开）→ 经服务端 /list 从磁盘扫描，拉到后重渲染 */
+    p._slListPending = true;
+    projectSlListRemote(p).then(list => {
+      p._slListPending = false;
+      if (list && curProj() === p) { p._slList = list; renderAll(); switchTab("files"); }
+    });
+  }
+  if (allSl.length) { p._slList = allSl; }
+  allSl = allSl.length ? allSl : (p._slList || []);
+  const unlisted = allSl.filter(rel => !inCfg.has(normPath(rel)));
+  $("#pane-files").innerHTML =
+    '<div class="toolbar">' +
+      '<button class="btn" id="fAddTree">🌲 从树中点选 .sl</button>' +
+      '<button class="btn" id="fAddPath">⌨ 手动输入路径</button>' +
+      '<button class="btn" id="fNewSl">🆕 新建 .sl 文件</button>' +
+      '<button class="btn" id="fRecheck">🔍 重新检查</button>' +
+      '<span class="hint">编辑后记得保存 .jsonc · ignore=true 的文件跳过编译但显示 ⚠</span>' +
+    '</div>' +
+    '<div class="card">' + (c.cf.length ? '<table class="tb"><thead><tr>' +
+      '<th>状态</th><th>路径</th><th>group</th><th>tag</th><th>priority</th><th>ignore</th><th></th></tr></thead><tbody>' +
+      c.cf.map((f, i) =>
+        '<tr data-fidx="' + i + '"><td>' + stIcon(f.ignore ? "warn" : f._exists) + ' <span class="pill ' + (f.ignore ? "off" : f._exists ? "ok" : "err") + '">' + (f.ignore ? "忽略" : f._exists ? "存在" : "缺失") + '</span></td>' +
+        '<td class="path" data-openf="' + esc(resolveRel(p.dir, f.path) || f._path) + '" title="点击预览/编辑">' + esc(f._path) + '</td>' +
+        '<td><input type="text" data-k="group" value="' + esc(f.group || "") + '"></td>' +
+        '<td><input type="text" data-k="tag" value="' + esc(f.tag || "") + '"></td>' +
+        '<td><input type="number" data-k="priority" value="' + (f.priority ?? 0) + '"></td>' +
+        '<td><input type="checkbox" data-k="ignore"' + (f.ignore ? " checked" : "") + '></td>' +
+        '<td><button class="rowdel" data-del="' + i + '" title="从清单移除">🗑</button></td></tr>').join("") +
+      '</tbody></table>' : '<div class="empty">编译清单为空 · 点击上方「从树中点选 .sl」或「手动输入路径」添加</div>') +
+    '</div>' +
+    '<div class="card"><h3>➕ 工程内未收录的 .sl（' + unlisted.length + '）<span class="hint">灰色 = 存在于工程目录但不在 compileFiles，按目录树展示，点行尾 ＋ 加入并写回 .jsonc</span></h3>' +
+      (unlisted.length ? '<div class="sltree">' + slTreeRows(buildSlTree(unlisted), "") + '</div>'
+      : '<div class="empty">工程目录下的 .sl 已全部收录 ✓</div>') +
+    '</div>';
+  const h3 = document.querySelector("#pane-files .card:nth-of-type(2) h3");
+  if (h3) h3.setAttribute("title", "灰色 = 未加入 compileFiles；点击文件名预览/编辑，点 ＋ 加入清单并写回 .jsonc");
+  $("#fAddTree").onclick = () => enterAddMode("compileFile");
+  $("#fAddPath").onclick = async () => {
+    const v = await askModal("添加编译文件", "输入相对工程目录的源文件路径（如 framework/data/CatalogData.sl）", p.name + ".sl");
+    if (v === null || !v) return;
+    const cfgFiles = getConfig(p, "compileFiles");
+    cfgFiles.files = cfgFiles.files || [];
+    if (cfgFiles.files.some(f => normPath(f.path) === normPath(v))) { toast("已存在该条目", "warn"); return; }
+    cfgFiles.files.push({ path: v, group: "core", tag: "base", ignore: false, priority: 0 });
+    markDirty(p); runChecks(p);
+    const added = p.checks.cf.find(x => normPath(x.path) === normPath(v));
+    toast("已加入：" + v + " · 存在性检查：" + (added && added._exists ? "✓ 存在" : "✗ 不存在！"), added && added._exists ? "ok" : "err");
+    renderAll(); switchTab("files");
+  };
+  $("#fRecheck").onclick = () => { runChecks(p); renderAll(); switchTab("files"); toast("已重新检查全部编译文件", "ok"); };
+  /* 新建 .sl 源文件：写盘（读写模式）+ 自动加入编译清单；只读模式降级为下载 */
+  $("#fNewSl").onclick = async () => {
+    const v = await askModal("新建 .sl 源文件", "输入相对工程目录的文件路径（可含子目录，如 framework/data/NewData.sl）", "New" + p.name + ".sl");
+    if (v === null || !v) return;
+    const rel = normPath(v).replace(/^\.\//, "").replace(/\\/g, "/");
+    if (!/\.sl$/i.test(rel)) { toast("文件名须以 .sl 结尾", "warn"); return; }
+    const absRel = p.dir ? p.dir + "/" + rel : rel;
+    const exist = S.flat.get(absRel);
+    if (exist && exist.kind === "file") { toast("文件已存在：" + rel, "warn"); return; }
+    const stem = rel.split("/").pop().replace(/\.sl$/i, "");
+    const text = "class " + stem + "\n{\n    static fun()\n    {\n        global.println(\"Hello from " + stem + "\")\n    }\n}\n";
+    if (S.mode === "fsa" && p.dirHandle) {
+      try {
+        const segs = rel.split("/"); const fname = segs.pop();
+        const fh = await writeFileIn(p.dirHandle, segs.join("/"), fname, text);
+        S.flat.set(absRel, { kind: "file", handle: fh });
+      } catch (e) { toast("创建失败：" + e.message, "err"); return; }
+      const res = await addCompileFileToDisk(p, rel);
+      if (res.ok) toast("已创建并写入 .jsonc ✓：" + rel, "ok");
+      else if (res.dup) toast("已创建：" + rel + "（已在编译清单中）", "ok");
+      else if (res.err) toast("文件已创建，但写回 .jsonc 失败：" + res.err, "err");
+      else toast("已创建：" + rel + "（清单已加内存，未能写盘，请手动保存 .jsonc）", "warn");
+      renderAll(); switchTab("files");
+    } else {
+      downloadText(rel.split("/").pop(), text);
+      toast(S.mode === "demo" ? "示例模式：已下载 .sl 模板（读写模式下可直接写入工程目录）" : "只读模式：已下载 .sl 模板（用 Chrome/Edge 打开文件夹后可直接写入并加入清单）", "warn");
+    }
+  };
+  document.querySelectorAll("#pane-files tbody tr").forEach(tr => {
+    const i = +tr.dataset.fidx, f = c.cf[i];
+    tr.querySelectorAll("[data-k]").forEach(inp => {
+      inp.onchange = () => {
+        const k = inp.dataset.k;
+        f[k] = k === "ignore" ? inp.checked : k === "priority" ? Number(inp.value || 0) : inp.value;
+        /* 写回 config（checks.cf 的元素与 config 是浅拷贝，需要同步回源） */
+        const src = (p.config.compileFiles.files || [])[i];
+        if (src) { src[k] = f[k]; }
+        markDirty(p); runChecks(p); renderAll(); switchTab("files");
+      };
+    });
+  });
+  document.querySelectorAll("#pane-files [data-del]").forEach(b => {
+    b.onclick = () => {
+      const i = +b.dataset.del;
+      const arr = p.config.compileFiles.files || [];
+      const removed = arr.splice(i, 1)[0];
+      markDirty(p); runChecks(p);
+      toast("已移除：" + (removed ? removed.path : ""), "ok");
+      renderAll(); switchTab("files");
+    };
+  });
+  /* 目录树折叠：点目录切换显隐（重渲染按折叠态输出） */
+  document.querySelectorAll("#pane-files .sldir").forEach(d => {
+    d.onclick = () => {
+      const full = d.dataset.dir;
+      if (S.slTreeCollapsed.has(full)) S.slTreeCollapsed.delete(full); else S.slTreeCollapsed.add(full);
+      renderAll(); switchTab("files");
+    };
+  });
+  /* 编译清单路径：点击文件名 → 编辑器预览 */
+  document.querySelectorAll("#pane-files td[data-openf]").forEach(td => {
+    td.onclick = () => openCode(td.dataset.openf);
+  });
+  /* 未收录 .sl：点击文件名 → 编辑器预览；行尾 ＋ → 加入 compileFiles 并写回磁盘 .jsonc */
+  document.querySelectorAll("#pane-files .slfile .nm").forEach(nm => {
+    nm.onclick = () => openCode(nm.dataset.open);
+  });
+  document.querySelectorAll("#pane-files [data-add]").forEach(b => {
+    b.onclick = async () => {
+      const path = b.dataset.add;
+      const res = await addCompileFileToDisk(p, path);
+      if (res.dup) { toast("已存在该条目", "warn"); return; }
+      if (res.ok) { toast("已加入 .jsonc 并写回磁盘 ✓：" + path, "ok"); }
+      else if (res.err) { toast("加入内存失败：" + res.err, "err"); }
+      else { toast("已加入内存（未能写盘，请在「配置编辑」手动保存 .jsonc）", "warn"); }
+      renderAll(); switchTab("files");
+    };
+  });
+}
+
+/* ---------- 引用 ---------- */
+/* 官方库说明（点击预设时展示的用途描述） */
+const LIB_DESCS = {
+  "Core": "语言核心：println 等系统方法、容器（Array/Map/Set…）、协程、Task/异步基础，任何工程都应引用",
+  "Std": "标准库扩展：Json / Xml / File / Sqlite / Isolate / OS.Process / RData 统计数据容器等",
+  "Math": "数学库：矩阵、大数、公式、数据验证与统计（StatsCore）",
+  "Render": "渲染库：软光栅绘图、GDI 渲染后端、RenderTexture",
+  "Tensora": "异步计算：TensorJob / TensorAsync，算子经 isolate 传递的 Future 体系",
+  "SLangQT": "Qt6 GUI 绑定：窗口 / 控件 / 多标签 IDE 框架（slang_qt.dll 后端），桌面程序必引",
+};
+/* 关联关系推断：本地模块 → 找提供它的源工程与产物路径 */
+function refRelation(p, r) {
+  if (!r._local) {
+    return { kind: "官方解析", rel: "官方库直查：编译器从 slang 安装包 lib\\ 下解析 <名>.module.slb/.json，jsonc 无需写路径" };
+  }
+  const name = r.name || stemOf(normPath(r.path).split("/").pop()).split(".")[0];
+  const src = S.projects.find(pp => (((pp.config.export || {}).moduleName) === name) || (pp.name === name && pp.spRel));
+  if (src) {
+    const outDir = normPath((src.config.export || {}).outputDir || "out/export");
+    const mod = ((src.config.export || {}).moduleName) || src.name;
+    const base = src.dir ? src.dir + "/" : "";
+    return { kind: "本地模块 · 有源工程", rel: "源工程：" + (base || "./") + src.name + " → 产物：" + base + outDir + "/" + mod + "/" + mod + ".module.slb（缺失时可用 🔧 自动编译复制）" };
+  }
+  return { kind: "本地模块 · 外部产物", rel: "引用文件：" + r._path + "（无同名源工程，缺失时经 spm install " + name + " 下载）" };
+}
+function renderRefsTab(p) {
+  const c = p.checks;
+  $("#pane-refs").innerHTML =
+    '<div class="toolbar">' +
+      '<button class="btn" id="rAddTree">🌲 从树中点选模块</button>' +
+      '<button class="btn" id="rAddLib">📚 官方库预设</button>' +
+      '<button class="btn" id="rAddPath">⌨ 手动输入路径</button>' +
+      '<button class="btn" id="rAddModule">📦 模块依赖（spm 渠道）</button>' +
+      '<button class="btn" id="rRecheck">🔍 重新检查</button>' +
+      '<button class="btn" id="rFixAll">🔧 修复全部缺失</button>' +
+      '<button class="btn primary" id="rSave">💾 保存到 .jsonc' + (p.dirty ? " ●" : "") + '</button>' +
+      '<span class="hint">修复=校准 slang.exe → 编译源工程 / spm 下载 → 产物自动复制到引用路径</span>' +
+    '</div>' +
+    '<div class="card">' + (c.rr.length ? '<table class="tb"><thead><tr>' +
+      '<th>状态</th><th>path</th><th>name（模块名）</th><th>类型</th><th>说明 / 关联</th><th></th></tr></thead><tbody>' +
+      c.rr.map((r, i) => {
+        const rel = refRelation(p, r);
+        const desc = r._local ? rel.rel : (LIB_DESCS[normPath(r.path)] || rel.rel);
+        return '<tr data-ridx="' + i + '"><td>' + stIcon(r._local ? r._exists : "info") +
+        '<span class="pill ' + (r._local ? (r._exists ? "ok" : "err") : "info") + '">' + (r._local ? (r._exists ? "存在" : "缺失") : "官方库") + '</span></td>' +
+        '<td class="path"' + (r._local ? ' data-openf="' + esc(resolveRel(p.dir, r.path) || r._path) + '" title="点击预览/编辑"' : '') + '>' + esc(r._path) + '</td>' +
+        '<td><input type="text" data-k="name" value="' + esc(r.name || "") + '" placeholder="可选"></td>' +
+        '<td>' + (r._local ? "本地模块" : "官方解析") + (r._local && !r._exists ? ' <button class="btn small" data-fix="' + i + '" title="CLI 修复：编译源工程或 spm 下载">🔧 修复</button>' : "") + '</td>' +
+        '<td style="max-width:340px;color:var(--dim);font-size:12px;line-height:1.5">' + esc(desc) + '</td>' +
+        '<td><button class="rowdel" data-del="' + i + '">🗑</button></td></tr>';
+      }).join("") +
+      '</tbody></table>' : '<div class="empty">无引用 · SLang 工程通常至少引用 Core 官方库</div>') +
+    '</div>' +
+    '<div class="card"><h3>📦 模块依赖（type=module · spm 渠道）</h3>' +
+      (((p.config.references || []).some(r => r && r.type === "module")) ?
+        '<table class="tb"><thead><tr><th>name（模块名）</th><th>channel</th><th>version</th><th>url</th><th></th></tr></thead><tbody>' +
+        (p.config.references || []).map((m, idx) => {
+          if (!m || m.type !== "module") return "";
+          return '<tr data-midx="' + idx + '">' +
+            '<td><input type="text" data-mk="name" value="' + esc(m.name || "") + '" placeholder="必填"></td>' +
+            '<td><select data-mk="channel">' + ["official", "git", "url"].map(ch => '<option' + (ch === (m.channel || "official") ? " selected" : "") + '>' + ch + '</option>').join("") + '</select></td>' +
+            '<td><input type="text" data-mk="version" value="' + esc(m.version || "") + '" placeholder="official/git 必填"></td>' +
+            '<td><input type="text" data-mk="url" value="' + esc(m.url || "") + '" placeholder="url 渠道 zip 直链 / git 仓库地址"></td>' +
+            '<td><button class="rowdel" data-mdel="' + idx + '">🗑</button></td></tr>';
+        }).join("") + '</tbody></table>'
+        : '<div class="empty">无 module 依赖条目（官方库走上方预设；git / zip 渠道依赖在此添加）</div>') +
+      '<p style="font-size:12px;color:var(--dim);margin-top:8px">type=module 条目：编译时按 spm registry 检索 + 版本对比自动下载到工程 modules\\；channel = official / git / url（version 官方与 git 渠道必填）。</p>' +
+    '</div>' +
+    '<div class="card"><h3>🔗 关联关系</h3>' +
+      (c.rr.length ? c.rr.map(r => {
+        const rel = refRelation(p, r);
+        return '<div class="check-item">' + stIcon(r._local ? r._exists : "info") +
+          '<span class="path" style="font-family:var(--mono);font-size:12px">' + esc(r._path) + '</span>' +
+          '<span class="t"><b>' + esc(rel.kind) + '</b> · ' + esc(rel.rel) + '</span></div>';
+      }).join("") : '<div class="empty">无引用</div>') +
+      '<p style="font-size:12px;color:var(--dim);margin-top:8px">官方库：编译器直查解析，页内只展示说明；本地模块：优先关联扫描到的同名源工程（含产物路径），缺失可一键修复。</p>' +
+    '</div>' +
+    '<div class="card"><h3>📚 官方库预设（点击即加入引用）</h3><div class="chips" id="libChips">' +
+      PRESET_LIBS.map(l => {
+        const on = c.rr.some(r => normPath(r.path) === l);
+        const desc = LIB_DESCS[l] ? ' title="' + esc(LIB_DESCS[l]) + '"' : "";
+        return '<span class="chip' + (on ? " on" : "") + '" data-lib="' + l + '"' + desc + '>' + l + (on ? " ✓" : "") + '</span>';
+      }).join("") + '</div>' +
+      '<table class="tb" style="margin-top:8px"><tbody>' +
+        PRESET_LIBS.map(l =>
+          '<tr><td style="width:90px"><b>' + esc(l) + '</b>' +
+          (c.rr.some(r => normPath(r.path) === l) ? ' <span class="pill ok">已引用</span>' : "") + '</td>' +
+          '<td style="color:var(--dim)">' + esc(LIB_DESCS[l] || "官方库，编译器直查解析") + '</td></tr>').join("") +
+      '</tbody></table>' +
+      '<p style="font-size:12px;color:var(--dim);margin-top:10px">官方库在编译时由 slang 官方库直查解析（.sp/.jsonc 不需要写文件路径）。加入后本页无法验证官方库本身，但会检查同目录 ./lib 等本地副本。</p>' +
+    '</div>';
+  $("#rSave").onclick = async () => {
+    const res = await writeJsoncToDisk(p);
+    if (res.ok) { toast("references 已保存并写回磁盘 .jsonc ✓", "ok"); renderAll(); switchTab("refs"); }
+    else toast("写盘失败" + (res.err ? "：" + res.err : "（CLI 离线）") + "，请用「配置编辑」手动保存", "err");
+  };
+  /* 本地模块路径：点击 → 编辑器预览 */
+  document.querySelectorAll("#pane-refs td[data-openf]").forEach(td => {
+    td.onclick = () => openCode(td.dataset.openf);
+  });
+  $("#rAddTree").onclick = () => enterAddMode("reference");
+  $("#rAddPath").onclick = async () => {
+    const v = await askModal("添加本地模块引用", "输入相对工程目录的模块文件路径（如 ./lib/Std.module.slb）", "./lib/Core.module.slb");
+    if (v === null || !v) return;
+    const refs = p.config.references = p.config.references || [];
+    if (refs.some(r => normPath(r.path) === normPath(v))) { toast("已存在该引用", "warn"); return; }
+    const entry = { path: v };
+    const fname = v.split("/").pop();
+    if (fname.includes(".module.")) entry.name = fname.split(".module.")[0];
+    refs.push(entry);
+    markDirty(p); runChecks(p);
+    const added = p.checks.rr.find(x => normPath(x.path) === normPath(v));
+    toast("已引用：" + v + " · 存在性检查：" + (added && added._exists ? "✓ 存在" : "✗ 不存在！"), added && added._exists ? "ok" : "err");
+    renderAll(); switchTab("refs");
+  };
+  $("#rRecheck").onclick = () => { runChecks(p); renderAll(); switchTab("refs"); toast("已重新检查全部引用", "ok"); };
+  $("#rFixAll").onclick = () => fixEnvironment(p);
+  document.querySelectorAll("#libChips .chip").forEach(ch => {
+    ch.onclick = () => {
+      const lib = ch.dataset.lib;
+      const refs = p.config.references = p.config.references || [];
+      const has = refs.some(r => normPath(r.path) === lib);
+      if (has) {
+        const i = refs.findIndex(r => normPath(r.path) === lib);
+        refs.splice(i, 1);
+        toast("已移除官方库引用：" + lib, "ok");
+      } else {
+        refs.push({ path: lib });
+        runChecks(p);
+        toast("已加入官方库引用：" + lib + " · 官方库由编译器解析，无需本地文件", "ok");
+      }
+      markDirty(p); runChecks(p); renderAll(); switchTab("refs");
+    };
+  });
+  document.querySelectorAll("#pane-refs tbody tr").forEach(tr => {
+    const i = +tr.dataset.ridx, r = c.rr[i];
+    const nameInp = tr.querySelector('[data-k="name"]');
+    if (nameInp) nameInp.onchange = () => {
+      const src = (p.config.references || [])[i];
+      const v = nameInp.value.trim();
+      if (src) { if (v) src.name = v; else delete src.name; }
+      markDirty(p); runChecks(p); renderAll(); switchTab("refs");
+    };
+  });
+  document.querySelectorAll("#pane-refs [data-del]").forEach(b => {
+    b.onclick = () => {
+      const i = +b.dataset.del;
+      (p.config.references || []).splice(i, 1);
+      markDirty(p); runChecks(p);
+      toast("已移除引用", "ok");
+      renderAll(); switchTab("refs");
+    };
+  });
+  document.querySelectorAll("#pane-refs [data-fix]").forEach(b => { b.onclick = () => fixRef(+b.dataset.fix); });
+  /* 模块依赖（type=module）条目编辑：name/channel/url/version */
+  document.querySelectorAll("#pane-refs [data-mk]").forEach(inp => {
+    inp.onchange = () => {
+      const tr = inp.closest("tr");
+      const r = (p.config.references || [])[+tr.dataset.midx];
+      if (!r) return;
+      const k = inp.dataset.mk;
+      const v = k === "channel" ? inp.value : inp.value.trim();
+      if (v) r[k] = v; else delete r[k];
+      markDirty(p); runChecks(p);
+      toast("已更新模块依赖 " + (r.name || "") + " · " + k, "ok");
+    };
+  });
+  document.querySelectorAll("#pane-refs [data-mdel]").forEach(b => {
+    b.onclick = () => {
+      (p.config.references || []).splice(+b.dataset.mdel, 1);
+      markDirty(p); runChecks(p);
+      toast("已移除模块依赖", "ok");
+      renderAll(); switchTab("refs");
+    };
+  });
+  $("#rAddModule").onclick = async () => {
+    const name = await askModal("添加模块依赖", "模块名（= 包名 / 装包目录名，必填）", "");
+    if (name === null || !name) return;
+    const channel = await askModal("模块依赖渠道", "official = 官方 registry（按版本检索下载）\ngit = 仓库地址（url 字段填仓库）\nurl = zip 直链", "official");
+    if (channel === null) return;
+    const ver = await askModal("模块依赖版本", "official / git 渠道必填（只下载该版本）；url 渠道可留空", "0.0.1");
+    if (ver === null) return;
+    const refs = p.config.references = p.config.references || [];
+    if (refs.some(r => r.type === "module" && r.name === name)) { toast("已存在同名模块依赖：" + name, "warn"); return; }
+    const entry = { type: "module", name };
+    if (channel && channel !== "official") entry.channel = channel;
+    if (ver) entry.version = ver;
+    refs.push(entry);
+    markDirty(p); runChecks(p);
+    toast("已添加模块依赖：" + name, "ok");
+    renderAll(); switchTab("refs");
+  };
+}
+
+/* ---------- 全局数据（global.data / macro / replace 键值编辑，独立标签页） ---------- */
+const GKV_META = {
+  data: { icon: "📦", title: "data · 全局常量数据", desc: "编译期注入的全局常量（名 → 值）；每条可选类型：string / int / float，按所选类型写回 jsonc" },
+  macro: { icon: "🧩", title: "macro · 全局宏", desc: "全局宏定义（名 → 值），编译期展开；类型可选 string / int / float" },
+  replace: { icon: "🔁", title: "replace · 标识符替换", desc: "编译期标识符替换（旧名 → 新名）；值通常为 string 类型" },
+};
+const KV_TYPES = ["string", "int", "float"];
+const kvInitType = (v) => (typeof v === "number" ? (Number.isInteger(v) ? "int" : "float") : "string");
+const kvParseVal = (raw, t) => {
+  const s = String(raw).trim();
+  if (t === "int") { const n = parseInt(s, 10); return isNaN(n) ? 0 : n; }
+  if (t === "float") { const n = parseFloat(s); return isNaN(n) ? 0 : n; }
+  return raw;
+};
+const kvRowHtml = (k, kk, vv) => {
+  const t0 = kvInitType(vv);
+  return '<td style="width:30%"><input type="text" class="kvkey" value="' + esc(kk) + '" placeholder="名"></td>' +
+    '<td style="width:100px"><select class="kvtype">' + KV_TYPES.map(t =>
+      '<option value="' + t + '"' + (t === t0 ? " selected" : "") + '>' + t + '</option>').join("") + '</select></td>' +
+    '<td><input type="text" class="kvval" value="' + esc(typeof vv === "object" ? JSON.stringify(vv) : String(vv)) + '"></td>' +
+    '<td style="width:40px"><button class="rowdel" data-kvdel="' + k + '">🗑</button></td>';
+};
+/* 使用方法 tips：弹出具体使用过程（内容与 md/project/project-config-jsonc-guide.md §4.6-4.8 对齐） */
+const GKV_TIPS = {
+  data: {
+    title: "data · 全局常量数据 — 使用方法",
+    html: '<ol>' +
+      '<li>在 <b>jsonc 的 global.data</b> 里添加键值（就是本页编辑的内容），类型可选 string / int / float。</li>' +
+      '<li>编译期自动注入为 <b>Project 类静态成员</b>。</li>' +
+      '<li>.sl 代码里运行期直接 <code>global.&lt;名&gt;</code> 读取。</li>' +
+      '</ol>' +
+      '<pre>"global": {\n  "data": { "AppName": "Demo", "MaxCount": 10, "Ratio": 0.5 }\n}\n\n# .sl 代码里读取\nglobal.println(global.AppName)   // → Demo  (string)\nglobal.println(global.MaxCount)  // → 10    (Int32)\nglobal.println(global.Ratio)     // → 0.5   (Float64)</pre>' +
+      '<p><b>注意事项：</b></p>' +
+      '<ul>' +
+      '<li>对象 / 数组等复杂值本页的三种类型放不下，请用「配置编辑」raw 源码：<code>"obj": {"a":1}</code> → 代码里 <code>global.obj.a</code>；<code>"arr": [1,2,3]</code> → <code>global.arr[i]</code>。</li>' +
+      '<li>.sp 的 <code>Project{}</code> 里显式定义的<b>同名成员优先</b>于注入值。</li>' +
+      '<li>⚠ 根级 <code>"data"</code> 已废弃（LID 20041），只能放 <code>根 → global → data</code>。</li>' +
+      '</ul>',
+  },
+  macro: {
+    title: "macro · 全局宏 — 使用方法",
+    html: '<ol>' +
+      '<li>在 <b>global.macro</b> 里定义宏（值为 string / int / float）。</li>' +
+      '<li>宏值<b>编译期定稿</b>，运行期只读：<code>global.macro.&lt;名&gt;</code>。</li>' +
+      '<li>需要从外部覆盖时，优先级：<b>jsonc 初值 &lt; 环境变量 SL_MACRO_&lt;名&gt; &lt; CLI --macro &lt;名&gt;=&lt;值&gt; &lt; Project._before_() 钩子</b>。</li>' +
+      '</ol>' +
+      '<pre>"global": { "macro": { "platform": "Win32", "maxThreads": 8 } }\n\n# .sl 代码里读取\nglobal.println(global.macro.platform)  // → Win32\n\n# 外部覆盖（CI / 命令行）\nset SL_MACRO_platform=Linux\nslang MyApp.sp --macro maxThreads=16\n\n# .sp 钩子里修改（唯一运行期修改点）\nProject\n{\n    _before_()\n    {\n        global.macro.platform = "Linux"\n    }\n}</pre>' +
+      '<p><b>注意事项：</b>静态条件编译 <code>static if</code> 已废弃，改用 <code>@Exclude</code>（写 static if 报 LID 21467）；宏值编译期定稿，运行期除 _before_ 钩子外只读。</p>',
+  },
+  replace: {
+    title: "replace · 标识符替换 — 使用方法",
+    html: '<ol>' +
+      '<li>在 <b>global.replace</b> 里配置「旧名 → 新名」（值必须 <b>string</b> 类型）。</li>' +
+      '</ol>' +
+      '<pre>"global": { "replace": { "MyOldClass": "MyNewClass" } }</pre>' +
+      '<p><b>⚠ 当前版本状态：已解析、未消费</b>——配置保留兼容历史（旧 DEBUG→true 替换面），写了不会生效也不报错；非 string 值会被静默跳过。</p>' +
+      '<p><b>建议：</b>如需条件编译/替换类需求，改用 <b>macro + @Exclude</b> 组合实现（见 macro 的使用方法）。</p>',
+  },
+};
+function showHtmlModal(title, html) {
+  const root = $("#modal-root");
+  root.innerHTML = '<div id="modal-mask"><div class="modal" style="max-width:660px;text-align:left"><h4>' + esc(title) + '</h4>' +
+    '<div style="max-height:62vh;overflow:auto;font-size:12.5px;line-height:1.8;color:var(--txt)">' + html + '</div>' +
+    '<div class="mrow"><button class="btn primary" id="mClose">知道了</button></div></div></div>';
+  $("#mClose").onclick = () => { root.innerHTML = ""; };
+  root.querySelector("#modal-mask").addEventListener("click", e => { if (e.target.id === "modal-mask") root.innerHTML = ""; });
+}
+function kvApply(p, k, rootPane) {
+  const g = getConfig(p, "global");
+  const obj = {};
+  document.querySelectorAll("#" + rootPane + ' tr[data-kvsec="' + k + '"]').forEach(tr => {
+    const key = tr.querySelector(".kvkey").value.trim();
+    if (key) obj[key] = kvParseVal(tr.querySelector(".kvval").value, tr.querySelector(".kvtype") ? tr.querySelector(".kvtype").value : "string");
+  });
+  if (Object.keys(obj).length) g[k] = obj; else delete g[k];
+  markDirty(p);
+  $("#pvDirty").classList.remove("hidden");
+  renderTree(); renderScanStats();
+  /* 行数变化时刷新卡片标题里的条数（不重建整个表单避免失焦） */
+  const pill = document.querySelector("#" + rootPane + " [data-kvpill='" + k + "']");
+  if (pill) { pill.textContent = Object.keys(obj).length + " 条"; pill.className = "pill " + (Object.keys(obj).length ? "ok" : "off"); }
+}
+function bindKvEditors(p, rootPane) {
+  document.querySelectorAll("#" + rootPane + " tr[data-kvsec]").forEach(tr => {
+    const k = tr.dataset.kvsec;
+    tr.querySelectorAll("input,select").forEach(inp => { inp.onchange = () => kvApply(p, k, rootPane); });
+    const del = tr.querySelector("[data-kvdel]");
+    if (del) del.onclick = () => { tr.remove(); kvApply(p, k, rootPane); toast("已删除该条目", "ok"); };
+  });
+  document.querySelectorAll("#" + rootPane + " [data-kvadd]").forEach(btn => {
+    btn.onclick = () => {
+      const k = btn.dataset.kvadd;
+      const card = btn.closest(".card");
+      const tbody = card.querySelector("tbody");
+      const tr = document.createElement("tr");
+      tr.setAttribute("data-kvsec", k);
+      tr.innerHTML = kvRowHtml(k, "", "");
+      if (tbody) tbody.appendChild(tr); else {
+        const emp = card.querySelector(".empty");
+        if (emp) emp.remove();
+        const tb = document.createElement("table");
+        tb.className = "tb gkv";
+        tb.innerHTML = "<tbody></tbody>";
+        tb.querySelector("tbody").appendChild(tr);
+        card.appendChild(tb);
+      }
+      tr.querySelector(".kvkey").focus();
+      tr.querySelectorAll("input,select").forEach(inp => { inp.onchange = () => kvApply(p, k, rootPane); });
+      tr.querySelector("[data-kvdel]").onclick = () => { tr.remove(); kvApply(p, k, rootPane); toast("已删除该条目", "ok"); };
+    };
+  });
+}
+function renderGlobalTab(p) {
+  const g = (p.config && p.config.global) || {};
+  $("#pane-global").innerHTML =
+    '<div class="toolbar">' +
+      '<button class="btn primary" id="gSave">💾 保存到 .jsonc' + (p.dirty ? " ●" : "") + '</button>' +
+      '<button class="btn" id="gTips">❓ 使用方法</button>' +
+      '<span class="hint">每条可选类型 string / int / float，按类型写回 jsonc；点保存写回磁盘</span>' +
+    '</div>' +
+    ["data", "macro", "replace"].map(k => {
+      const m = GKV_META[k];
+      const obj = (g[k] && typeof g[k] === "object" && !Array.isArray(g[k])) ? g[k] : {};
+      const entries = Object.entries(obj);
+      return '<div class="card gkvc"><h3>' + m.icon + ' ' + esc(m.title) +
+        ' <span class="pill ' + (entries.length ? "ok" : "off") + '" data-kvpill="' + k + '">' + entries.length + ' 条</span>' +
+        '<button class="btn small" data-tip="' + k + '" title="使用方法">❓</button>' +
+        '<button class="btn small" data-kvadd="' + k + '">＋ 添加</button></h3>' +
+        '<p class="gkvdesc">' + esc(m.desc) + '</p>' +
+        (entries.length ? '<table class="tb gkv"><thead><tr><th>名</th><th style="width:100px">类型</th><th>值</th><th></th></tr></thead><tbody>' + entries.map(([kk, vv]) =>
+          '<tr data-kvsec="' + k + '">' + kvRowHtml(k, kk, vv) + '</tr>').join("") + '</tbody></table>'
+        : '<div class="empty">暂无条目 · 点「＋ 添加」新增（名 → 类型 → 值）</div>') + '</div>';
+    }).join("");
+  $("#gSave").onclick = async () => {
+    const res = await writeJsoncToDisk(p);
+    if (res.ok) { toast("global 数据已保存并写回磁盘 .jsonc ✓", "ok"); renderAll(); switchTab("global"); }
+    else toast("写盘失败" + (res.err ? "：" + res.err : "（CLI 离线）") + "，请用「配置编辑」手动保存", "err");
+  };
+  /* 使用方法 tips：工具箱按钮看全部三段，卡片 ❓ 看单段 */
+  $("#gTips").onclick = () => showHtmlModal("全局数据 · 使用方法（data / macro / replace）",
+    ["data", "macro", "replace"].map(k => '<h5>' + esc(GKV_TIPS[k].title) + '</h5>' + GKV_TIPS[k].html).join('<hr style="border-color:var(--line);margin:14px 0">'));
+  document.querySelectorAll("#pane-global [data-tip]").forEach(b => {
+    b.onclick = () => { const t = GKV_TIPS[b.dataset.tip]; showHtmlModal(t.title, t.html); };
+  });
+  bindKvEditors(p, "pane-global");
+}
+
+/* ---------- 配置编辑 ----------
+   键位与编译器 ProjectJsoncLoader.cs 逐项对齐（全部 jsonc 配置项都能在页面体现）；
+   item 类型：text / num / bool / select数组 / list(逗号分隔字符串数组) / json(对象或数组，textarea 编辑) */
+const STRUCT_KINDS = ["namespace", "class", "data", "enum"];
+/* 嵌套规则：namespace 下可嵌套任意类型；class 下只能嵌套 class；data / enum 为叶子 */
+function structChildKindsOf(kind) { return kind === "namespace" ? STRUCT_KINDS.slice() : (kind === "class" ? ["class"] : []); }
+function structKindOf(node) { for (const k of STRUCT_KINDS) { if (k in node) return k; } return "namespace"; }
+function structNameOf(node) { return node[structKindOf(node)] || ""; }
+function structNodeAt(rootArr, path) { let cur = rootArr, n = null; for (const i of path) { n = cur[i]; cur = (n && n.children) || []; } return n; }
+function structParentArr(rootArr, path) { let cur = rootArr; for (let d = 0; d < path.length - 1; d++) { const n = cur[path[d]]; cur = (n && n.children) || []; } return cur; }
+function structIsSubPath(path, anc) { return path.length > anc.length && anc.every((v, i) => path[i] === v); }
+function structNewNode(kind) { const n = {}; n[kind] = ""; if (kind === "namespace") n.children = []; return n; }
+function structRetype(node, kind) {
+  const name = structNameOf(node);
+  const out = {};
+  out[kind] = name;
+  const kids = Array.isArray(node.children) ? node.children : [];
+  /* namespace 总带 children；class 仅在已有子节点时保留（空数组不写 jsonc） */
+  if (kind === "namespace" || (kind === "class" && kids.length)) out.children = kids;
+  return out;
+}
+const ST_KIND_CLS = { namespace: "k-ns", class: "k-cl", data: "k-da", enum: "k-en" };
+function structTreeHtml(arr, basePath) {
+  return arr.map((node, i) => {
+    const path = basePath.concat([i]);
+    const kind = structKindOf(node);
+    const canKids = structChildKindsOf(kind).length > 0;
+    const kids = canKids && Array.isArray(node.children) ? node.children : null;
+    const hasKids = !!(kids && kids.length);
+    const pk = path.join(",");
+    const collapsed = !!(S.stCollapsed && S.stCollapsed.has(pk));
+    const sp = esc(JSON.stringify(path));
+    return '<div class="stnode">' +
+      '<div class="strow' + (kind === "namespace" ? " isns" : "") + '" data-sp="' + sp + '" draggable="true">' +
+        '<span class="stcaret' + (kids ? "" : " leaf") + '" ' + (kids ? 'data-stcaret="' + pk + '"' : "") + ' title="' + (kids ? "折叠/展开" : "叶子节点") + '">' + (kids ? (collapsed ? "▸" : "▾") : "·") + '</span>' +
+        '<span class="sthandle" title="拖动：嵌套到 namespace / class / 排序">⋮⋮</span>' +
+        '<select class="stkind ' + (ST_KIND_CLS[kind] || "") + '">' + STRUCT_KINDS.map(k => '<option' + (k === kind ? " selected" : "") + '>' + k + '</option>').join("") + '</select>' +
+        '<input type="text" class="stname" value="' + esc(structNameOf(node)) + '" placeholder="' + (kind === "namespace" ? "命名空间名（如 MyProject）" : "类型全名（如 Std.Console）") + '">' +
+        (hasKids ? '<span class="pill ok" title="子节点数">' + kids.length + '</span>' : "") +
+        (canKids ? '<button class="btn tiny" data-stchild="' + sp + '" title="添加子节点（' + structChildKindsOf(kind).join("/") + '）">＋子</button>' : "") +
+        '<button class="btn tiny" data-stup="' + sp + '" title="上移">▲</button>' +
+        '<button class="btn tiny" data-stdown="' + sp + '" title="下移">▼</button>' +
+        '<button class="rowdel" data-stdel="' + sp + '" title="删除">🗑</button>' +
+      '</div>' +
+      (hasKids && !collapsed ? '<div class="stkids">' + structTreeHtml(kids, path) + '</div>' : "");
+  }).join("");
+}
+function structMove(p, srcPath, tgtPath, mode) {
+  const arr = p.config.struct;
+  if (!arr) return;
+  if (srcPath.join(",") === tgtPath.join(",")) return;
+  if (structIsSubPath(tgtPath, srcPath)) { toast("不能移动到自己的子树内", "warn"); return; }
+  const node = structNodeAt(arr, srcPath);
+  if (!node) return;
+  /* 先校验目标，全部合法后才从源位置摘除（避免中止时丢节点） */
+  let tgtKids = null, insList = null, insIdx = -1;
+  if (mode === "child") {
+    const tgt = structNodeAt(arr, tgtPath);
+    if (!tgt) return;
+    const tgtKind = structKindOf(tgt);
+    const allowed = structChildKindsOf(tgtKind);
+    if (!allowed.length) {
+      toast("「" + tgtKind + "」是叶子节点，不能包含子节点（data / enum 为叶子）", "warn");
+      return;
+    }
+    const nodeKind = structKindOf(node);
+    if (!allowed.includes(nodeKind)) {
+      toast("「" + tgtKind + "」下只能嵌套 " + allowed.join(" / ") + "，不能放「" + nodeKind + "」", "warn");
+      return;
+    }
+    if (!Array.isArray(tgt.children)) tgt.children = [];
+    tgtKids = tgt.children;
+  } else {
+    const ins = tgtPath.slice();
+    if (mode === "after") ins[ins.length - 1] += 1;
+    /* 同父时先移除再插入：src 在 tgt 前面时目标索引左移一位 */
+    if (srcPath.length === tgtPath.length && srcPath.slice(0, -1).join(",") === tgtPath.slice(0, -1).join(",") && srcPath[srcPath.length - 1] < tgtPath[tgtPath.length - 1]) {
+      ins[ins.length - 1] -= 1;
+    }
+    insList = structParentArr(arr, ins);
+    if (!insList) return;
+    insIdx = Math.min(ins[ins.length - 1], insList.length);
+  }
+  structParentArr(arr, srcPath).splice(srcPath[srcPath.length - 1], 1);
+  if (tgtKids) tgtKids.push(node);
+  else insList.splice(insIdx, 0, node);
+  markDirty(p);
+  renderProject();
+}
+function structMoveToRoot(p, srcPath) {
+  const arr = p.config.struct;
+  if (!arr || !srcPath.length) return;
+  const node = structParentArr(arr, srcPath).splice(srcPath[srcPath.length - 1], 1)[0];
+  arr.push(node);
+  markDirty(p);
+  renderProject();
+}
+function renderStructTab(p) {
+  const enabled = Array.isArray(p.config.struct);
+  const dis = enabled ? "" : " disabled";
+  if (!S.stCollapsed) S.stCollapsed = new Set();
+  $("#pane-struct").innerHTML =
+    '<div class="toolbar">' +
+      '<label class="chkline" title="勾选 = jsonc 顶层写入 struct 键；取消勾选 = 移除该键"><input type="checkbox" id="stEnable"' + (enabled ? " checked" : "") + '> 启用结构体预声明</label>' +
+      '<span class="qb-sep"></span>' +
+      '<button class="btn small" data-stadd="namespace"' + dis + '>＋ namespace</button>' +
+      '<button class="btn small" data-stadd="class"' + dis + '>＋ class</button>' +
+      '<button class="btn small" data-stadd="data"' + dis + '>＋ data</button>' +
+      '<button class="btn small" data-stadd="enum"' + dis + '>＋ enum</button>' +
+      '<button class="btn primary" id="stSave">💾 保存到 .jsonc' + (p.dirty ? " ●" : "") + '</button>' +
+      '<button class="btn" id="stTips">❓ 使用方法</button>' +
+    '</div>' +
+    '<div class="card">' +
+      (enabled ?
+        '<p class="note" style="font-size:12px;color:var(--dim);margin:0 0 10px">树型结构：点 <b>▸/▾</b> 折叠展开子树；拖动节点放到 <b>可嵌套行中段</b> = 变为它的子节点，行上/下边缘 = 排到该行前/后，拖到底部虚线区 = 移到根级；▲▼ 微调同层顺序。嵌套规则：<b>namespace 下可嵌套任意类型；class 下只能嵌套 class（不能放 namespace）；data / enum 为叶子</b>，不能有子节点。</p>' +
+        '<div class="sttree" id="sttree">' + structTreeHtml(p.config.struct, []) + '</div>' +
+        '<div class="stdrophint" id="stRootDrop">⤓ 拖到此处移到根级</div>'
+        : '<div class="empty">未启用结构体预声明：勾选上方「启用结构体预声明」后即可添加 namespace / class / data / enum 节点</div>') +
+    '</div>';
+  $("#stEnable").onchange = () => {
+    if ($("#stEnable").checked) { if (!Array.isArray(p.config.struct)) p.config.struct = []; }
+    else { delete p.config.struct; toast("已关闭：jsonc 中将不写入 struct 键", "ok"); }
+    markDirty(p);
+    renderProject();
+  };
+  $("#stSave").onclick = async () => {
+    const res = await writeJsoncToDisk(p);
+    if (res.ok) { toast("struct 已保存并写回磁盘 .jsonc ✓", "ok"); renderAll(); switchTab("struct"); }
+    else toast("写盘失败" + (res.err ? "：" + res.err : "（CLI 离线）") + "，请用「配置编辑」手动保存", "err");
+  };
+  $("#stTips").onclick = () => showHtmlModal("结构声明 · 使用方法（struct）",
+    '<ol>' +
+    '<li>顶层必须是<b>数组</b>（旧 <code>{"tree": []}</code> 对象形态无效，解析器只认数组）。</li>' +
+    '<li><b>嵌套规则</b>：namespace 下可嵌套任意类型；class 下只能嵌套 class（不能放 namespace）；data / enum 为叶子，不能有子节点。class / data / enum 的值 = 类型全名。</li>' +
+    '<li>用途：命名空间 / 类型预声明树（供跨模块编译的前向引用解析）。</li>' +
+    '</ol>' +
+    '<pre>"struct": [\n  { "namespace": "MyProject", "children": [\n    { "class": "MyProject.App" },\n    { "data": "MyProject.Config" },\n    { "enum": "MyProject.Color" }\n  ] },\n  { "class": "MyProject.Base", "children": [\n    { "class": "MyProject.Child" }\n  ] }\n]</pre>' +
+    '<p><b>注意：</b>取消勾选「启用结构体预声明」会整体移除 jsonc 的 struct 键。</p>');
+  if (!enabled) return;
+  document.querySelectorAll("#pane-struct [data-stadd]").forEach(b => {
+    b.onclick = () => {
+      p.config.struct.push(structNewNode(b.dataset.stadd));
+      markDirty(p);
+      renderProject();
+    };
+  });
+  document.querySelectorAll("#pane-struct .strow").forEach(row => {
+    const path = JSON.parse(row.dataset.sp);
+    const node = structNodeAt(p.config.struct, path);
+    /* 类型切换 / 名称编辑 */
+    row.querySelector(".stkind").onchange = () => {
+      const nk = row.querySelector(".stkind").value;
+      if (nk !== structKindOf(node) && Array.isArray(node.children) && node.children.length) {
+        const allowed = structChildKindsOf(nk);
+        if (node.children.some(c => !allowed.includes(structKindOf(c)))) {
+          toast("现有子节点类型不允许挂在「" + nk + "」下：namespace 下可嵌套任意类型，class 下只能嵌套 class，data / enum 不能有子节点", "warn");
+          renderProject();
+          return;
+        }
+      }
+      const list = structParentArr(p.config.struct, path);
+      list[path[path.length - 1]] = structRetype(node, nk);
+      markDirty(p);
+      renderProject();
+    };
+    row.querySelector(".stname").onchange = () => {
+      node[structKindOf(node)] = row.querySelector(".stname").value;
+      markDirty(p);
+    };
+    /* 子节点 / 移动 / 删除 */
+    const ch = row.querySelector("[data-stchild]");
+    if (ch) ch.onclick = () => {
+      if (!Array.isArray(node.children)) node.children = [];
+      node.children.push(structNewNode(structKindOf(node) === "namespace" ? "namespace" : "class"));
+      markDirty(p);
+      renderProject();
+    };
+    const up = row.querySelector("[data-stup]");
+    if (up) up.onclick = () => {
+      const i = path[path.length - 1];
+      if (i > 0) { const list = structParentArr(p.config.struct, path); const t = list[i - 1]; list[i - 1] = list[i]; list[i] = t; markDirty(p); renderProject(); }
+    };
+    const down = row.querySelector("[data-stdown]");
+    if (down) down.onclick = () => {
+      const i = path[path.length - 1];
+      const list = structParentArr(p.config.struct, path);
+      if (i < list.length - 1) { const t = list[i + 1]; list[i + 1] = list[i]; list[i] = t; markDirty(p); renderProject(); }
+    };
+    row.querySelector("[data-stdel]").onclick = () => {
+      structParentArr(p.config.struct, path).splice(path[path.length - 1], 1);
+      markDirty(p);
+      toast("已删除节点", "ok");
+      renderProject();
+    };
+    /* 拖拽 */
+    row.ondragstart = (ev) => { S.dragStruct = path; try { ev.dataTransfer.setData("text/plain", "st"); } catch (e) {} };
+    row.ondragover = (ev) => {
+      ev.preventDefault();
+      const rect = row.getBoundingClientRect();
+      const yPct = (ev.clientY - rect.top) / rect.height;
+      const kind = structKindOf(structNodeAt(p.config.struct, path) || {});
+      const dn = S.dragStruct ? structNodeAt(p.config.struct, S.dragStruct) : null;
+      const canIn = !!(dn && structChildKindsOf(kind).includes(structKindOf(dn)));
+      row.classList.remove("dragover-top", "dragover-bottom", "dragover-in");
+      if (canIn && yPct > 0.33 && yPct < 0.67) row.classList.add("dragover-in");
+      else if (yPct < 0.5) row.classList.add("dragover-top");
+      else row.classList.add("dragover-bottom");
+    };
+    row.ondragleave = () => row.classList.remove("dragover-top", "dragover-bottom", "dragover-in");
+    row.ondrop = (ev) => {
+      ev.preventDefault();
+      row.classList.remove("dragover-top", "dragover-bottom", "dragover-in");
+      if (!S.dragStruct) return;
+      const rect = row.getBoundingClientRect();
+      const yPct = (ev.clientY - rect.top) / rect.height;
+      const kind = structKindOf(structNodeAt(p.config.struct, path) || {});
+      const dn = S.dragStruct ? structNodeAt(p.config.struct, S.dragStruct) : null;
+      const canIn = !!(dn && structChildKindsOf(kind).includes(structKindOf(dn)));
+      let mode;
+      if (canIn && yPct > 0.33 && yPct < 0.67) mode = "child";
+      else mode = yPct < 0.5 ? "before" : "after";
+      const src = S.dragStruct;
+      S.dragStruct = null;
+      structMove(p, src, path, mode);
+    };
+  });
+  /* 折叠/展开 namespace 子树 */
+  document.querySelectorAll("#pane-struct .stcaret[data-stcaret]").forEach(c => {
+    c.onclick = () => {
+      const k = c.dataset.stcaret;
+      if (S.stCollapsed.has(k)) S.stCollapsed.delete(k); else S.stCollapsed.add(k);
+      renderProject();
+    };
+  });
+  const rd = $("#stRootDrop");
+  rd.ondragover = (ev) => { ev.preventDefault(); rd.classList.add("dragover"); };
+  rd.ondragleave = () => rd.classList.remove("dragover");
+  rd.ondrop = (ev) => {
+    ev.preventDefault();
+    rd.classList.remove("dragover");
+    if (!S.dragStruct) return;
+    const src = S.dragStruct;
+    S.dragStruct = null;
+    structMoveToRoot(p, src);
+  };
+}
+
+const FORM_SECTIONS = [
+  { sec: "project", title: "project · 工程身份", items: [
+    ["name", "工程名称", "text"], ["desc", "工程描述", "text"],
+    ["__projver__", "版本（主.次.修订）", "version", ["mainVersion", "subVersion", "buildVersion"]],
+    ["buildSubVersion", "构建次版本（解析器不读取）", "num"],
+  ]},
+  { sec: "compile", title: "compile · 编译行为", items: [
+    ["target", "目标架构", ["AnyCPU", "x86", "x64", "arm64", "wasm32"]],
+    ["optimizeLevel", "优化级别（CLI -O0~-O3）", ["0", "1", "2", "3"]],
+    ["optimize", "优化构建", "bool"], ["debug", "调试模式", "bool"],
+    ["requireSameNumericTypes", "数值类型严格检查", "bool"],
+    ["isAllowSystemMethodCall", "允许系统方法调用", "bool"],
+    ["isUseForceSemiColonInLineEnd", "行尾强制分号", "bool"],
+    ["isForceUseClassKey", "强制 class 关键字", "bool"],
+    ["isSupportDoublePlus", "支持 ++ / --", "bool"],
+    ["isForceSpaceAfterSharp", "# 后必须空格", "bool"],
+    ["isForceBlankLineBetweenIfs", "if 之间强制空行", "bool"],
+    ["isSupportDollarSubscript", "支持 $ 下标", "bool"],
+  ]},
+  { sec: "source", title: "source · 源码根", items: [
+    ["root", "源码根目录", "dir"],
+    ["entryFile", "运行入口", [["", "正式入口（_main_，缺省）"], ["Test.sl", "测试入口（_test_，-t 运行）"]]],
+  ]},
+  { sec: "compileFilter", title: "compileFilter · 编译过滤", items: [
+    ["isAllGroup", "编译全部分组", "bool"], ["isAllTag", "编译全部标签", "bool"],
+    ["groups", "分组白名单（从编译列表点选）", "cflist", "group"], ["tags", "标签白名单（从编译列表点选）", "cflist", "tag"],
+  ]},
+];
+/* export / publish 已独立为「导出发布」标签页（XPUB_SECTIONS），配置页不再内嵌；
+   导出格式固定 slb（binary），format 字段不再提供选项 */
+const XPUB_SECTIONS = [
+  { sec: "export", title: "export · 导出控制", items: [
+    ["moduleName", "模块名", "text"], ["outputDir", "导出目录", "dir"],
+    ["publicExport", "public 导出级别", ["none", "public", "extern"]],
+    ["__exportver__", "版本（主.次.修订）", "version", ["versionMain", "versionSub", "versionPatch"]],
+    ["executable", "可执行工程", "bool"], ["includeMetadata", "携带元数据", "bool"],
+    ["stringPoolAsBlob", "字符串池 BLOB 化", "bool"],
+    ["nativeDll", "native DLL（可选）", "text"],
+  ]},
+  { sec: "export", title: "export · 高级选项（勾选 / 输入，未配置 = 按缺省）", items: [
+    ["binary", "binary · SLB 选项", "opts", [
+      ["compressed", "压缩 DataArea", "bool", true],
+      ["includeDebugInfo", "写 DEBUG 段", "bool", true],
+      ["strictDigest", "严格摘要（P5 预留）", "bool", false],
+    ]],
+    ["aot", "aot · MLIR AOT 导出", "opts", [
+      ["enabled", "启用 AOT（false = 全解释执行）", "bool", true],
+      ["buildDll", "构建 dll（false = 只导出 aot.mlir）", "bool", true],
+      ["triple", "目标三元组", "text", "如 x86_64-pc-windows-msvc"],
+      ["cpu", "目标 CPU", "text", ""],
+      ["features", "特性表（如 +avx2,+fma）", "text", ""],
+    ]],
+    ["debugText", "debugText · 调试快照开关（outputDir 已失效，快照根固定）", "opts", [
+      ["code", "Code.txt", "bool", true], ["token", "Token.txt", "bool", true],
+      ["node", "Node.txt", "bool", true], ["file", "File.txt", "bool", true],
+      ["meta", "Meta.txt", "bool", true], ["ir", "IR.txt", "bool", true],
+    ]],
+  ]},
+  { sec: "publish", title: "publish · 发布设置", items: [
+    ["mode", "产物形态", ["exe", "slb", "both"]],
+    ["outputDir", "输出目录", "dir"],
+    ["config", "构建配置", ["Debug", "Release"]],
+    ["libs", "精简携带清单（逗号分隔，空 = 全量标准库）", "list"],
+    ["includeLibs", "携带标准库", "bool"], ["gui", "GUI 程序", "bool"],
+    ["console", "Console 窗口", [["", "未配置（沿用 GUI 设置）"], ["true", "双击必弹"], ["false", "双击必不弹"]]],
+  ]},
+];
+/* 顶层数组段（条目式，JSON 文本编辑）：dllImports（旧名 lib 兼容）/ vmDlls；
+   struct 结构树已独立为「结构声明」标签页，references 与 compileFiles 走专门标签页 */
+const ROOT_JSON_SECS = [
+  ["dllImports", "dllImports · 原生 DLL 导入（[{path,name,alias,static,functions:[{name,symbol,sig}]}]，旧段名 lib 同构）"],
+  ["vmDlls", "vmDlls · CVM 扩展 DLL（[{project,name,configuration,platform}]）"],
+  ["systemCalls", "systemCalls · 系统方法注册表（[{name,returnType,params,isVariadic⚠缺省true,cvmFunction,class}]）"],
+  ["plugins", "plugins · 插件声明（{ 插件id: {name,enabled,abi,prefix,onUnavailable,platform,lib,capabilities,references,sources} }，⚠ 顶层对象非数组）"],
+  ["platform", "platform · 平台条件（{targets,when,fallbackHint,require,variants,override}，兼容顶层数组形态）"],
+];
+/* ---------- 目录字段：点击选择 + 相对路径换算 ----------
+   选中的目录统一换算成「相对当前工程目录」的路径写回 jsonc（编译器按工程目录解析相对路径）；
+   相对值下方实时显示绝对路径预览（= CLI 根目录 + 工程相对目录 + 该相对路径）。 */
+function relBetween(fromDir, toRel) {
+  const norm = (s) => String(s || "").replace(/\\/g, "/").replace(/\/+$/, "");
+  const from = norm(fromDir).split("/").filter(Boolean);
+  const to = norm(toRel).split("/").filter(Boolean);
+  let i = 0;
+  while (i < from.length && i < to.length && from[i].toLowerCase() === to[i].toLowerCase()) i++;
+  const parts = [];
+  for (let j = 0; j < from.length - i; j++) parts.push("..");
+  for (const seg of to.slice(i)) parts.push(seg);
+  return parts.join("\\") || ".";
+}
+function dirHintText(p, val) {
+  if (!val) return "";
+  const v = normRootPath(val);
+  if (!S.cli.rootPath) return "（设置 CLI 根目录后显示绝对路径预览）";
+  if (isAbsWinPath(v)) return "→ " + v;
+  const base = p.dir ? normRootPath(S.cli.rootPath) + "\\" + normRootPath(p.dir) : normRootPath(S.cli.rootPath);
+  return "→ " + base + "\\" + v;
+}
+async function pickDirField(p, sec, k, inputEl, hintEl) {
+  let raw = null;
+  if (window.showDirectoryPicker && S.mode === "fsa") {
+    let h = null;
+    try { h = await window.showDirectoryPicker({ id: "slangDirField", mode: "readwrite", startIn: S.root || undefined }); }
+    catch (e) {
+      if (e && e.name === "AbortError") return;
+      h = null; /* FSA 被环境拒绝 → 走手动输入降级 */
+    }
+    if (h) {
+      /* 在扫描树中反查所选目录的相对路径 */
+      let rel = null;
+      if (S.root) { try { if (await h.isSameEntry(S.root)) rel = ""; } catch (e) {} }
+      if (rel === null) {
+        for (const [r, e2] of S.flat) {
+          if (e2.kind !== "dir" || !e2.handle) continue;
+          try { if (await e2.handle.isSameEntry(h)) { rel = r; break; } } catch (e3) {}
+        }
+      }
+      if (rel !== null) {
+        const relBs = rel.split("/").filter(Boolean).join("\\");
+        raw = relBetween(p.dir, relBs); /* 相对当前工程目录 */
+        const absGuess = S.cli.rootPath ? normRootPath(S.cli.rootPath) + (relBs ? "\\" + relBs : "") : h.name;
+        toast("已选择：" + absGuess + " · 写入相对路径：" + raw, "ok");
+      } else {
+        raw = await askModal("所选目录在扫描树之外", "无法反查其相对路径，请输入该目录的绝对路径或相对工程目录的路径（相对路径将按工程目录解析）", h.name);
+      }
+    } else {
+      raw = await askModal("输入目录路径", "输入绝对路径，或相对当前工程目录的路径（相对路径将按工程目录解析）", inputEl.value || "");
+    }
+  } else {
+    raw = await askModal("输入目录路径", "输入绝对路径，或相对当前工程目录的路径（相对路径将按工程目录解析）", inputEl.value || "");
+  }
+  if (raw === null || String(raw).trim() === "") return;
+  const v = normRootPath(raw);
+  inputEl.value = v;
+  const secObj = getConfig(p, sec);
+  secObj[k] = v;
+  markDirty(p); runChecks(p);
+  $("#pvDirty").classList.remove("hidden");
+  renderTree(); renderScanStats();
+  if (hintEl) hintEl.textContent = dirHintText(p, v);
+  toast("目录已写入：" + v + (dirHintText(p, v) ? "  " + dirHintText(p, v) : ""), "ok");
+}
+/* 表单字段渲染/绑定（配置编辑与导出发布两个标签页共用） */
+function formFieldsHtml(p, sec) {
+  const obj = p.config[sec.sec] || {};
+  return sec.items.map(it => {
+    const [k, label, type] = it;
+    const v = obj[k];
+    if (type === "bool") return '<label class="fld bool"><input type="checkbox" data-sec="' + sec.sec + '" data-k="' + k + '"' + (v ? " checked" : "") + '><span>' + esc(label) + '</span></label>';
+    if (Array.isArray(type)) {
+      const opts = type.map(o => {
+        const val = Array.isArray(o) ? o[0] : o, lab = Array.isArray(o) ? o[1] : o;
+        return { val, lab };
+      });
+      if (v !== undefined && !opts.some(o => String(o.val) === String(v))) opts.push({ val: v, lab: v + "（旧值，重选后按新枚举写入）" });
+      return '<label class="fld"><span>' + esc(label) + '</span><select data-sec="' + sec.sec + '" data-k="' + k + '">' +
+        opts.map(o => '<option value="' + esc(o.val) + '"' + (String(v ?? "") === String(o.val) ? " selected" : "") + '>' + esc(o.lab) + '</option>').join("") + '</select></label>';
+    }
+    if (type === "version") {
+      const keys = it[3];
+      return '<label class="fld"><span>' + esc(label) + '</span><span class="vergrp">' +
+        keys.map((k, i) => (i ? '<span class="verdot">.</span>' : "") +
+          '<span class="verseg" data-vsec="' + sec.sec + '">' +
+          '<button type="button" class="verbtn verup" title="加一">▲</button>' +
+          '<input type="text" class="verin" data-vk="' + k + '" value="' + (+obj[k] || 0) + '">' +
+          '<button type="button" class="verbtn verdown" title="减一">▼</button>' +
+          '</span>').join("") + '</span></label>';
+    }
+    if (type === "cflist") {
+      /* 白名单 chip 点选：候选值来自 compileFiles.files[].<srcKey>，不手输 */
+      const srcKey = it[3];
+      const files = (p.config.compileFiles && p.config.compileFiles.files) || [];
+      const cnt = {};
+      files.forEach(f => { const gv = String(f[srcKey] || "").trim(); if (gv) cnt[gv] = (cnt[gv] || 0) + 1; });
+      const sel = (v || []).map(String);
+      const cands = Object.keys(cnt).filter(c => !sel.includes(c));
+      const chips = sel.length
+        ? sel.map(s => '<span class="chip" data-cfsec="' + sec.sec + '" data-cfk="' + k + '" data-cfv="' + esc(s) + '">' + esc(s) + '<button type="button" class="chipx" title="移除">✕</button></span>').join("")
+        : '<span class="chip none">空 = 不过滤</span>';
+      const allOn = (sec.sec === "compileFilter" && srcKey === "group" && obj.isAllGroup) || (sec.sec === "compileFilter" && srcKey === "tag" && obj.isAllTag);
+      const allHint = allOn ? '<span class="chip warn">已勾选全部' + (srcKey === "group" ? "分组" : "标签") + '，此白名单不生效</span>' : "";
+      const adder = cands.length
+        ? '<select class="cfadd" data-cfadd="' + sec.sec + "." + k + '" title="从编译列表已使用的值中点选添加">' +
+          '<option value="">＋ 从编译列表添加…</option>' +
+          cands.map(c => '<option value="' + esc(c) + '">' + esc(c) + '（' + cnt[c] + ' 个文件）</option>').join("") +
+          '</select>'
+        : '<span class="note" style="font-size:11.5px;color:var(--dim)">编译列表暂无 ' + esc(srcKey) + ' 值（在「编译文件」里给文件设置 ' + esc(srcKey) + ' 后这里可点选）</span>';
+      return '<label class="fld wide"><span>' + esc(label) + '</span><span class="cfrow">' + chips + allHint + adder + '</span></label>';
+    }
+    if (type === "list") return '<label class="fld"><span>' + esc(label) + '</span><input type="text" data-type="list" data-sec="' + sec.sec + '" data-k="' + k + '" value="' + esc((v || []).join(", ")) + '" placeholder="g1, g2"></label>';
+    if (type === "dir") return '<label class="fld"><span>' + esc(label) + '</span><span class="dirrow">' +
+      '<input type="text" data-sec="' + sec.sec + '" data-k="' + k + '" value="' + esc(v ?? "") + '">' +
+      '<button class="btn small" type="button" data-dirpick="' + sec.sec + "." + k + '" title="点击选择目录（写入相对工程目录的路径）">📂</button></span>' +
+      '<span class="dirhint" data-dirhint="' + sec.sec + "." + k + '">' + esc(dirHintText(p, v ?? "")) + '</span></label>';
+    if (type === "opts") {
+      /* 对象选项块：固定选项并行勾选（缺省值直显），非固定项文本输入；键未配置 = 编译器缺省 */
+      const spec = it[3];
+      const cur = (v && typeof v === "object" && !Array.isArray(v)) ? v : null;
+      const cells = spec.map(s => {
+        const [sk, sl, st] = s;
+        if (st === "bool") {
+          const eff = cur ? !!cur[sk] : !!s[3];
+          return '<label class="optchk"><input type="checkbox" data-sec="' + sec.sec + '" data-ok="' + k + '" data-osk="' + sk + '"' + (eff ? " checked" : "") + '><span>' + esc(sl) + '</span></label>';
+        }
+        return '<label class="opttxt"><span>' + esc(sl) + '</span><input type="text" data-sec="' + sec.sec + '" data-ok="' + k + '" data-osk="' + sk + '" value="' + esc(cur ? (cur[sk] ?? "") : "") + '" placeholder="' + esc(s[3] || "") + '"></label>';
+      }).join("");
+      return '<div class="fld wide optblock"><span>' + esc(label) + (cur ? "" : '<em class="optdef">未配置 = 全按缺省</em>') + '</span><div class="optrow">' + cells + '</div></div>';
+    }
+    if (type === "json" || type === "json2") return '<label class="fld' + (type === "json" ? " wide" : "") + '"><span>' + esc(label) + '</span><textarea class="rawbox" rows="4" spellcheck="false" data-type="json" data-sec="' + sec.sec + '" data-k="' + k + '">' + esc(v === undefined ? "" : JSON.stringify(v, null, 2)) + '</textarea></label>';
+    return '<label class="fld"><span>' + esc(label) + '</span><input type="' + (type === "num" ? "number" : "text") + '" data-sec="' + sec.sec + '" data-k="' + k + '" value="' + esc(v ?? "") + '"></label>';
+  }).join("");
+}
+function formCardHtml(p, sec) { return '<div class="card"><h3>' + esc(sec.title) + '</h3><div class="form-grid">' + formFieldsHtml(p, sec) + '</div></div>'; }
+function bindFormFields(p, rootSel) {
+  document.querySelectorAll(rootSel + " [data-sec][data-k]").forEach(inp => {
+    inp.onchange = () => {
+      const sec = getConfig(p, inp.dataset.sec);
+      const k = inp.dataset.k;
+      const t = inp.dataset.type;
+      if (t === "list") {
+        const arr = inp.value.split(",").map(s2 => s2.trim()).filter(Boolean);
+        if (arr.length) sec[k] = arr; else delete sec[k];
+      } else if (t === "json") {
+        const txt = inp.value.trim();
+        if (!txt) { delete sec[k]; }
+        else {
+          try { sec[k] = parseJsonc(txt); }
+          catch (e) { toast("JSON 解析失败（" + k + "）：" + e.message, "err"); return; }
+        }
+      } else if (inp.type === "checkbox") sec[k] = inp.checked;
+      else if (inp.type === "number") sec[k] = Number(inp.value || 0);
+      else if (inp.tagName === "SELECT") {
+        if (inp.value === "") delete sec[k]; /* 空值选项 = 恢复缺省，不写入 jsonc */
+        else if (inp.value === "true" || inp.value === "false") sec[k] = inp.value === "true"; /* 三态布尔选项 */
+        else {
+          const numeric = /^\d+$/.test(inp.value);
+          sec[k] = numeric ? Number(inp.value) : inp.value;
+        }
+      }
+      else sec[k] = inp.value;
+      markDirty(p); runChecks(p);
+      /* 只刷新 dirty/树，不重建表单避免失焦；勾选框无失焦问题，重建以刷新联动提示（如 isAllGroup/isAllTag 白名单警示） */
+      $("#pvDirty").classList.remove("hidden");
+      renderTree(); renderScanStats();
+      if (inp.type === "checkbox") renderProject();
+    };
+  });
+  /* 对象选项块（export.binary / aot / debugText）：并行勾选 + 文本项；键缺省 = 编译器缺省，只写显式改动的键 */
+  document.querySelectorAll(rootSel + " [data-ok]").forEach(inp => {
+    inp.onchange = () => {
+      const secObj = getConfig(p, inp.dataset.sec);
+      const key = inp.dataset.ok, sk = inp.dataset.osk;
+      const obj = (typeof secObj[key] === "object" && secObj[key] !== null) ? secObj[key] : {};
+      if (inp.type === "checkbox") obj[sk] = inp.checked;
+      else { const t = inp.value.trim(); if (t) obj[sk] = t; else delete obj[sk]; }
+      if (Object.keys(obj).length) secObj[key] = obj; else delete secObj[key];
+      markDirty(p); runChecks(p);
+      $("#pvDirty").classList.remove("hidden");
+      renderTree(); renderScanStats();
+    };
+  });
+  /* compileFilter groups/tags 白名单 chip：✕ 移除 / 下拉点选添加 */
+  document.querySelectorAll(rootSel + " .chip[data-cfv] .chipx").forEach(x => {
+    x.onclick = () => {
+      const chip = x.closest(".chip");
+      const sec = getConfig(p, chip.dataset.cfsec);
+      const key = chip.dataset.cfk;
+      const val = chip.dataset.cfv;
+      const arr = (sec[key] || []).filter(s => String(s) !== val);
+      if (arr.length) sec[key] = arr; else delete sec[key];
+      markDirty(p); runChecks(p);
+      $("#pvDirty").classList.remove("hidden");
+      toast("已移除：" + val, "ok");
+      renderProject();
+    };
+  });
+  document.querySelectorAll(rootSel + " .cfadd").forEach(sel => {
+    sel.onchange = () => {
+      if (!sel.value) return;
+      const [secName, key] = sel.dataset.cfadd.split(".");
+      const sec = getConfig(p, secName);
+      const arr = (sec[key] || []).slice();
+      if (!arr.includes(sel.value)) arr.push(sel.value);
+      sec[key] = arr;
+      markDirty(p); runChecks(p);
+      $("#pvDirty").classList.remove("hidden");
+      toast("已添加：" + sel.value, "ok");
+      renderProject();
+    };
+  });
+  /* 版本组合控件：段内 ▲▼ 步进 / 手输，写回各段键 */
+  document.querySelectorAll(rootSel + " .verseg").forEach(seg => {
+    const sec = seg.dataset.vsec, inp = seg.querySelector(".verin"), key = inp.dataset.vk;
+    const apply = (v) => {
+      const n = Math.max(0, Math.floor(+v || 0));
+      inp.value = n;
+      getConfig(p, sec)[key] = n;
+      markDirty(p);
+      $("#pvDirty").classList.remove("hidden");
+      renderTree(); renderScanStats();
+    };
+    seg.querySelector(".verup").onclick = () => apply((+inp.value || 0) + 1);
+    seg.querySelector(".verdown").onclick = () => apply(Math.max(0, (+inp.value || 0) - 1));
+    inp.onchange = () => apply(inp.value);
+  });
+  /* 目录字段：📂 点击选择 + 输入实时预览绝对路径 */
+  document.querySelectorAll(rootSel + " [data-dirpick]").forEach(btn => {
+    btn.onclick = () => {
+      const dot = btn.dataset.dirpick.indexOf(".");
+      const sec = btn.dataset.dirpick.slice(0, dot), k = btn.dataset.dirpick.slice(dot + 1);
+      const wrap = btn.closest(".fld");
+      pickDirField(p, sec, k, wrap.querySelector("input"), wrap.querySelector(".dirhint"));
+    };
+  });
+  document.querySelectorAll(rootSel + " [data-dirhint]").forEach(h => {
+    const input = h.parentElement.querySelector("input");
+    if (input) input.addEventListener("input", () => { h.textContent = dirHintText(p, input.value); });
+  });
+}
+function renderExportTab(p) {
+  const pub = p.config.publish || {};
+  $("#pane-xpub").innerHTML =
+    '<div class="toolbar">' +
+      '<button class="btn primary" id="xpubSave">💾 保存到 .jsonc' + (p.dirty ? " ●" : "") + '</button>' +
+      '<button class="btn" id="xpubTips">❓ 使用方法</button>' +
+      '<span class="note">当前：产物 slb（格式固定）· 产物形态 ' + esc(pub.mode || "exe（缺省）") + ' · 构建 ' + esc(pub.config || "Release（缺省）") + '</span>' +
+    '</div>' +
+    XPUB_SECTIONS.map(sec => formCardHtml(p, sec)).join("");
+  $("#xpubSave").onclick = async () => {
+    const res = await writeJsoncToDisk(p);
+    if (res.ok) { toast("export / publish 已保存并写回磁盘 .jsonc ✓", "ok"); renderAll(); switchTab("xpub"); }
+    else toast("写盘失败" + (res.err ? "：" + res.err : "（CLI 离线）") + "，请用「配置编辑」手动保存", "err");
+  };
+  $("#xpubTips").onclick = () => showHtmlModal("导出发布 · 使用方法",
+    '<h5>export · 导出控制（slang compile 产物）</h5>' +
+    '<ul>' +
+    '<li><b>导出格式固定为 slb</b>（binary），模块装载自动优先同名 *.module.slb；如需 json 调试副本用 CLI `--format binary+json` 或 raw 源码加 format 键。</li>' +
+    '<li><b>moduleName / outputDir</b>：模块名与导出目录（相对工程目录解析）。</li>' +
+    '<li><b>publicExport</b>：none / public / extern 控制符号导出级别。</li>' +
+    '<li><b>executable</b>：可执行工程（有入口 .sp 时）；includeMetadata 携带元数据。</li>' +
+    '<li><b>版本（主.次.修订）</b>：versionMain / versionSub / versionPatch 三段组合。</li>' +
+    '<li><b>binary / aot / debugText</b>：固定选项为并行勾选（未配置 = 按缺省：compressed / includeDebugInfo / enabled / buildDll 及六个快照开关缺省 true，strictDigest 缺省 false）；triple / cpu / features 为手输项，留空不写入。</li>' +
+    '</ul>' +
+    '<h5>publish · 发布设置（快速按钮「📦 发布」消费）</h5>' +
+    '<ul>' +
+    '<li><b>mode</b>：exe（独立可执行）/ slb（模块包）/ both（两者都要）。</li>' +
+    '<li><b>outputDir</b>：发布输出目录；config = Debug / Release 构建配置。</li>' +
+    '<li><b>includeLibs</b>：携带标准库（脱离开发环境运行）；gui = GUI 程序（无控制台窗口）。</li>' +
+    '</ul>' +
+    '<p>改动后点「💾 保存到 .jsonc」写回磁盘；快速按钮「📦 发布」按 publish 配置执行。</p>');
+  bindFormFields(p, "#pane-xpub");
+}
+function renderConfigTab(p) {
+  const formHtml = FORM_SECTIONS.map(sec => formCardHtml(p, sec)).join("");
+  const gimp = (p.config.global && p.config.global.imports || []).join(", ");
+  const sprm = (p.config.spm && p.config.spm.registry) || "";
+  const gObj = p.config.global || {};
+  const refsSummary = (p.config.references || []).map(r => JSON.stringify(r)).join(",\n    ");
+  const rootJson = ROOT_JSON_SECS.map(([k, label]) => {
+    const v = p.config[k];
+    return '<label class="fld wide"><span>' + esc(label) + '</span><textarea class="rawbox" rows="4" spellcheck="false" data-type="rootjson" data-k="' + k + '">' + esc(v === undefined ? "" : JSON.stringify(v, null, 2)) + '</textarea></label>';
+  }).join("");
+  const raw = p.rawJsonc != null ? p.rawJsonc : cfgToText(p.config);
+  $("#pane-config").innerHTML =
+    '<div class="cfg-layout">' +
+      '<div>' + formHtml +
+        '<div class="grid2">' +
+          '<div class="card"><h3>global · imports</h3><label class="fld"><span>命名空间导入（逗号分隔）</span><input type="text" id="cfgImports" value="' + esc(gimp) + '" placeholder="Std.Console, …"></label></div>' +
+          '<div class="card"><h3>spm · registry</h3><label class="fld"><span>spm registry（可选）</span><input type="text" id="cfgRegistry" value="' + esc(sprm) + '" placeholder="https://…"></label></div>' +
+        '</div>' +
+        '<div class="card"><h3>顶层数组 / 复杂段（JSON 编辑）</h3><div class="form-grid">' + rootJson + '</div>' +
+          '<p style="font-size:12px;color:var(--dim);margin-top:8px">struct 结构树已独立为「<b>结构声明</b>」标签页（可视化拖拽编辑，含启用开关）；export / publish 已独立为「<b>导出发布</b>」标签页。</p></div>' +
+        '<div class="card"><h3>references / compileFiles</h3><p style="font-size:12.5px;color:var(--muted);line-height:1.7">这两个分段的条目式编辑请使用专门的标签页：<b>「编译文件」</b>管理 compileFiles.files（支持逐条存在性检查），<b>「库与模块」</b>管理 references（支持官方库预设与本地模块点选关联）。当前 ' +
+        'references：' + (refsSummary ? '<code style="font-family:var(--mono);color:#9ec3ff">' + esc(refsSummary) + '</code>' : "无") +
+        '；compileFiles：<b>' + ((p.config.compileFiles && p.config.compileFiles.files || []).length) + '</b> 条。</p></div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="card"><h3>raw · jsonc 源码 <button class="btn small" id="cfgApply">↥ 应用源码修改</button></h3>' +
+          '<textarea class="rawbox" id="cfgRaw" spellcheck="false">' + esc(raw) + '</textarea>' +
+          '<p style="font-size:11.5px;color:var(--dim);margin-top:8px">注释会在「保存」时被规范化的 JSON 输出移除；「应用源码修改」会把文本解析回配置（保留注释文本直至保存）。</p>' +
+        '</div>' +
+        '<div class="save-bar">' +
+          '<button class="btn primary" id="cfgSave">💾 保存到 ' + esc(p.jsoncRel || p.name + ".jsonc") + '</button>' +
+          (p.jsoncRel ? '<button class="btn" id="cfgOpenEditor">📝 在编辑器中打开（行号）</button>' : "") +
+          '<button class="btn" id="cfgRegen">↺ 从表单重新生成</button>' +
+          '<button class="btn" id="cfgCopy">📋 复制</button>' +
+          '<button class="btn" id="cfgDl">⬇ 下载</button>' +
+          '<span class="note">保存 ' + (S.mode === "fsa" ? "直接写回磁盘文件" : "当前为只读模式，保存改为下载") + '</span>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  /* 表单绑定（共享 bindFormFields：data-sec 输入 / chip 点选 / 版本组合 / 目录选择） */
+  bindFormFields(p, "#pane-config");
+  /* global · data/macro/replace 键值编辑已迁至「全局数据」独立标签页（renderGlobalTab） */
+  document.querySelectorAll("#pane-config [data-type='rootjson']").forEach(ta => {
+    ta.onchange = () => {
+      const k = ta.dataset.k, txt = ta.value.trim();
+      if (!txt) { delete p.config[k]; }
+      else {
+        try { p.config[k] = parseJsonc(txt); }
+        catch (e) { toast("JSON 解析失败（" + k + "）：" + e.message, "err"); return; }
+      }
+      markDirty(p);
+    };
+  });
+  /* 版本组合控件绑定已并入 bindFormFields */
+  const bindExtra = (id, fn) => { const e2 = $(id); if (e2) e2.onchange = fn; };
+  bindExtra("#cfgImports", () => {
+    const g = getConfig(p, "global");
+    const arr = $("#cfgImports").value.split(",").map(s2 => s2.trim()).filter(Boolean);
+    g.imports = arr; markDirty(p);
+  });
+  bindExtra("#cfgRegistry", () => {
+    const v = $("#cfgRegistry").value.trim();
+    if (v) getConfig(p, "spm").registry = v; else delete p.config.spm;
+    markDirty(p);
+  });
+  $("#cfgApply").onclick = () => {
+    try {
+      p.config = parseJsonc($("#cfgRaw").value);
+      p.cfgError = null;
+      markDirty(p); runChecks(p);
+      toast("源码已应用，表单已同步", "ok");
+      renderAll(); switchTab("config");
+    } catch (e) { toast("jsonc 解析失败：" + e.message, "err"); }
+  };
+  $("#cfgRegen").onclick = () => { $("#cfgRaw").value = cfgToText(p.config); toast("已从表单重新生成（注释会被移除）", "ok"); };
+  $("#cfgCopy").onclick = async () => {
+    const t = $("#cfgRaw").value;
+    try { await navigator.clipboard.writeText(t); } catch (e) {
+      const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta);
+      ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    toast("已复制 jsonc", "ok");
+  };
+  $("#cfgDl").onclick = () => downloadText(p.name + ".jsonc", cfgToText(p.config));
+  const oe = $("#cfgOpenEditor");
+  if (oe) oe.onclick = () => openCode(p.jsoncRel);
+  $("#cfgSave").onclick = () => saveJsonc(p);
+}
+$("#btnSaveJsonc").onclick = () => { const p = curProj(); if (p) saveJsonc(p); };
+
+/* ============================================================
+ * 代码编辑器（带行号 / 可编辑 / 保存写回 · 多文件标签，VSCode 风格）
+ * ============================================================ */
+S.editor = { rel: null, text: "", orig: "", dirty: false };  /* 始终指向当前激活的编辑器对象（同时存在于 S.editors 中） */
+async function openCode(rel) {
+  let e = S.flat.get(rel);
+  /* 只读/CLI 场景：文件可能来自服务端 /list 扫描（不在扫描树），经 /read 取内容入扫描树再打开 */
+  if ((!e || e.kind !== "file") && S.cli.online) {
+    const p = curProj();
+    if (p) {
+      const absRel = p.dir && !rel.startsWith(p.dir + "/") ? p.dir + "/" + rel : rel;
+      const t = await resolveProj(p);
+      if (t) {
+        try {
+          const r = await fetch(cliBase() + "/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: t.dir + "\\" + rel.split("/").join("\\") }) });
+          const d = await r.json();
+          if (d && d.ok && typeof d.text === "string") {
+            S.flat.set(absRel, { kind: "file", text: d.text });
+            e = S.flat.get(absRel);
+            rel = absRel; /* 编辑器与保存流程统一使用扫描树内的完整 rel，重复打开直接命中缓存 */
+          } else { toast("读取失败：" + (d.error || "未知错误"), "err"); return; }
+        } catch (err) { toast("读取失败：" + ((err && err.message) || err), "err"); return; }
+      }
+    }
+  }
+  if (!e || e.kind !== "file") return;
+  if (/\.slb$/i.test(rel)) { toast("二进制模块文件（.slb）不支持文本编辑", "warn"); return; }
+  /* 已打开过 → 直接切到该标签；未打开 → 新开一个编辑器标签 */
+  const exist = S.editors.findIndex(x => x.rel === rel);
+  if (exist >= 0) {
+    S.editorIdx = exist; S.editor = S.editors[exist];
+  } else {
+    let text = null;
+    try {
+      if (e.text != null) text = e.text;
+      else if (e.file) text = await e.file.text();
+      else if (e.handle) text = await (await e.handle.getFile()).text();
+    } catch (err) { toast("读取失败：" + ((err && err.message) || err), "err"); return; }
+    if (text == null) { toast("无法读取该文件", "err"); return; }
+    const ed = { rel, text, orig: text, dirty: false };
+    S.editors.push(ed); S.editorIdx = S.editors.length - 1; S.editor = ed;
+  }
+  if (S.view !== "proj") switchView("proj");
+  switchMainTab("code");
+  toast("已打开：" + rel.split("/").pop(), "ok");
+}
+function renderCodeTabs() {
+  const bar = $("#codeTabs");
+  if (!bar) return;
+  if (!S.editors.length) {
+    bar.innerHTML = '<span style="padding:6px 10px;font-size:12px;color:var(--muted)">尚未打开代码文件 · 在左侧树点击 .sl / .sp 等文件即在此打开编辑标签</span>';
+    return;
+  }
+  bar.innerHTML = S.editors.map((ed, i) =>
+    '<div class="ctab' + (i === S.editorIdx ? " active" : "") + '" data-ci="' + i + '" title="' + esc(ed.rel) + '">' +
+      (ed.dirty ? '<i class="cdot" title="未保存"></i>' : "") +
+      '<span>' + esc(ed.rel.split("/").pop()) + '</span>' +
+      '<span class="cclose" data-cc="' + i + '" title="关闭 (有修改会先确认)">×</span>' +
+    '</div>').join("");
+  bar.querySelectorAll(".ctab").forEach(t => t.onclick = ev => {
+    const cc = ev.target.closest(".cclose");
+    if (cc) { closeEditor(+cc.dataset.cc); return; }
+    const i = +t.dataset.ci;
+    if (i === S.editorIdx) return;
+    S.editorIdx = i; S.editor = S.editors[i];
+    renderCodeTabs(); renderCodeTab();
+  });
+}
+function closeEditor(i) {
+  const ed = S.editors[i];
+  if (!ed) return;
+  const doClose = () => {
+    S.editors.splice(i, 1);
+    if (S.editorIdx >= S.editors.length) S.editorIdx = S.editors.length - 1;
+    if (S.editorIdx >= 0) { S.editor = S.editors[S.editorIdx]; }
+    else { S.editorIdx = -1; S.editor = { rel: null, text: "", orig: "", dirty: false }; }
+    renderCodeTabs(); renderCodeTab();
+  };
+  if (!ed.dirty) { doClose(); return; }
+  const root = $("#modal-root");
+  root.innerHTML = '<div id="modal-mask"><div class="modal" style="max-width:430px;text-align:left"><h4>关闭未保存的文件？</h4>' +
+    '<p style="font-size:12.5px;line-height:1.7;color:var(--txt)">' + esc(ed.rel) + '<br>该文件有未保存的修改，关闭后将丢失。</p>' +
+    '<div class="mrow"><button class="btn primary" id="mCloseYes">不保存，关闭</button><button class="btn" id="mCloseNo">取消</button></div></div></div>';
+  $("#mCloseYes").onclick = () => { root.innerHTML = ""; doClose(); };
+  $("#mCloseNo").onclick = () => { root.innerHTML = ""; };
+  root.querySelector("#modal-mask").addEventListener("click", e => { if (e.target.id === "modal-mask") root.innerHTML = ""; });
+}
+async function saveCode() {
+  const ed = S.editor;
+  if (!ed.rel) return;
+  const e = S.flat.get(ed.rel);
+  if (S.mode === "fsa" && e && e.handle) {
+    try {
+      const w = await e.handle.createWritable();
+      await w.write(ed.text); await w.close();
+      ed.orig = ed.text; ed.dirty = false;
+      /* 保存的是工程 jsonc → 同步内存配置并重查 */
+      const p = S.projects.find(pp => pp.jsoncRel === ed.rel);
+      if (p) {
+        try { p.config = parseJsonc(ed.text); p.rawJsonc = ed.text; p.cfgError = null; p.dirty = false; }
+        catch (err) { toast("jsonc 解析失败：" + err.message, "err"); }
+        runChecks(p);
+      }
+      toast("已保存：" + ed.rel, "ok");
+      renderAll(); renderCodeTabs();
+    } catch (err) { toast("保存失败：" + ((err && err.message) || err), "err"); }
+  } else {
+    if (e && e.text != null) e.text = ed.text;   /* demo：更新内存副本 */
+    downloadText(ed.rel.split("/").pop(), ed.text);
+    ed.orig = ed.text; ed.dirty = false;
+    toast("当前为只读模式，已下载修改后的文件", "warn");
+    renderCodeTabs(); renderCodeTab();
+  }
+}
+function renderCodeTab() {
+  const ed = S.editor;
+  if (!ed.rel) {
+    $("#pane-code").innerHTML = '<div class="empty" style="line-height:2">尚未打开代码文件：在左侧树中点击 .sl / .sp 等代码文件，会在此新建一个编辑标签（可同时打开多个，标签条在上方）<br>点击 <b>.jsonc</b> 则进入该工程的「工程配置」界面</div>';
+    return;
+  }
+  const owner = S.projects.find(p => p.jsoncRel === ed.rel);
+  const nums = (() => { let s = ""; const n = ed.text.split("\n").length; for (let i = 1; i <= n; i++) s += i + "\n"; return s; })();
+  $("#pane-code").innerHTML =
+    '<div class="toolbar">' +
+      '<b style="font-family:var(--mono);font-size:13px">' + esc(ed.rel) + '</b>' +
+      '<span id="codeStatus" class="pill ' + (ed.dirty ? "warn" : "off") + '">' + (ed.dirty ? "● 未保存" : "无修改") + '</span>' +
+      (owner ? '<button class="btn small" id="codeToCfg">⚙ 打开配置界面</button>' : "") +
+      '<span style="flex:1"></span>' +
+      '<button class="btn small" id="codeReload">↺ 还原</button>' +
+      '<button class="btn primary small" id="codeSave">💾 保存</button>' +
+    '</div>' +
+    '<div class="editor-wrap"><div class="gutter" id="gutter">' + esc(nums) + '</div>' +
+    '<textarea id="codeTa" wrap="off" spellcheck="false">' + esc(ed.text) + '</textarea></div>' +
+    '<div class="ed-bar"><span class="note">Tab 缩进 2 空格 · 共 ' + ed.text.split("\n").length + ' 行 · 保存' +
+    (S.mode === "fsa" ? "直接写回磁盘文件" : "将下载到本地（当前模式只读）") + '</span></div>';
+  const ta = $("#codeTa"), gu = $("#gutter");
+  const renum = () => { const n = ta.value.split("\n").length; let s = ""; for (let i = 1; i <= n; i++) s += i + "\n"; gu.textContent = s; };
+  gu.scrollTop = ta.scrollTop;
+  ta.onscroll = () => { gu.scrollTop = ta.scrollTop; };
+  ta.oninput = () => {
+    ed.text = ta.value;
+    ed.dirty = ed.text !== ed.orig;
+    renum();
+    const st = $("#codeStatus");
+    if (st) { st.textContent = ed.dirty ? "● 未保存" : "无修改"; st.className = "pill " + (ed.dirty ? "warn" : "off"); }
+    renderCodeTabs();
+  };
+  ta.onkeydown = ev => {
+    if (ev.key === "Tab") {
+      ev.preventDefault();
+      const s = ta.selectionStart, epos = ta.selectionEnd;
+      ta.value = ta.value.slice(0, s) + "  " + ta.value.slice(epos);
+      ta.selectionStart = ta.selectionEnd = s + 2;
+      ta.oninput();
+    }
+  };
+  $("#codeReload").onclick = () => { ed.text = ed.orig; ed.dirty = false; renderCodeTab(); toast("已还原为打开时的内容", "ok"); };
+  $("#codeSave").onclick = saveCode;
+  if (owner) $("#codeToCfg").onclick = () => { selectProject(S.projects.indexOf(owner)); switchTab("config"); };
+}
+
+/* ============================================================
+ * 新建工程
+ * ============================================================ */
+const NEW = {
+  name: "MyApp", desc: "", autoName: true, kind: "app",
+  mainVersion: 0, subVersion: 0, buildVersion: 1,
+  target: "x64", optimize: false, optimizeLevel: 1, debug: true,
+  requireSameNumericTypes: false, isAllowSystemMethodCall: true, isForceSpaceAfterSharp: false,
+  sourceFile: "", group: "core", tag: "base", priority: 0, ignore: false,
+  libs: ["Core"],
+  moduleName: "", outputDir: "out\\export", format: "binary", executable: true, publicExport: "public",
+  publishMode: "exe", publishConfig: "Release", includeLibs: true, gui: false,
+};
+function newJsonc() {
+  const n = NEW.name || "MyApp";
+  const srcFile = NEW.sourceFile || n + ".sl";
+  const refs = NEW.libs.map(l => ({ path: l }));
+  return cfgToText({
+    project: { name: n, desc: NEW.desc || n + " project", mainVersion: +NEW.mainVersion || 0, subVersion: +NEW.subVersion || 0, buildVersion: +NEW.buildVersion || 0 },
+    source: { root: "." },
+    compile: { optimize: !!NEW.optimize, optimizeLevel: +NEW.optimizeLevel || 1, target: NEW.target, debug: !!NEW.debug, isUseForceSemiColonInLineEnd: true, isForceUseClassKey: false, isSupportDoublePlus: false, requireSameNumericTypes: !!NEW.requireSameNumericTypes, isAllowSystemMethodCall: !!NEW.isAllowSystemMethodCall, isForceSpaceAfterSharp: !!NEW.isForceSpaceAfterSharp },
+    compileFiles: { files: [{ path: srcFile, group: NEW.group, tag: NEW.tag, ignore: !!NEW.ignore, priority: +NEW.priority || 0 }] },
+    compileFilter: { isAllGroup: true, isAllTag: true },
+    global: { imports: [], replace: {} },
+    references: refs,
+    struct: [],
+    export: { moduleName: NEW.moduleName || n, outputDir: NEW.outputDir, publicExport: NEW.publicExport, format: NEW.format === "binary+json" ? "binary+json" : "binary", executable: NEW.kind === "app", versionMain: +NEW.mainVersion || 0, versionSub: +NEW.subVersion || 0, versionPatch: +NEW.buildVersion || 0, includeMetadata: true },
+    publish: { mode: NEW.publishMode, outputDir: "publish", config: NEW.publishConfig, includeLibs: !!NEW.includeLibs, gui: !!NEW.gui },
+  });
+}
+function newSp() {
+  const n = NEW.name || "MyApp";
+  return "Project\n{\n    println( txt )\n    {\n        SystemPrintln( txt )\n    }\n    print( text )\n    {\n        SystemPrint( text )\n    }\n    _main_()\n    {\n        " + n + ".fun()\n    }\n    _before_()\n    {\n    }\n    _after_()\n    {\n    }\n}";
+}
+function newSl() {
+  const n = NEW.name || "MyApp";
+  return "class " + n + "\n{\n    static fun()\n    {\n        global.println(\"Hello from " + n + "\")\n    }\n}";
+}
+function renderNewTab() {
+  const fld = (id, label, val, type) =>
+    '<label class="fld"><span>' + esc(label) + '</span><input type="' + (type || "text") + '" data-new="' + id + '" value="' + esc(val ?? "") + '"></label>';
+  const sel = (id, label, val, opts) =>
+    '<label class="fld"><span>' + esc(label) + '</span><select data-new="' + id + '">' +
+    opts.map(o => '<option' + (val === o ? " selected" : "") + '>' + o + '</option>').join("") + '</select></label>';
+  const chk = (id, label, val) =>
+    '<label class="fld bool"><input type="checkbox" data-new="' + id + '"' + (val ? " checked" : "") + '><span>' + esc(label) + '</span></label>';
+  $("#newView").innerHTML =
+    '<div class="proj-head"><h2>✨ 新建工程</h2><span class="dir">' +
+    (S.mode === "fsa" ? "将写入所选文件夹：" + esc(S.rootName) + "/&lt;工程名&gt;/" : S.mode === "input" ? "只读模式：生成结果以下载方式交付" : "内置示例：生成结果以下载方式交付") +
+    '</span></div>' +
+    '<div class="grid2">' +
+      '<div>' +
+        '<div class="card"><h3>工程身份</h3><div class="form-grid">' +
+          fld("name", "工程名称", NEW.name) +
+          fld("desc", "工程描述", NEW.desc) +
+          chk("autoName", "名称同步模块名与源文件", NEW.autoName) +
+          sel("kind", "工程类型", NEW.kind, ["app", "module"]) +
+          fld("mainVersion", "主版本", NEW.mainVersion, "number") +
+          fld("subVersion", "次版本", NEW.subVersion, "number") +
+          fld("buildVersion", "修订号", NEW.buildVersion, "number") +
+        '</div></div>' +
+        '<div class="card"><h3>编译行为</h3><div class="form-grid">' +
+          sel("target", "目标架构", NEW.target, ["AnyCPU", "x86", "x64", "arm64", "wasm32"]) +
+          sel("optimizeLevel", "优化级别", NEW.optimizeLevel, ["0", "1", "2", "3"]) +
+          chk("optimize", "优化构建", NEW.optimize) +
+          chk("debug", "调试模式", NEW.debug) +
+          chk("requireSameNumericTypes", "数值类型严格检查", NEW.requireSameNumericTypes) +
+          chk("isAllowSystemMethodCall", "允许系统方法调用", NEW.isAllowSystemMethodCall) +
+          chk("isForceSpaceAfterSharp", "# 后必须空格", NEW.isForceSpaceAfterSharp) +
+        '</div></div>' +
+        '<div class="card"><h3>源文件</h3><div class="form-grid">' +
+          fld("sourceFile", "主源文件（留空 = 工程名.sl）", NEW.sourceFile) +
+          fld("group", "分组", NEW.group) +
+          fld("tag", "标签", NEW.tag) +
+          fld("priority", "优先级", NEW.priority, "number") +
+        '</div></div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="card"><h3>引用官方库</h3><div class="chips" id="newLibs">' +
+          PRESET_LIBS.map(l => '<span class="chip' + (NEW.libs.includes(l) ? " on" : "") + '" data-lib="' + l + '">' + l + '</span>').join("") +
+        '</div></div>' +
+        '<div class="card"><h3>导出与发布</h3><div class="form-grid">' +
+          fld("moduleName", "模块名（留空 = 工程名）", NEW.moduleName) +
+          fld("outputDir", "导出目录", NEW.outputDir) +
+          sel("format", "导出格式", NEW.format, ["binary", "binary+json"]) +
+          sel("publicExport", "public 导出级别", NEW.publicExport, ["none", "public", "extern"]) +
+          sel("publishMode", "发布产物形态", NEW.publishMode, ["exe", "slb", "both"]) +
+          sel("publishConfig", "构建配置", NEW.publishConfig, ["Debug", "Release"]) +
+          chk("includeLibs", "携带标准库", NEW.includeLibs) +
+          chk("gui", "GUI 程序", NEW.gui) +
+        '</div></div>' +
+        '<div class="card"><h3>生成预览</h3><div class="sp-preview">' +
+          '<div><p style="font-size:12px;color:var(--muted);margin-bottom:6px">' + esc(NEW.name) + '.jsonc</p><pre class="preview-pre" id="prevJsonc"></pre></div>' +
+          '<div><p style="font-size:12px;color:var(--muted);margin-bottom:6px">' + esc(NEW.name) + '.sp</p><pre class="preview-pre" id="prevSp"></pre></div>' +
+        '</div>' +
+        '<div class="save-bar"><button class="btn primary" id="btnCreate">🚀 创建工程</button>' +
+        '<button class="btn" id="btnDlJsonc">⬇ 下载 .jsonc</button><button class="btn" id="btnDlSp">⬇ 下载 .sp</button></div>' +
+      '</div>' +
+    '</div>';
+  const syncName = () => {
+    if (!NEW.autoName) return;
+    NEW.moduleName = NEW.name;
+    NEW.sourceFile = NEW.name + ".sl";
+    NEW.desc = NEW.desc && NEW.desc !== NEW.name + " project" ? NEW.desc : NEW.name + " project";
+  };
+  const refreshPrev = () => {
+    $("#prevJsonc").textContent = newJsonc();
+    $("#prevSp").textContent = newSp();
+  };
+  refreshPrev();
+  document.querySelectorAll("#newView [data-new]").forEach(inp => {
+    const k = inp.dataset.new;
+    const read = () => { NEW[k] = inp.type === "checkbox" ? inp.checked : (inp.type === "number" ? Number(inp.value || 0) : inp.value); };
+    inp.onchange = () => {
+      read();
+      /* 名称失焦时同步模块名/源文件到表单字段（不重建表单，避免打断点击） */
+      if (k === "name" && NEW.autoName) {
+        NEW.moduleName = NEW.name;
+        NEW.sourceFile = NEW.name + ".sl";
+        const mi = document.querySelector('#newView [data-new="moduleName"]');
+        const si = document.querySelector('#newView [data-new="sourceFile"]');
+        if (mi) mi.value = NEW.moduleName;
+        if (si) si.value = NEW.sourceFile;
+      }
+      if (k === "kind") NEW.executable = NEW.kind === "app";
+      refreshPrev();
+    };
+    if (inp.type === "text" || inp.type === "number") {
+      /* 输入过程实时更新预览，autoName 时同步回填模块名/源文件字段 */
+      inp.oninput = () => {
+        read();
+        if (k === "name" && NEW.autoName) {
+          NEW.moduleName = NEW.name;
+          NEW.sourceFile = NEW.name + ".sl";
+          const mi = document.querySelector('#newView [data-new="moduleName"]');
+          const si = document.querySelector('#newView [data-new="sourceFile"]');
+          if (mi) mi.value = NEW.moduleName;
+          if (si) si.value = NEW.sourceFile;
+        }
+        refreshPrev();
+      };
+    }
+  });
+  document.querySelectorAll("#newLibs .chip").forEach(ch => {
+    ch.onclick = () => {
+      const l = ch.dataset.lib;
+      const i = NEW.libs.indexOf(l);
+      if (i >= 0) NEW.libs.splice(i, 1); else NEW.libs.push(l);
+      ch.classList.toggle("on");
+      refreshPrev();
+    };
+  });
+  $("#btnDlJsonc").onclick = () => downloadText(NEW.name + ".jsonc", newJsonc());
+  $("#btnDlSp").onclick = () => downloadText(NEW.name + ".sp", newSp());
+  $("#btnCreate").onclick = createProject;
+}
+async function createProject() {
+  const n = (NEW.name || "").trim();
+  if (!n) { toast("请填写工程名称", "warn"); return; }
+  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) { toast("工程名称建议用字母/数字/下划线（作为模块名必须合法）", "warn"); }
+  const jsonc = newJsonc(), sp = newSp(), sl = newSl();
+  const srcFile = NEW.sourceFile || n + ".sl";
+  if (S.mode === "fsa" && S.root) {
+    try {
+      await writeFileIn(S.root, n, n + ".jsonc", jsonc);
+      await writeFileIn(S.root, n, n + ".sp", sp);
+      await writeFileIn(S.root, n, srcFile, sl);
+      await scanRoot2();
+      const pi = S.projects.findIndex(p => p.dir === n);
+      if (pi >= 0) selectProject(pi);
+      toast("工程已创建：" + n + "（.jsonc + .sp + " + srcFile + "）", "ok");
+    } catch (e) { toast("创建失败：" + e.message, "err"); }
+  } else {
+    downloadText(n + ".jsonc", jsonc);
+    downloadText(n + ".sp", sp);
+    downloadText(srcFile, sl);
+    toast("已下载三个文件，放到同一文件夹即可（" + n + ".jsonc / " + n + ".sp / " + srcFile + "）", "warn");
+  }
+}
+async function scanRoot2() {
+  S.flat.clear(); S.projects = [];
+  await walkFsa("", S.root, 0);
+  await scanAndBuild();
+}
+
+/* ============================================================
+ * 内置示例
+ * ============================================================ */
+async function loadDemo() {
+  S.flat.clear(); S.projects = []; S.sel = -1; S.expanded.clear();
+  const demoJsonc = `{
+  "project": { "name": "SLangDemo", "desc": "内置示例工程：四层框架演示（data/logic/ui）", "mainVersion": 0, "subVersion": 1, "buildVersion": 0 },
+  "source": { "root": "." },
+  // 显式编译清单：树里「编译清单」分组逐条显示存在性
+  "compileFiles": {
+    "files": [
+      { "path": "framework/data/AppData.sl", "group": "data", "tag": "framework", "ignore": false, "priority": 0 },
+      { "path": "framework/data/CatalogData.sl", "group": "data", "tag": "framework", "ignore": false, "priority": 0 },
+      { "path": "framework/logic/AppLogic.sl", "group": "logic", "tag": "framework", "ignore": false, "priority": 0 },
+      { "path": "framework/ui/MainUi.sl", "group": "ui", "tag": "framework", "ignore": false, "priority": 0 },
+      // 这条刻意指向不存在的文件，演示「缺失」红色状态
+      { "path": "framework/data/GhostData.sl", "group": "data", "tag": "framework", "ignore": false, "priority": 0 }
+    ]
+  },
+  "compileFilter": { "isAllGroup": true, "isAllTag": true },
+  "global": { "imports": [ "Std.Console" ] },
+  // 裸名 = 官方库（编译器解析）；带路径 = 本地模块（本页做存在性检查，RUtils 刻意缺失）
+  "references": [
+    { "path": "Core" },
+    { "path": "Std" },
+    { "path": "./lib/MathExt/MathExt.module.slb", "name": "MathExt" },
+    { "path": "./modules/RUtils/RUtils.module.slb", "name": "RUtils" }
+  ],
+  "export": { "moduleName": "SLangDemo", "outputDir": "out\\\\export", "publicExport": "public", "format": "binary+json", "executable": false, "versionMain": 0, "versionSub": 1, "versionPatch": 0, "includeMetadata": true },
+  "publish": { "mode": "exe", "outputDir": "publish", "config": "Release", "includeLibs": true, "gui": false }
+}`;
+  const demoFiles = [
+    "SLangDemo/SLangDemo.sp", "SLangDemo/SLangDemo.jsonc", "SLangDemo/SLangDemo.sl",
+    "SLangDemo/framework/data/AppData.sl", "SLangDemo/framework/data/CatalogData.sl",
+    "SLangDemo/framework/logic/AppLogic.sl", "SLangDemo/framework/ui/MainUi.sl",
+    "SLangDemo/lib/Core.module.slb", "SLangDemo/lib/Std.module.slb",
+    "SLangDemo/modules/MathExt/MathExt.module.slb",        /* 存在 */
+    "SLangDemo/modules/RUtils/RUtils.module.slb",          /* 刻意缺失，演示红色缺失态 */
+    "SLangDemo/tools/readme.md",
+    "OtherProj/OtherProj.sp", "OtherProj/OtherProj.sl",
+  ];
+  for (const f of demoFiles) S.flat.set(f, { kind: "file", file: null });
+  S.flat.get("SLangDemo/SLangDemo.jsonc").text = demoJsonc;
+  /* demo 代码文件内容（供代码编辑器演示） */
+  S.flat.get("SLangDemo/SLangDemo.sl").text = "class SLangDemo\n{\n    static fun()\n    {\n        global.println(\"Hello from SLangDemo\")\n    }\n}";
+  S.flat.get("SLangDemo/framework/data/AppData.sl").text = "class AppData\n{\n    // 数据层：应用状态\n    static appName = \"SLangDemo\"\n    static ready = false\n}";
+  S.flat.get("OtherProj/OtherProj.sp").text = "Project\n{\n    println( txt )\n    {\n        SystemPrintln( txt )\n    }\n    _main_()\n    {\n        OtherProj.fun()\n    }\n}";
+  S.flat.get("OtherProj/OtherProj.sl").text = "class OtherProj\n{\n    static fun()\n    {\n        global.println(\"OtherProj demo\")\n    }\n}";
+  for (const d of ["SLangDemo", "SLangDemo/framework", "SLangDemo/framework/data", "SLangDemo/framework/logic", "SLangDemo/framework/ui", "SLangDemo/lib", "SLangDemo/modules", "SLangDemo/modules/MathExt", "SLangDemo/modules/RUtils", "SLangDemo/tools", "OtherProj"])
+    S.flat.set(d, { kind: "dir" });
+  setMode("demo", "内置示例");
+  await scanAndBuild();
+  switchView("proj");
+  if (S.projects.length) selectProject(0);
+  toast("示例已加载（含 1 个刻意缺失的引用模块，用于演示存在性检查）", "ok");
+}
+
+/* ---------- 拖拽文件夹接入（第三种降级：webview 等无 FSA/目录选择的环境） ---------- */
+function setupDnd() {
+  document.addEventListener("dragover", e => e.preventDefault());
+  document.addEventListener("drop", async e => {
+    e.preventDefault();
+    const items = e.dataTransfer && e.dataTransfer.items;
+    if (!items || !items.length) return;
+    const files = [];
+    const walkEntry = (entry, path) => new Promise(res => {
+      if (!entry) return res();
+      if (entry.isFile) {
+        entry.file(f => { files.push({ file: f, webkitRelativePath: (path + "/" + f.name).replace(/^\/+/, "") }); res(); }, () => res());
+      } else if (entry.isDirectory) {
+        if (SKIP_DIRS.has(entry.name)) return res();
+        const rd = entry.createReader();
+        const readAll = () => rd.readEntries(async ents => {
+          if (!ents.length) return res();
+          const sub = path + "/" + entry.name;
+          for (const en of ents) await walkEntry(en, sub);
+          readAll();
+        }, () => res());
+        readAll();
+      } else res();
+    });
+    try {
+      const entries = [...items].map(i => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+      for (const en of entries) await walkEntry(en, "");
+      if (!files.length) { toast("未识别到拖入的文件夹内容", "warn"); return; }
+      toast("已读取拖入内容：" + files.length + " 个文件，扫描中…", "ok");
+      await connect(null, "input", files);
+    } catch (err) {
+      toast("拖拽读取失败：" + ((err && err.message) || err), "err");
+      console.error("dnd failed:", err);
+    }
+  });
+}
+
+/* ============================================================
+ * 本地 CLI 集成（桥接为 Windows 自带 PowerShell 脚本 cli-bridge.ps1，无需安装任何东西）
+ * ============================================================ */
+const BRIDGE_BASES = ["http://127.0.0.1:7788", "http://localhost:7788"];
+S.cli = { online: false, base: null, bridge: null, slangPath: null, spmPath: null, rootPath: localStorage.getItem("slang-pm-rootpath") || "" };
+function cliBase() { return S.cli.base || BRIDGE_BASES[0]; }
+async function probeCli(silent) {
+  for (const b of BRIDGE_BASES) {
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 1500);
+      const r = await fetch(b + "/health", { signal: ctl.signal });
+      clearTimeout(t);
+      const d = await r.json();
+      if (d.ok) { S.cli.base = b; S.cli.online = true; S.cli.bridge = d.bridge || "unknown"; S.cli.slangPath = d.slangPath; S.cli.spmPath = d.spmPath; break; }
+    } catch (e) { /* 尝试下一个基地址 */ }
+  }
+  if (!S.cli.base) S.cli.online = false;
+  const b = $("#cliBadge");
+  b.textContent = S.cli.online ? "CLI ● 在线" : "CLI ○ 离线";
+  b.className = "btn small " + (S.cli.online ? "" : "danger");
+  b.title = S.cli.online ? "slang = " + S.cli.slangPath : "离线：双击「启动CLI桥接.ps1」（Windows 自带 PowerShell，无需安装任何东西），然后点击重试";
+  if (!silent) toast(S.cli.online ? "CLI 桥接已连接：slang = " + S.cli.slangPath : "CLI 桥接未启动：双击「启动CLI桥接.ps1」即可（Windows 自带，无需安装）", S.cli.online ? "ok" : "warn");
+  updateDiagCli();
+  if (S.view === "proj" && S.tab === "overview") { const p = curProj(); if (p) renderOverview(p); }
+}
+function updateDiagCli() {
+  const el = $("#diagCli");
+  if (!el) return;
+  const isWin = /Windows/i.test(navigator.userAgent);
+  const bridgeName = S.cli.bridge === "slang-pm-c99" ? "C99 命令服务 slpm-server.exe" : "PowerShell 桥接";
+  el.textContent = "CLI 集成：" + (isWin ? "✓ Windows（本地宿主无需安装：优先用 C99 命令服务，PowerShell 桥接兜底）" : "✗ 非 Windows 环境，CLI 集成不可用") +
+    " · " + bridgeName + (S.cli.online ? " ✓ 已连接" : " ✗ 未启动（双击 slpm-server.exe 或「启动CLI桥接.ps1」即可）");
+}
+function dockPrint(text, cls) {
+  document.body.classList.add("dock-open");
+  $("#cliToggle").textContent = "收起 ▾";
+  const o = $("#cliOut");
+  const empty = o.querySelector(".cli-empty");
+  if (empty) empty.remove();
+  if (cls) o.insertAdjacentHTML("beforeend", '<span class="' + cls + '">' + esc(text) + '</span>');
+  else o.insertAdjacentText("beforeend", text);
+  o.scrollTop = o.scrollHeight;
+}
+/* 服务端文件/目录存在性校验（根目录、工程定位、产物探测共用） */
+async function remoteExists(path) {
+  try {
+    const r = await fetch(cliBase() + "/exists", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }) });
+    const d = await r.json();
+    return !!d.exists;
+  } catch (e) { return false; }
+}
+/* 根目录规范化：去首尾空白/引号、剥离 file://、斜杠统一、去尾分隔符 */
+function normRootPath(v) {
+  if (!v) return "";
+  let s = String(v).trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+  if (/^file:\/\//i.test(s)) {
+    s = s.replace(/^file:\/\/\/?/i, "");
+    try { s = decodeURIComponent(s); } catch (e) {}
+    if (!/^[A-Za-z]:/.test(s) && s[0] === "/") s = s.slice(1);
+  }
+  s = s.replace(/\//g, "\\").replace(/\\+$/, "");
+  if (s.length === 2 && s[1] === ":") s += "\\";
+  return s;
+}
+function isAbsWinPath(s) { return /^[A-Za-z]:\\/.test(s) || /^\\\\[^\\]+\\[^\\]+/.test(s); }
+
+/* 取 CLI 根目录（工作目录基准）。force=true 时弹窗重设；值会被规范化并经服务端 /exists 校验 */
+async function requireRootPath(force) {
+  if (!force && S.cli.rootPath) {
+    if (S.cli.rootPathOk) return S.cli.rootPath;
+    if (await remoteExists(S.cli.rootPath + "\\.")) { S.cli.rootPathOk = true; return S.cli.rootPath; }
+    dockPrint("[根目录失效] " + S.cli.rootPath + " 不存在，请重新设置\n", "err");
+    S.cli.rootPath = "";
+    try { localStorage.removeItem("slang-pm-rootpath"); } catch (e) {}
+  }
+  const cur = S.cli.rootPath || (S.rootName && /^[A-Za-z]:/.test(S.rootName) ? S.rootName : "") || "";
+  const v = await askModal("设置 CLI 根目录（命令工作目录）",
+    "CLI 命令在该绝对路径下执行；需与「扫描目录」一致，或为其上级目录。示例：D:\\project\\test\\slang", cur);
+  if (v === null) return force ? (S.cli.rootPath || null) : null;
+  const n = normRootPath(v);
+  if (!n || !isAbsWinPath(n)) { toast("根目录必须是绝对路径，例如 D:\\project\\test\\slang", "err"); return null; }
+  if (!(await remoteExists(n + "\\."))) { toast("目录不存在：" + n, "err"); return null; }
+  S.cli.rootPath = n; S.cli.rootPathOk = true;
+  try { localStorage.setItem("slang-pm-rootpath", n); } catch (e) {}
+  return n;
+}
+async function setCliRoot() {
+  const r = await requireRootPath(true);
+  if (r) { toast("CLI 根目录已设为 " + r, "ok"); dockPrint("[根目录] " + r + "\n", "okc"); }
+}
+
+/* 定位工程真实目录：扫描树里的 spRel 相对「扫描目录」，而 CLI 根目录是另一套绝对路径——
+   这里按 root+dir / root / root+扫描目录名+dir 依次用服务端 /exists 校验，返回可直接执行的 {dir, sp} */
+async function resolveProj(p, retried) {
+  const root = await requireRootPath();
+  if (!root) return null;
+  const spName = p.spRel.split("/").pop();
+  const sub = p.dir ? "\\" + p.dir.split("/").join("\\") : "";
+  const dirs = [];
+  const add = (d) => { if (d && dirs.indexOf(d) < 0) dirs.push(d); };
+  add(root + sub);
+  add(root);
+  if (S.rootName && !/[/\\:]/.test(S.rootName)) { add(root + "\\" + S.rootName + sub); add(root + "\\" + S.rootName); }
+  for (const d of dirs) {
+    if (await remoteExists(d + "\\" + spName)) return { dir: d, sp: spName, root };
+  }
+  /* 首次失败：直接引导改根目录并重试一次（预填扫描目录名，浏览器不暴露扫描目录绝对路径） */
+  if (!retried) {
+    dockPrint("[定位失败] CLI 根目录 " + root + " 下找不到 " + p.spRel + " —— 请把根目录改为扫描目录的绝对路径" +
+      (S.rootName ? "（扫描目录名：" + S.rootName + "）" : "") + "\n", "err");
+    const r = await requireRootPath(true);
+    if (r && r !== root) return resolveProj(p, true);
+  }
+  dockPrint("[定位失败] 在 CLI 根目录 " + root + " 下找不到 " + p.spRel + "\n已尝试：\n" +
+    dirs.map(d => "  ✗ " + d + "\\" + spName).join("\n") +
+    "\n[提示] CLI 根目录需与扫描目录一致（或为其上级）；点「📂 设置 CLI 根目录」修改。\n", "err");
+  toast("CLI 根目录与扫描目录不一致，找不到 " + p.spRel, "err");
+  return null;
+}
+
+async function runCli(argv, opts) {
+  opts = opts || {};
+  if (!S.cli.online) { toast("CLI 桥接离线：请先运行「启动CLI桥接.ps1」", "warn"); return null; }
+  const cwd = opts.cwd || await requireRootPath();
+  if (!cwd) return null;
+  const cmdLine = argv.join(" ");
+  dockPrint("$ " + cmdLine + "  [cwd=" + cwd + "]\n", "cmdline");
+  const cc = $("#cliCmd");
+  cc.textContent = cmdLine; cc.classList.remove("cli-empty");
+  let d;
+  try {
+    const r = await fetch(cliBase() + "/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ argv, cwd, timeoutSec: opts.timeoutSec || 90 }) });
+    d = await r.json();
+  } catch (e) { dockPrint("[桥接通信失败] " + e.message + "\n", "err"); return null; }
+  if (d.error) { dockPrint("[错误] " + d.error + "\n", "err"); toast(d.error, "err"); return d; }
+  if (d.stdout) dockPrint(d.stdout + "\n");
+  if (d.stderr) dockPrint(d.stderr + "\n", d.exitCode === 0 ? "" : "err");
+  dockPrint("[exit " + d.exitCode + (d.timedOut ? " · 超时终止" : "") + "] 耗时 " + d.durationMs + "ms\n", d.exitCode === 0 ? "okc" : "err");
+  return d;
+}
+async function rescanNow() {
+  if (S.mode === "fsa" && S.root) await scanRoot2();
+  else await scanAndBuild();
+  renderTree(); renderScanStats();
+}
+/* 缺失引用修复单条：优先编译扫描树中的同名源工程；找不到则 spm install 下载；产物不在引用路径时自动复制 */
+async function fixOneRef(p, r) {
+  const name = r.name || stemOf(normPath(r.path).split("/").pop()).split(".")[0];
+  const src = S.projects.find(pp => (((pp.config.export || {}).moduleName) === name) || (pp.name === name && pp.spRel));
+  let ok = false;
+  if (src) {
+    const t = await resolveProj(src);
+    if (!t) return false;
+    dockPrint("→ 引用 " + r._path + "：找到源工程 " + (src.dir || "./") + src.name + "，编译中…\n");
+    const d = await runCli(["slang", "compile", t.sp], { timeoutSec: 180, cwd: t.dir });
+    ok = !!(d && d.exitCode === 0);
+  } else {
+    dockPrint("→ 引用 " + r._path + "：未找到同名源工程，尝试 spm install " + name + " …\n");
+    const d = await runCli(["spm", "install", name], { timeoutSec: 300 });
+    ok = !!(d && d.exitCode === 0);
+  }
+  await rescanNow();
+  const expected = resolveRel(p.dir, r._path);
+  let e = S.flat.get(expected);
+  if (e && e.kind === "file") return true;
+  if (ok && src) {
+    /* 产物已编译但不在引用路径 → 自动复制到引用位置 */
+    const mod = ((src.config.export || {}).moduleName) || src.name;
+    const outDir = normPath((src.config.export || {}).outputDir || "out/export");
+    const base = src.dir ? src.dir + "/" : "";
+    const cands = [
+      base + outDir + "/" + mod + "/" + mod + ".module.slb",
+      base + outDir + "/" + mod + ".module.slb",
+      base + outDir + "/" + mod + "/" + mod + ".module.json",
+    ];
+    const found = cands.map(c => S.flat.get(c)).find(x => x && x.kind === "file");
+    if (found && found.handle) {
+      try {
+        const file = await found.handle.getFile();
+        const segs = normPath(r._path).split("/");
+        const fname = segs.pop();
+        let dh = p.dirHandle;
+        for (const s of segs) dh = await dh.getDirectoryHandle(s, { create: true });
+        const fh = await dh.getFileHandle(fname, { create: true });
+        const w = await fh.createWritable(); await w.write(await file.arrayBuffer()); await w.close();
+        S.flat.set(expected, { kind: "file", handle: fh });
+        dockPrint("  产物已复制到引用路径 ✓\n", "okc");
+      } catch (err) { dockPrint("  复制产物失败：" + err.message + "\n", "err"); }
+    } else {
+      dockPrint("  已编译完成，但未定位到产物文件，请检查引用路径\n", "err");
+    }
+  }
+  e = S.flat.get(resolveRel(p.dir, r._path));
+  return !!(e && e.kind === "file");
+}
+async function fixRef(i) {
+  const p = curProj(); if (!p || !p.checks) return;
+  const r = p.checks.rr[i]; if (!r) return;
+  if (S.mode !== "fsa") { toast("修复需要读写模式：请用 Chrome/Edge 打开文件夹后使用", "warn"); return; }
+  if (!S.cli.online) { toast("CLI 桥接离线：请先运行「启动CLI桥接.ps1」", "warn"); return; }
+  const cwd = await requireRootPath(); if (!cwd) return;
+  const okFix = await fixOneRef(p, r);
+  runChecks(p); renderAll(); switchTab("refs");
+  toast(okFix ? "修复成功：引用文件已就位 ✓" : "修复未成功，请查看底部 CLI 终端输出", okFix ? "ok" : "err");
+}
+/* 环境修复：1) 探测/校准 slang.exe 位置（含部署父目录） 2) 逐个修复全部缺失引用 */
+async function fixEnvironment(p) {
+  if (!p || !p.checks) return;
+  if (S.mode !== "fsa") { toast("环境修复需要读写模式：请用 Chrome/Edge 打开文件夹后使用", "warn"); return; }
+  if (!S.cli.online) { toast("CLI 桥接离线：请先运行「启动CLI桥接.ps1」", "warn"); return; }
+  const cwd = await requireRootPath(); if (!cwd) return;
+  dockPrint("══════ 环境修复开始：" + p.name + " ══════\n", "cmdline");
+  const slangPath = await cliDetectSlangCore(cwd);
+  if (!slangPath) { toast("未找到可用的 slang.exe，修复中止。请确认部署目录（如 D:\\project\\test\\slang）后重试", "err"); return; }
+  const missRefs = p.checks.rr.filter(r => r._local && !r._exists);
+  dockPrint("缺失引用 " + missRefs.length + " 个，开始逐个修复…\n");
+  let fixed = 0;
+  for (const r of missRefs) { if (await fixOneRef(p, r)) fixed++; }
+  await rescanNow(); runChecks(p);
+  const missFiles = p.checks.cf.filter(f => !f._exists && !f.ignore);
+  const allOk = fixed === missRefs.length;
+  dockPrint("══════ 环境修复结束：引用 " + fixed + "/" + missRefs.length + " 已就位；缺失编译文件 " + missFiles.length + " 个（无源可自动修复）══════\n", allOk ? "okc" : "err");
+  toast(allOk && !missFiles.length ? "环境修复完成：所有关联路径已就位 ✓" : "环境修复结束：仍存在缺失项，详见 CLI 终端", allOk && !missFiles.length ? "ok" : "warn");
+  renderAll();
+}
+/* slang.exe 探测：工程根目录及其父目录 + 常见部署位置，命中即校准桥接 */
+async function cliDetectSlangCore(cwd) {
+  let d;
+  try {
+    const r = await fetch(cliBase() + "/detect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roots: [cwd] }) });
+    d = await r.json();
+  } catch (e) { dockPrint("[探测失败] " + e.message + "\n", "err"); return null; }
+  dockPrint("🔎 slang.exe 位置探测：\n");
+  (d.candidates || []).forEach(c => dockPrint("  " + (c.exists ? "✓" : "✗") + " " + c.path + "\n", c.exists ? "okc" : ""));
+  if (d.found) {
+    if (d.found !== S.cli.slangPath) {
+      try {
+        const r2 = await fetch(cliBase() + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slangPath: d.found }) });
+        const d2 = await r2.json();
+        if (d2.ok) { S.cli.slangPath = d2.slangPath; S.cli.spmPath = d2.spmPath; $("#cliBadge").title = "slang = " + d2.slangPath; }
+      } catch (e) {}
+    }
+    dockPrint("本会话使用 slang：" + S.cli.slangPath + "\n", "okc");
+    return S.cli.slangPath;
+  }
+  return null;
+}
+async function cliDetectSlang() {
+  if (!S.cli.online) { toast("CLI 桥接离线：请先运行「启动CLI桥接.ps1」", "warn"); return; }
+  const cwd = await requireRootPath(); if (!cwd) return;
+  const f = await cliDetectSlangCore(cwd);
+  toast(f ? "slang.exe 已校准：" + f : "未找到 slang.exe（已探测工程父目录与常见部署位置）", f ? "ok" : "err");
+}
+/* 优化级别透传：jsonc compile.optimizeLevel（0~3；1 = CLI 缺省不传旗标；编译器经 -O<n> 消费） */
+function optArgs(p) {
+  const n = +((p.config.compile || {}).optimizeLevel ?? NaN);
+  return (n >= 0 && n <= 3 && n !== 1) ? ["-O" + n] : [];
+}
+/* 运行入口透传：jsonc source.entryFile 选「测试入口」→ CLI -t（C VM 执行 Project._test_ 而非 _main_） */
+function entryArgs(p) {
+  return ((p.config.source || {}).entryFile === "Test.sl") ? ["-t"] : [];
+}
+async function cliProjectAction(kind, p) {
+  if (kind === "detect") return cliDetectSlang();
+  if (kind === "root") return setCliRoot();
+  if (kind === "fixenv") return fixEnvironment(p);
+  const t = await resolveProj(p);
+  if (!t) return;
+  /* 运行/调试 = 异步长驻进程：立即返回 pid，输出流式回传，可 ⏹ 终止 */
+  if (kind === "run") {
+    const pid = await cliStart(["slang", t.sp, ...optArgs(p), ...entryArgs(p)], "运行 " + p.name, { cwd: t.dir });
+    if (pid) toast("已启动运行（pid " + pid + "），输出实时显示在 CLI 终端", "ok");
+    return;
+  }
+  if (kind === "debug") {
+    /* 一体化调试：slang <工程> --export-mode output --debug-server=9900
+       （编译 + SLDP 服务一步到位；实测裸工程须带 --export-mode output|temp 调试旗标才生效，进程长驻等待 DAP 附加，⏹ 可终止） */
+    const pid = await cliStart(["slang", t.sp, ...optArgs(p), ...entryArgs(p), "--export-mode", "output", "--debug-server=9900"], "调试 " + p.name, { cwd: t.dir });
+    if (pid) {
+      dockPrint("[调试] 编译完成后 SLDP 服务监听 127.0.0.1:9900（VSCode DAP 附加用），点 ⏹ 终止会话\n", "okc");
+      toast("调试已启动（pid " + pid + "）：9900 端口等待 DAP 附加", "ok");
+    }
+    return;
+  }
+  if (kind === "publish") {
+    /* 发布按 jsonc publish.mode 出产物（exe/both/slb）。
+       exe/both 形态要打包 Linux C VM 宿主模板，部署版 slang（repoRoot 不可达）找不到会 FAIL→exit 1；
+       dev 树 slang（out\cli-release）能定位 Linux 模板，实测 exit 0 + exe 产出。
+       故 exe/both 时临时把会话 slang 切到 dev 版发布，完成后还原；无 dev 版时降级继续并提示。 */
+    const mode = ((p.config.publish || {}).mode) || "exe";
+    let swapped = null;
+    if ((mode === "exe" || mode === "both") && S.cli.slangPath && !/cli-release\\slang\.exe$/i.test(S.cli.slangPath)) {
+      const DEV = "D:\\project\\lang\\SlangAllInOne\\out\\cli-release\\slang.exe";
+      if (await remoteExists(DEV)) {
+        try { swapped = (await (await fetch(cliBase() + "/health")).json()).slangPath; } catch (e) {}
+        const r = await (await fetch(cliBase() + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slangPath: DEV }) })).json();
+        if (!r || !r.ok) swapped = null;
+        else dockPrint("[发布] exe/both 形态需要 Linux 宿主模板（部署版无 dev 树），本次用 dev slang 发布，完成后还原会话 slang\n", "warnc");
+      } else {
+        dockPrint("[发布] 未找到 dev slang（" + DEV + "），exe/both 形态可能因缺 Linux 宿主模板 exit 1——Windows 产物（exe/slb）不受影响\n", "warnc");
+      }
+    }
+    const d = await runCli(["slang", "publish", t.sp, ...optArgs(p)], { timeoutSec: 300, cwd: t.dir });
+    if (swapped) {
+      try { await fetch(cliBase() + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slangPath: swapped }) }); } catch (e) {}
+    }
+    const out = document.querySelector("#cliOut").innerText;
+    const okArtifacts = /\[OK\]\s+(exe|slb|linux):/.test(out);
+    if (d && d.exitCode === 0) toast("发布完成（" + mode + " 形态，exit 0），产物在工程 publish\\release\\", "ok");
+    else if (d && okArtifacts) toast("发布完成（产物已产出；exit " + d.exitCode + " 仅因 Linux 宿主模板缺失，Windows 产物不受影响）", "warn");
+    else if (d) toast("发布异常（exit " + d.exitCode + "），详见 CLI 终端", "err");
+    return;
+  }
+  const argv = { compile: ["slang", "compile", t.sp, ...optArgs(p)], test: ["slang", "test", t.sp, ...optArgs(p)] }[kind];
+  if (!argv) return;
+  const d = await runCli(argv, { timeoutSec: 300, cwd: t.dir });
+  if (d && d.exitCode === 0) toast({ compile: "编译完成", test: "测试完成" }[kind] + "（exit 0）", "ok");
+  else if (d) toast("命令异常退出（exit " + d.exitCode + "），详见 CLI 终端", "err");
+}
+
+/* 异步进程：/start 启动 → /poll 流式回传 → /kill 终止 */
+S.cli.jobs = {};
+S.cli.pollTimer = null;
+async function cliStart(argv, label, opts) {
+  opts = opts || {};
+  if (!S.cli.online) { toast("CLI 服务离线：请先双击 slpm-server.exe", "warn"); return null; }
+  const cwd = opts.cwd || await requireRootPath();
+  if (!cwd) return null;
+  const cmdLine = argv.join(" ");
+  dockPrint("$ " + cmdLine + "  [异步启动] [cwd=" + cwd + "]\n", "cmdline");
+  const cc = $("#cliCmd");
+  cc.textContent = cmdLine; cc.classList.remove("cli-empty");
+  let d;
+  try {
+    const r = await fetch(cliBase() + "/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ argv, cwd }) });
+    d = await r.json();
+  } catch (e) { dockPrint("[服务通信失败] " + e.message + "\n[提示] 若服务已在运行仍报此错，多为浏览器拦截了 file:// 页面访问本机 127.0.0.1（Edge/Chrome 的本地网络限制）——请确认 slpm-server.exe 为最新版本（预检带 Access-Control-Allow-Private-Network 头），或改用系统 Chrome/Edge 最新版重试\n", "err"); return null; }
+  if (d.error) { dockPrint("[错误] " + d.error + "\n", "err"); toast(d.error, "err"); return null; }
+  S.cli.jobs[d.pid] = { label, lastOut: 0, lastErr: 0, t0: Date.now() };
+  dockPrint("[pid " + d.pid + "] 已启动，运行中…\n", "okc");
+  startJobPolling();
+  updateKillBtn();
+  return d.pid;
+}
+function startJobPolling() {
+  if (S.cli.pollTimer) return;
+  S.cli.pollTimer = setInterval(pollJobs, 800);
+}
+async function pollJobs() {
+  const pids = Object.keys(S.cli.jobs);
+  if (!pids.length) { clearInterval(S.cli.pollTimer); S.cli.pollTimer = null; return; }
+  for (const pid of pids) {
+    const job = S.cli.jobs[pid];
+    let d;
+    try {
+      const r = await fetch(cliBase() + "/poll", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pid: +pid }) });
+      d = await r.json();
+    } catch (e) { continue; }
+    if (d.error) { dockPrint("[pid " + pid + " 回询失败] " + d.error + "\n", "err"); delete S.cli.jobs[pid]; updateKillBtn(); continue; }
+    const so = d.stdout || "";
+    if (so) dockPrint(so);
+    const se = d.stderr || "";
+    if (se) dockPrint(se, "err");
+    if (!d.running) {
+      dockPrint("[exit " + d.exitCode + "] " + job.label + " 结束，耗时 " + (Date.now() - job.t0) + "ms\n", d.exitCode === 0 ? "okc" : "err");
+      toast(job.label + " 结束（exit " + d.exitCode + "）", d.exitCode === 0 ? "ok" : "warn");
+      delete S.cli.jobs[pid];
+      updateKillBtn();
+    }
+  }
+}
+async function cliKill() {
+  const pids = Object.keys(S.cli.jobs);
+  if (!pids.length) { toast("当前没有正在运行的进程", "warn"); return; }
+  for (const pid of pids) {
+    try { await fetch(cliBase() + "/kill", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pid: +pid }) }); } catch (e) {}
+    dockPrint("[pid " + pid + "] 已发送终止指令（Job 整树击杀）\n", "cmdline");
+  }
+  toast("已终止 " + pids.length + " 个进程", "ok");
+}
+function updateKillBtn() {
+  const b = $("#cliKill");
+  if (b) b.classList.toggle("hidden", Object.keys(S.cli.jobs).length === 0);
+}
+/* 快速调试 / 运行按钮排 */
+function renderQuickbar(p) {
+  const qb = $("#quickbar");
+  if (!p) { qb.classList.add("hidden"); return; }
+  qb.classList.remove("hidden");
+  const miss = p.checks ? (p.checks.missF + p.checks.missR) : 0;
+  qb.innerHTML = '<span class="qb-label">快速调试 / 运行</span>' +
+    '<button class="btn small" data-q="compile" title="slang compile &lt;工程&gt;">⚙ 编译</button>' +
+    '<button class="btn small primary" data-q="run" title="slang &lt;工程&gt;（编译 + 运行一体化，异步流式输出）">▶ 编译并运行</button>' +
+    '<button class="btn small" data-q="debug" title="slang &lt;工程&gt; --export-mode output --debug-server=9900（编译 + SLDP 调试服务一步到位，⏹ 终止）">🐞 调试运行</button>' +
+    '<button class="btn small" data-q="test" title="slang test &lt;工程&gt;">🧪 测试</button>' +
+    '<button class="btn small" data-q="publish" title="slang publish &lt;工程&gt;（按 jsonc publish.mode：exe/both/slb；exe 形态自动切 dev slang，产物在 publish\\release\\）">📦 发布</button>' +
+    '<span class="qb-sep"></span>' +
+    '<button class="btn small" data-q="detect" title="探测并校准 slang.exe 位置（工程父目录 / 部署目录）">🔎 检查 CLI</button>' +
+    '<button class="btn small" data-q="fixenv" title="环境修复：校准 slang.exe + 修复全部缺失关联路径">🔧 环境修复' + (miss ? " (" + miss + ")" : "") + '</button>';
+  qb.querySelectorAll("[data-q]").forEach(b => { b.onclick = () => cliProjectAction(b.dataset.q, p); });
+}
+
+/* ============================================================
+ * 顶栏事件 / 启动
+ * ============================================================ */
+$("#btnOpen").onclick = openFolder;
+$("#btnOpen2").onclick = openFolder;
+$("#btnDemo").onclick = loadDemo;
+$("#btnRescan").onclick = async () => {
+  if (S.mode === "fsa" && S.root) {
+    try {
+      let st = await S.root.queryPermission({ mode: "readwrite" });
+      if (st !== "granted") st = await S.root.requestPermission({ mode: "readwrite" });
+      if (st !== "granted") { toast("未获得该文件夹的读写授权，请重新打开", "warn"); return; }
+      await scanRoot2();
+      renderTree(); renderScanStats();
+      if (S.view === "proj") renderProject();
+      toast("已重新扫描：" + S.projects.length + " 个工程，" + countFiles() + " 个文件", "ok");
+    } catch (e) { toast("重新扫描失败：" + e.message, "err"); }
+  } else if (S.mode) {
+    await scanAndBuild(); renderTree(); renderScanStats();
+    if (S.view === "proj") renderProject();
+    toast("已重新检查", "ok");
+  } else {
+    toast("当前没有已打开的文件夹：请先「📂 打开工程文件夹」或点「🧪 加载内置示例」", "warn");
+  }
+};
+$("#btnRescan2").onclick = () => $("#btnRescan").click();
+$("#btnCollapse").onclick = () => { S.expanded.clear(); renderTree(); };
+$("#btnExpand").onclick = () => { S.flat.forEach((v, p) => { if (v.kind === "dir") S.expanded.add(p); }); renderTree(); };
+$("#cliBadge").onclick = () => probeCli(false);
+$("#cliClear").onclick = () => { $("#cliOut").innerHTML = '<span class="cli-empty">已清空</span>'; };
+$("#cliKill").onclick = () => cliKill();
+function toggleDock() {
+  const open = document.body.classList.toggle("dock-open");
+  $("#cliToggle").textContent = open ? "收起 ▾" : "展开 ▴";
+}
+$("#cliToggle").onclick = toggleDock;
+$("#cliDockBtn").onclick = toggleDock;
+$("#btnNew").onclick = () => switchView("new");
+$("#btnResume").onclick = async () => {
+  const h = await idbGet("root");
+  if (!h) return;
+  try {
+    let perm = await h.queryPermission({ mode: "readwrite" });
+    if (perm !== "granted") perm = await h.requestPermission({ mode: "readwrite" });
+    if (perm === "granted") await connect(h, "fsa");
+    else toast("未获得该文件夹的读写授权", "warn");
+  } catch (e) { toast("恢复失败：" + e.message, "err"); }
+};
+(async function init() {
+  setupDnd();
+  probeCli(true);
+  /* 环境诊断：让用户看到当前浏览器支持什么 */
+  try {
+    const idbOk = await (async () => { try { await idbSet("__t", 1); return true; } catch (e) { return false; } })();
+    const fsaOk = typeof window.showDirectoryPicker === "function";
+    const dirOk = "webkitdirectory" in HTMLInputElement.prototype;
+    $("#diag").textContent = "环境诊断：文件系统读写 API " + (fsaOk ? "✓" : "✗") + " · 目录选择 " + (dirOk ? "✓" : "✗") +
+      " · IndexedDB " + (idbOk ? "✓" : "✗") +
+      (!fsaOk ? "（当前浏览器不支持读写本地文件夹，仅可浏览/检查；保存与新建将下载文件）" : "");
+  } catch (e) { /* 忽略诊断失败 */ }
+  const h = await idbGet("root");
+  if (h && h.name) {
+    try {
+      const st = await h.queryPermission({ mode: "readwrite" });
+      if (st === "granted") {
+        /* 权限仍在：直接自动恢复上次文件夹，无需再选 */
+        await connect(h, "fsa");
+        return;
+      }
+      /* 权限已失效：显示一键恢复按钮（点击即请求授权） */
+      $("#resumeBox").classList.remove("hidden");
+      $("#btnResume").textContent = "🔑 恢复上次文件夹：" + h.name + "（点击授权）";
+    } catch (e) { /* 句柄失效则走欢迎页 */ }
+  }
+  switchView("welcome");
+})();
+</script>
+</body>
+</html>

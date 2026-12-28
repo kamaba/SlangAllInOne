@@ -457,3 +457,117 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
 - 本期验证全部为离屏 FBO/GDI 位图通道；真实交互窗口的 GL 呈现随 P2
   Qt6 桥（QOpenGLWidget）一起验证。
 
+## 9. P2 SLangQT 真实 Qt6 后端 Mac arm64 移植与验证（2026-12-28）
+
+### 9.1 环境与构建
+
+- Homebrew **Qt 6.12.1 arm64**（`/opt/homebrew/opt/qt`；Homebrew 拆分
+  formula，otool 实际依赖名落在 `opt/qtbase`、`opt/qtsvg`、`opt/qttools`）。
+- 固化脚本 `package/dist/build-macos-qt.sh`（`package/` 不入库）：
+  `clang -std=c11` 编 `slang_qt.c`、`clang++ -std=c++17` 编
+  `slang_qt_qt.cpp`（无 Q_OBJECT、无需 moc），链接 17 个 framework
+  （QtCore/QtGui/QtWidgets/QtNetwork/QtSql/QtSvg/QtSvgWidgets/QtOpenGL/
+  QtOpenGLWidgets/QtPrintSupport/QtXml/QtConcurrent/QtTest/QtUiTools/
+  QtHelp/QtDBus/QtDesigner）+ 系统 `-framework OpenGL`（QOpenGL* 裸 GL
+  符号必需），`-Wl,-rpath,/opt/homebrew/opt/qt/lib`，install name
+  `@loader_path/slang_qt.dylib`，ad-hoc 重签并清 quarantine。产物
+  ~398KB arm64 Mach-O，`nm -gU` 573 个 `slqt_*` 导出。
+- 部署 6 个目录，每目录同内容双名 `slang_qt.dylib`+`slang_qt.dll`：
+  `package/mac-debug/bin/modules/SLangQT`、
+  `package/mac-debug/bin/lib/macos`、`package/mac-release/lib/macos`、
+  QTTest/ImageQtTest 的 `modules/SLangQT`、`out/export/SLangQT`。
+
+### 9.2 源码移植（仅平台耦合点，约 2800 行 Qt 后端逻辑零改动）
+
+- `slang_qt_qt.cpp`：非 Win 段补 `<dlfcn.h>/<sys/stat.h>`；
+  `slqt_be_dll_dir()` 用 `dladdr` 取自镜像目录；
+  `slqt_be_platform_dir()` 拼 `<dll_dir>/plugins/platforms` 并 `stat`
+  判目录；`slqt_be_app_create()` 用 `getenv("QT_QPA_PLATFORM_PLUGIN_PATH")`
+  + `setenv` 注入插件路径；QApplication 构造后仅当 `<dll_dir>/plugins`
+  真实存在才 `addLibraryPath`。
+- `slang_qt.c`：非 Win 版 `slqt_self_dir()`/`slqt_runtime_dir_sl()`
+  基于 `dladdr`；`slqt_module_available_sl()` 把 Windows 名
+  `Qt6Xxx.dll`（含 Debug `d` 后缀）映射为 framework basename `QtXxx`，
+  在 `_dyld_image_count()` 镜像表按 basename 精确匹配，并以
+  `dlopen(name, RTLD_NOW|RTLD_NOLOAD)` 兜底。14 个可选模块在 mac 构建
+  中全部直接链接（非 delayload），dlopen 主库后均已 resident，故
+  QTTest 模块矩阵 **14/14 OK**。
+
+### 9.3 Front 导出坑与运行约定
+
+- `QT.jsonc`/`ProjectTest.jsonc` 的 `outputDir` 是 Windows 反斜杠串，
+  mac Front 把 `..\..\..\..\out\export` 当字面目录名（在工程目录下生成
+  含反斜杠的异常目录）；`-o` 不覆盖 jsonc。解法：生成临时 jsonc 把
+  `outputDir` 改成绝对导出目录，编译后删除临时文件。SLangQT 模块产物
+  `out/export/SLangQT/SLangQT.slb`（271389B），QTTest/ImageQtTest/
+  mac-debug 模块槽各放 `SLangQT.module.slb` 副本。
+- 无头运行：`QT_QPA_PLATFORM=offscreen`
+  `QT_QPA_PLATFORM_PLUGIN_PATH=/opt/homebrew/share/qt/plugins/platforms`；
+  VM 经管道直跑遇到挂起会因 stdout 全缓冲只剩 banner，统一用 pty +
+  硬超时：
+  `perl -e 'alarm shift; exec @ARGV' 200 script -q /tmp/x.ts <vm>
+  --force-run run <abs.slb>`，事后 `tr -d '\r'` 读 typescript。
+
+### 9.4 本机特有的精确路径 dlopen 阻塞（已绕过，非产品缺陷）
+
+- 现象：FFI 候选1 对**精确路径**
+  `SLangCore/test/Other/QTTest/modules/SLangQT/slang_qt.dll` 的 dlopen
+  稳定挂起（0 CPU、STATE SN；`sample` 主线程在
+  `dyld4::APIs::dlopen → Loader::mapSegments → fcntl`；lsof 仅映射该文件，
+  一个 Qt framework 都未映射）。同内容/inode 复制到 `/tmp`、同目录改名
+  `zzz.dll`、`modules/qtprobe/`、`modules/SLangQT2/` 均在 0.6s 内成功；
+  换新 inode/重建目录后精确路径仍挂。清 `com.apple.quarantine`、沙箱
+  内外、`env -u DYLD_*` 均复现；`log show` 无 amfid/syspolicyd 记录，
+  lldb 附着无法暂停进程。定性为本机安全/ES 对该路径字符串的内核态
+  评估阻塞，绑定路径而非文件内容。
+- 绕过：把 QTTest 模块槽内 `slang_qt.{dll,dylib}` 改名 `*.cursebak*`，
+  候选1 立即 ENOENT，FFI 回退命中
+  `package/mac-debug/bin/lib/macos/slang_qt.dll`（候选
+  `<exe>/lib/macos/<base>`），全套测试通过。**重跑
+  `build-macos-qt.sh` 会在该路径重新部署，QTTest 前需再次移开。**
+  ImageQtTest 槽为保险同样改名；DrawingQtTest 直接引用
+  `out/export/SLangQT/`，无此阻塞。
+
+### 9.5 验证结果（2026-12-28，arm64 / macOS，Apple M2 Pro）
+
+- **QTTest（offscreen）**：`backend=qt`，`platform=offscreen`，
+  `styleKeys : macOS;Windows;Fusion`，模块矩阵 **14/14 OK**，
+  **panels ok=13/13 failed=0，QTTest: PASS，rc=0**。实录：
+  smoke bind1=1 bind2=2；图片格式 26 种（含 heic/webp/pdf），
+  jpeg/png 读写 OK；SVG renderer+label+svgwidget OK；
+  GL 面板在 offscreen 无 GL context（`QOpenGLWidget is not supported
+  on this platform`，frames=0，用例按软路径判 OK）；SQLite 内存库
+  10 行 sum=55；Net `GET status=200`（offline 状态由 Apple
+  networkinformation 报，请求实际成功）；XML 3 节点；
+  Concurrent `sum(1..1000000)=500000500000`，pool=12；
+  QtTest 6.12.1 qWait(30)；Print 产出 `report.pdf` 18774B；
+  UiTools/Designer 加载 form.ui；Help `setupData=false`（空 collection，
+  用例判 OK）；DBus `no session bus`（与 Windows 无会话总线同态）；
+  动画 ticks=55 moves=55。
+- **QTTest（真实 cocoa QPA）**：不设 `QT_QPA_PLATFORM` 复跑，
+  `platform : cocoa`，**QTTest: PASS rc=0**；GL 真实出帧
+  `[gl] frames=31`、动画段 `GL frames during exec=302`（offscreen
+  为 0），证明 libqcocoa 平台插件、窗口映射与 QOpenGLWidget 原生
+  GL 上下文均工作。`screencapture` 被 TCC 拒绝
+  （`could not create image from display`，运行终端无屏幕录制权限），
+  截图缺失，以 cocoa 运行日志为证。
+- **ImageQtTest（offscreen）**：8 张画廊（rect/ellipse/text/polygon/
+  mask/gradient/checkerboard/brightness/softLight/findEdges）全 PASS，
+  `gallery uploaded: 8/8 native blocks ready`，窗口
+  `pixOk=67`，**PASS=12 FAIL=0 rc=0**。
+- **DrawingQtTest（offscreen）**：8 图（DrawChart 4 + StatsPlot 4）
+  24 项绘制断言全 PASS（ink 计数与 Windows 基线同量级），
+  `pixOk=8 / 8 charts blitted`，**PASS=25 FAIL=0 rc=0**。
+  `RenderTexture available on 0/8 charts` 为软件后端既有行为
+  （SLangRender P1 已验证 GL 通道，此套件走 RGBA 块直传）。
+- 无害警告：`Replace uses of missing font family "Sans Serif"`
+  （Homebrew Qt 字体回退，不影响断言）。
+
+### 9.6 遗留（P2-4）
+
+- Qt frameworks 目前由 Homebrew 动态提供（rpath 指向 `/opt/homebrew`），
+  尚未 macdeployqt 自包含；模块 zip/合包未含 Qt 运行时。P2-4 做
+  macdeployqt + 插件同位、`SLangQT.zip` 与
+  `slang_modules_mac_0.0.76_arm64.zip` 重建（与 P4-1 九模块 slb
+  重建合并一次打包）；干净无 brew 环境验证与公网上传归 P5。
+

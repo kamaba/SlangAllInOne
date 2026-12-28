@@ -22,6 +22,11 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#if defined(__APPLE__)
+#include <mach-o/dyld.h>
+#endif
 #endif
 
 /* ========================================================================
@@ -173,6 +178,32 @@ static int slqt_self_dir(char* out, size_t out_size)
 static char g_self_dir[MAX_PATH] = {0};
 static int  g_self_dir_ok = -1;   /* -1 未探测 / 0 失败 / 1 成功 */
 
+#else  /* !_WIN32 */
+
+/* POSIX 侧用 dladdr 取本共享库自身所在目录（对应 Win 版 GetModuleFileName）。
+ * mac 发布布局中本库可能以 slang_qt.dll / slang_qt.dylib 两种同位名加载，
+ * dli_fname 即实际装载路径，目录取其最后一个 '/' 前缀。 */
+static int slqt_self_dir(char* out, size_t out_size)
+{
+    Dl_info info;
+    const char* slash;
+    size_t n;
+    if (dladdr((const void*)&slqt_self_dir, &info) == 0 || info.dli_fname == NULL)
+    {
+        return 0;
+    }
+    slash = strrchr(info.dli_fname, '/');
+    if (slash == NULL) return 0;
+    n = (size_t)(slash - info.dli_fname);
+    if (n == 0 || n + 1 > out_size) return 0;
+    memcpy(out, info.dli_fname, n);
+    out[n] = '\0';
+    return 1;
+}
+
+static char g_self_dir[1024] = {0};
+static int  g_self_dir_ok = -1;   /* -1 未探测 / 0 失败 / 1 成功 */
+
 #endif /* _WIN32 */
 
 /* 可选 Qt 模块 dll 清单（与 slang_qt_qt.vcxproj 的 DelayLoadDLLs 一致；
@@ -224,26 +255,104 @@ static void slqt_preload_optional(void)
 
 SLQT_API const char* slqt_runtime_dir_sl(void)
 {
-#ifdef _WIN32
     if (g_self_dir_ok < 0)
     {
         g_self_dir_ok = slqt_self_dir(g_self_dir, sizeof(g_self_dir));
     }
     return g_self_dir_ok ? g_self_dir : "";
-#else
-    return "";
-#endif
 }
+
+#ifndef _WIN32
+/* Windows 可选 Qt 模块 dll 名 -> macOS framework 二进制 basename：
+ * 去目录与 .dll/.dylib/.so 后缀，前缀 Qt6 映射为 Qt（Qt6Network.dll ->
+ * QtNetwork）；Debug 名 Qt6Networkd.dll 去掉扩展名前的尾 'd'。 */
+static void slqt_map_module_name(const char* dllName, char* out, size_t out_size)
+{
+    const char* base = dllName;
+    const char* p;
+    size_t len;
+    size_t cut = 0;
+    if (out_size == 0) return;
+    out[0] = '\0';
+    if (dllName == NULL) return;
+    for (p = dllName; *p != '\0'; ++p)
+    {
+        if (*p == '/' || *p == '\\') base = p + 1;
+    }
+    len = strlen(base);
+    if (len >= 4 && strcmp(base + len - 4, ".dll") == 0) cut = len - 4;
+    else if (len >= 6 && strcmp(base + len - 6, ".dylib") == 0) cut = len - 6;
+    else if (len >= 3 && strcmp(base + len - 3, ".so") == 0) cut = len - 3;
+    else cut = len;
+    if (cut >= 3 && strncmp(base, "Qt6", 3) == 0)
+    {
+        size_t n = cut - 3;
+        if (n + 1 >= out_size) n = out_size - 1;
+        memcpy(out, "Qt", 2);
+        memcpy(out + 2, base + 3, n);
+        out[2 + n] = '\0';
+    }
+    else
+    {
+        if (cut >= out_size) cut = out_size - 1;
+        memcpy(out, base, cut);
+        out[cut] = '\0';
+    }
+    /* Debug 后缀尾 d（QtNetworkd -> QtNetwork）；正式模块名无小写 d 结尾。 */
+    len = strlen(out);
+    if (len > 1 && out[len - 1] == 'd'
+        && (strncmp(out, "Qt", 2) == 0))
+    {
+        out[len - 1] = '\0';
+    }
+}
+
+#if defined(__APPLE__)
+/* 本机构建把 14 个可选 framework 全部直接链接进 slang_qt.dylib（非
+ * delayload），dlopen 成功后这些镜像均已 resident；按 basename 在 dyld
+ * 镜像表精确匹配即可，无需再探测磁盘路径。 */
+static int slqt_dyld_image_has(const char* name)
+{
+    uint32_t i;
+    uint32_t n = _dyld_image_count();
+    for (i = 0; i < n; ++i)
+    {
+        const char* img = _dyld_get_image_name(i);
+        const char* slash = (img != NULL) ? strrchr(img, '/') : NULL;
+        const char* b = (slash != NULL) ? slash + 1 : img;
+        if (b != NULL && strcmp(b, name) == 0) return 1;
+    }
+    return 0;
+}
+#endif
+
+#endif /* !_WIN32 */
 
 SLQT_API int32_t slqt_module_available_sl(const char* dllName)
 {
-#ifdef _WIN32
     if (dllName == NULL || dllName[0] == '\0') return 0;
+#ifdef _WIN32
     slqt_preload_optional();
     return GetModuleHandleA(dllName) != NULL ? 1 : 0;
 #else
-    (void)dllName;
-    return 0;
+    {
+        char mapped[128];
+        void* resident;
+        slqt_preload_optional();
+        slqt_map_module_name(dllName, mapped, sizeof(mapped));
+        if (mapped[0] == '\0') return 0;
+#if defined(__APPLE__)
+        if (slqt_dyld_image_has(mapped)) return 1;
+#endif
+        /* 兜底：RTLD_NOLOAD 只查已装载镜像，不触发磁盘加载；命中后平衡引用计数。 */
+        resident = dlopen(mapped, RTLD_NOW | RTLD_NOLOAD);
+        if (resident != NULL)
+        {
+            dlclose(resident);
+            return 1;
+        }
+        return 0;
+    }
 #endif
 }
 

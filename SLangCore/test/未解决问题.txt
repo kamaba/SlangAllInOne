@@ -1,6 +1,14 @@
 增加
 macOs /iOS的环境 
 
+
+1. 把vscode 分为 mac/window两种版本吧，要不集成的包太大了 在网页那里也需要增加分类
+2. 
+
+H5CodeEditor
+1. 增加远程连接服务器 然后在页面内编辑
+2. 在安装slang的时候，增加一个注册的服务，可以让h5端直接调用和使用。
+
 QTCodeEditor
 1. 解决方案区，没有右键区
 2. 左键点击后，应该默认选择当前的文件
@@ -15,6 +23,11 @@ QTCodeEditor
 
 SLang GameEngine
 1. 制作 wasm 的渲染内容  整合到WebUI里边
+
+1. 做一个html5的 项目管理工具，通过网页可以直接管理
+2. 如果是linux  要直接走服务器 可以配置文件，可以管理当前的工程
+3. 制作一个AI的后管审核的机制 然后做定时的任务，如果处理不了的，再去让人工做决定
+4. 做一个AI的测试人员 去测现在的功能 。
 
 
 Unity的机制
@@ -38,14 +51,3 @@ frontend然后再进行优化。
 
 在有了渲染底层后，制作浏览器解析 制作一个小的浏览器解析框架。  在WebUI上画 strach的内容，然后可以执行
 在esp32-p4的机器上跑起来 然后做一个sdk 
-
-##############################################################################################
-[2026-12-26] 旧 module 与新 VM 协议漂移崩溃(leaf/Super 路径)——待修
-现象:11-29 导出的 BenchMark.module.slb 在 12-24 HEAD VM 上必崩 0xC0000005(AV write,
-目标形如小整数指针);重导出(当前 Front → BenchMark.slb)后消失。
-定位:崩溃点 = vm_run 主循环 Super 处理(vm_super_push_operand / Debug 下
-LID_ShowMessageAssert 断点拦截),语境 = leaf 直执行 + 静态初始化 child VM
-(vm_static_shadow_resolve first-touch)下 Super 操作数槽解析失败 → 兜底压栈时现场已坏。
-判定:非 VM 代码 bug,为旧产物兼容性缺陷——旧 module 应得到清晰报错而非 AV。
-待办:①VM 装载期加 module 版本/指纹校验,不匹配报 LID 错误;②复现最小化
-(哪个 opcode/形态触发);③普查 out/export 下其余 11 月产物是否同病。

@@ -33,10 +33,20 @@ public class SimSystemsTest
 
     static string audioFixture( string name )
     {
+        string fromSuiteCwd = "../../../../test/RenderTest/" + name
+        if SystemFileExists( fromSuiteCwd )
+        {
+            ret fromSuiteCwd
+        }
         string rel = "SlangAllInOne/SLangCore/test/RenderTest/" + name
         if SystemFileExists( rel )
         {
             ret rel
+        }
+        string coreRel = "SLangCore/test/RenderTest/" + name
+        if SystemFileExists( coreRel )
+        {
+            ret coreRel
         }
         ret "D:/project/lang/SlangAllInOne/SLangCore/test/RenderTest/" + name
     }

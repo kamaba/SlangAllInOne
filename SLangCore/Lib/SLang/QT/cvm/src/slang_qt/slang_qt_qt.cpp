@@ -20,6 +20,9 @@
 #ifdef _WIN32
 #define NOMINMAX
 #include <windows.h>
+#else
+#include <dlfcn.h>
+#include <sys/stat.h>
 #endif
 
 #include <QString>
@@ -421,26 +424,55 @@ static int slqt_be_dll_dir(char* out, size_t out_size)
     strcpy(out, dll_path);
     return 1;
 #else
-    (void)out;
-    (void)out_size;
-    return 0;
+    /* mac/Linux：dladdr 取本后端镜像（slang_qt.dylib/.so）的真实路径。 */
+    Dl_info info;
+    const char* slash;
+    size_t len;
+    if (dladdr((const void*)&slqt_be_dll_dir, &info) == 0
+        || info.dli_fname == NULL || info.dli_fname[0] == '\0')
+    {
+        return 0;
+    }
+    slash = strrchr(info.dli_fname, '/');
+    if (slash == NULL)
+    {
+        return 0;
+    }
+    len = (size_t)(slash - info.dli_fname);
+    if (len + 1 > out_size)
+    {
+        return 0;
+    }
+    memcpy(out, info.dli_fname, len);
+    out[len] = '\0';
+    return 1;
 #endif
 }
 
-/* 同位 plugins\platforms 存在性探测（argv 注入用）。 */
+/* 同位 plugins/platforms 存在性探测（argv 注入用）。 */
 static int slqt_be_platform_dir(char* out, size_t out_size)
 {
-    char dll_dir[MAX_PATH];
+    char dll_dir[1024];
     if (!slqt_be_dll_dir(dll_dir, sizeof(dll_dir)))
     {
         return 0;
     }
+#ifdef _WIN32
     if (snprintf(out, out_size, "%s\\plugins\\platforms", dll_dir)
         >= (int)out_size
         || GetFileAttributesA(out) == INVALID_FILE_ATTRIBUTES)
     {
         return 0;
     }
+#else
+    struct stat st;
+    if (snprintf(out, out_size, "%s/plugins/platforms", dll_dir)
+            >= (int)out_size
+        || stat(out, &st) != 0 || !S_ISDIR(st.st_mode))
+    {
+        return 0;
+    }
+#endif
     return 1;
 }
 
@@ -454,18 +486,33 @@ int64_t slqt_be_app_create(void)
         static int    argc = 1;
         static char   arg0[] = "slang_qt";
         static char   arg1[] = "-platformpluginpath";
-        static char   plugin_dir[MAX_PATH + 64];
+        static char   plugin_dir[1088];
         static char*  argv[4] = { arg0, nullptr };
         /* 用户显式设置了 QT_QPA_PLATFORM_PLUGIN_PATH 时不注入（arg 会
-         * 覆盖 env，尊重用户）；否则按 dll 同位 plugins\platforms 注入。 */
-        if (GetEnvironmentVariableA("QT_QPA_PLATFORM_PLUGIN_PATH", NULL, 0) == 0
+         * 覆盖 env，尊重用户）；否则按 dll 同位 plugins/platforms 注入。 */
+        int preset_plugin = 0;
+#ifdef _WIN32
+        preset_plugin = (GetEnvironmentVariableA(
+            "QT_QPA_PLATFORM_PLUGIN_PATH", NULL, 0) > 0);
+#else
+        {
+            const char* preset_plugin_path = getenv("QT_QPA_PLATFORM_PLUGIN_PATH");
+            preset_plugin = (preset_plugin_path != nullptr
+                             && preset_plugin_path[0] != '\0');
+        }
+#endif
+        if (!preset_plugin
             && slqt_be_platform_dir(plugin_dir, sizeof(plugin_dir)))
         {
             argv[1] = arg1;
             argv[2] = plugin_dir;
             argv[3] = nullptr;
             argc = 3;
+#ifdef _WIN32
             SetEnvironmentVariableA("QT_QPA_PLATFORM_PLUGIN_PATH", plugin_dir);
+#else
+            setenv("QT_QPA_PLATFORM_PLUGIN_PATH", plugin_dir, 1);
+#endif
         }
         g_app = new QApplication(argc, argv);
         /* 同位插件根目录登记进库搜索路径（2026-11-03）：platforms 之外的
@@ -473,13 +520,20 @@ int64_t slqt_be_app_create(void)
          * networkinformation / generic…）均惰性装载，构造后立即登记即可
          * 命中同位部署——开发态通道（发布态另有 qt.conf 前缀重定向，
          * 双保险：qt.conf 抑制编译期烘焙的 SDK 前缀，彻底不依赖系统装位）。 */
-        char dll_dir[MAX_PATH];
+        char dll_dir[1024];
         if (slqt_be_dll_dir(dll_dir, sizeof(dll_dir)))
         {
-            char libroot[MAX_PATH + 64];
+            char libroot[1088];
+#ifdef _WIN32
             if (snprintf(libroot, sizeof(libroot), "%s\\plugins", dll_dir)
                     < (int)sizeof(libroot)
                 && GetFileAttributesA(libroot) != INVALID_FILE_ATTRIBUTES)
+#else
+            struct stat st;
+            if (snprintf(libroot, sizeof(libroot), "%s/plugins", dll_dir)
+                    < (int)sizeof(libroot)
+                && stat(libroot, &st) == 0 && S_ISDIR(st.st_mode))
+#endif
             {
                 QCoreApplication::addLibraryPath(QString::fromUtf8(libroot));
             }

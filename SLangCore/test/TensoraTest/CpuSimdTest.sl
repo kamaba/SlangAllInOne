@@ -94,7 +94,7 @@ CpuSimdTest
     {
         global.println( "===== CpuSimdTest.dllProbe =====" )
         check( "cvm dll bound (isaId >= 0)", Cpu_x64.isaId() >= 0 )
-        check( "isa name known", Cpu_x64.isaName() == "SSE2" || Cpu_x64.isaName() == "AVX2" || Cpu_x64.isaName() == "AVX512" )
+        check( "isa name known", Cpu_x64.isaName() == "SSE2" || Cpu_x64.isaName() == "AVX2" || Cpu_x64.isaName() == "AVX512" || Cpu_x64.isaName() == "NEON" )
         check( "version > 0", Cpu_x64.version() > 0 )
         global.println( "  isa=" + Cpu_x64.isaName() + " hasFma=" + Cpu_x64.hasFma().toString() )
     }
@@ -211,7 +211,12 @@ CpuSimdTest
 
         # force SSE2 档（x64 基线恒可用），跑完恢复硬件档
         Int32 hw = Cpu_x64.isaId()
-        if hw != Cpu_x64.ISA_SSE2
+        # ARM64 只有 NEON kernel：SSE2 表项为 NULL，forceIsa 会拒绝切换并返回当前档，跳过
+        if hw == Cpu_x64.ISA_NEON
+        {
+            global.println( "  [skip] force SSE2 on ARM64/NEON (no SSE2 kernel)" )
+        }
+        if hw != Cpu_x64.ISA_SSE2 && hw != Cpu_x64.ISA_NEON
         {
             check( "force SSE2 applied", Cpu_x64.forceIsa( Cpu_x64.ISA_SSE2 ) == Cpu_x64.ISA_SSE2 )
             CpuSimdTest.consistencyRun( "force:SSE2" )

@@ -323,3 +323,137 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
   Front 存在同样问题）。lsp-smoke 为 Windows/仓库布局脚本（csproj+win32-debug
   +SLangServer.slb），未在 mac 跑；诊断通道（compile 解析 Front 日志）随
   编译链实测可用。
+
+## 8. P1 SLangRender Mac 后端移植（2026-12-28）
+
+### 8.1 交付物与构建
+
+- 新增 `SLangCore/Lib/SLang/Render/cvm_render_lib/Platform/sl_gdi_cg.c`：
+  用 CoreGraphics/CoreText 实现全部 **24 个 `slr_gdi_*` 导出**
+  （create/destroy/size/bits/clear/set_pixel/get_pixel/line/rect/fill_rect/
+  ellipse/fill_ellipse/polygon/blit/text/to_rgba/create_texture/update_texture/
+  line_ex/polyline/poly_closed/bezier/arc/points），像素内存保持 BGRA
+  （`kCGImageAlphaPremultipliedFirst | kCGBitmapByteOrder32Little`），
+  创建后翻转 CTM 为 top-down，与 Win DIB 行序一致。
+- 新增 `third_party/stb/sl_stb_impl.c`（仅 `__APPLE__` 编译）：独立
+  dylib 不跨模块解析符号，故在库内自带 `STB_IMAGE_IMPLEMENTATION`
+  （wasm/Windows 仍由各自既有单元提供，不受影响）。
+- 改 `sl_render_internal.h`：`__APPLE__` 段把 Win32 同步原语/线程从
+  no-op 垫片升级为 **pthread 真实实现**——`CRITICAL_SECTION` 为递归
+  `pthread_mutex_t`（对齐 Win CS 可重入语义），`CONDITION_VARIABLE`
+  为 `pthread_cond_t`（`SleepConditionVariableCS` 支持 INFINITE 与
+  绝对超时），`CreateThread` 经 trampoline 启动并以句柄封装
+  `pthread_t`，`WaitForSingleObject(INFINITE)` 即 join；
+  `__EMSCRIPTEN__` 段保持原全 no-op。
+- 改 `sl_render.c`：后端注册表新增 `__APPLE__` 分支，仅注册
+  `{ "gl", slr_rhi_gl }`（wasm 仍 gles，Win/Linux 原表不变）。
+- 改 `RHI/sl_rhi_gl.c`：WGL 段整体 `#if defined(_WIN32)` 守卫；新增
+  `__APPLE__` CGL 离屏段——`kCGLPFAOpenGLProfile =
+  kCGLOGLPVersion_GL4_Core` + color32/depth24/stencil8，
+  `CGLChoosePixelFormat → CGLCreateContext(shared=NULL) →
+  CGLSetCurrentContext`；`resolve_gl` 用 `dlsym(RTLD_DEFAULT, name)`
+  （OpenGL.framework 整体导出 GL1.x–4.1 入口）；`gl_enter` 幂等
+  `CGLSetCurrentContext(s_cgl)`；`gl_thread_acquire/release` 做上下文
+  跨线程迁移；`gl_shutdown` 解绑并 `CGLDestroyContext`。手写 GL 类型
+  补 `GLdouble`，公共头补 `<stddef.h>`（ptrdiff_t）。
+- 构建脚本固化于 `package/dist/build-macos-render.sh`（`package/` 不被
+  git 跟踪，仅本地持久）：一条 clang 命令编译 10 个翻译单元
+  （sl_render + 7 Pipeline + sl_rhi_gl + sl_gdi_cg + stb 单元），链接
+  `-framework OpenGL/CoreGraphics/CoreText/CoreFoundation`，
+  install name 改 `@loader_path/sl_render_lib.dylib`，ad-hoc 签名，
+  双目录（`package/mac-debug/bin/lib/macos`、
+  `package/mac-release/lib/macos`）各部署 `.dylib` + 同名 `.dll` 双份。
+  产物约 343KB，`otool -L` 仅依赖系统框架与 libSystem。
+
+### 8.2 关键像素/语义坑（均已修复并回归）
+
+- **色域转换污染**：`CGColorCreateGenericRGB`（sRGB）画进 DeviceRGB
+  （P3 屏）位图上下文会做色域转换，纯红 `(1,0,0)` 读出 G=0x26。
+  改用 `CGContextSetRGBStrokeColor/FillColor`（按上下文色空间直写）；
+  CoreText 颜色用 `CGColorCreate(c->color_space, comps)`。
+- **1px 路径的像素中心对齐**：整数坐标的 CG 描边落在两像素边界，
+  非抗锯齿光栅相对 Win GDI 断言偏上/左一行。`line/line_ex/polyline/
+  poly_closed/bezier` 顶点统一 `+0.5`；任意宽度（如 7）宽线对齐后
+  覆盖带为 `[y+0.5-w/2, y+0.5+w/2)`，命中 GDI 宽线行带契约。
+- **椭圆弧不能用 ScaleCTM 单位圆**：缩放 CTM 会把线宽放大半径倍
+  （r=26 时渲成 26px 粗环，污染内/外半径断言带）。改为在像素空间把
+  椭圆弧展平为弦长 ≤1.5px 的 1px 折线；角度先按半径归一再 atan2，
+  y-down 用户系下角度递增即屏幕顺时针（对应 Win32
+  `SetArcDirection(AD_CLOCKWISE)`），终点角小于起点时补 2π 走大弧。
+- **矩形语义**：`slr_gdi_rect` 四边用 BGRA 直写半开区间，顶/左在
+  x0/y0，底/右落在 x1-1/y1-1，与 GDI Rectangle 排他边界一致。
+- **异步队列必须真线程**：初版 Apple 复用 no-op 垫片时
+  RenderTest Phase ASYNC mode2 在条件变量上永久等待（VM 挂起，采样
+  0 CPU）。pthread 实现后 N3 worker 真实运行；CGL 单上下文经
+  `rhi_set_thread_handoff` + 后端 `thread_acquire/release` 在主线程
+  与 worker 间迁移，停机路径 drain→wake→join→handoff(0)→主线程
+  acquire，与 Windows 完全同构。
+
+### 8.3 验证记录（2026-12-28，arm64 / macOS，Apple M2 Pro）
+
+- **原生装载**：ctypes `dlopen` 部署件，`slr_init()` rc=1，
+  `slr_error_string(0)="ok"`，`slr_renderer_string()` 为 Apple M2 Pro，
+  `slr_version_string()` = `4.1 Metal - ...`（GLSL330 固化着色器全部
+  编译通过），`slr_uninit()` 正常。
+- **GLPipeProbe**（`SLangCore/test/Other/GLPipeProbe`，无需软链）：
+  13 阶段管线 + FBO 清屏/红像素读回断言全 PASS，进程 rc=0。
+- **SimGameEngine 全套**（入口 `out/export/Test.slb`，CWD=
+  `SLangCore/Lib/SLang/SimGameEngine/test`）：
+  `=== TOTAL PASS=1449 FAIL=1 ===`。唯一 FAIL 为套件 [4]
+  SimModuleTest 的 `M4b wav: 44100Hz / 1ch / PCM`（P3 CoreAudio/
+  解码域）；[5] SimSystemsTest 由原先 `render=... not available`
+  整体 SKIP 转为实际执行（仅音频子项 `[SKIP] no audio output device`）。
+  像素三套保持全绿：SimDrawingTest 78/0、SimTextDrawTest 54/0、
+  SimRDataTest 96/0。
+- **RenderTest**（`SLangCore/test/RenderTest`，编译/运行方法见 8.4）：
+  Phase A2（13 段管线）、L（光照/阴影）、G（5 组固化特效）、CB
+  （命令缓冲排序）、INST（64 实例合批像素一致）、ENV、RTPOOL、DATA、
+  RAY（4 点手算光追断言）、ASYNC（同步 6 + worker 6 + 停机后同步 1，
+  像素一致）全部 PASS；**Phase BD `gdi=ok rhi=ok`**（点/线/宽线/
+  虚线/圆/填充圆/椭圆/矩形/多边形/折线/贝塞尔/弧/渐变等全断言）；
+  Phase W WebUI `verdict: PASS web=1818 render=0 enc=0 mask=0`。
+  AUD-P/AUD-C/AUD-S 仍 FAIL（`probe wav`、`decode test_audio.wav -
+  file io failed`、`read wav bytes`）、AUD-PLAY/AUD-SRC SKIP（无音频
+  输出设备）——统一归 P3（CoreAudio 输出 + MediaToolbox/wav 解码，
+  与 SGE M4b 同根），非渲染回归。
+- **零回归抽测**：WebUI 通道随 RenderTest Phase W 实测通过；render
+  库仅被渲染/绘制路径装载，P0-2 MySQL（31+26 PASS、ServerTest
+  281 OK）与 P0-3 HttpWebTest（81/0）结论不受本次改动影响。
+
+### 8.4 mac 下编译运行 RenderTest 的本地引用接法（不入库）
+
+- 本机 Front CLI（`simple_language/source/bin/Release/net8.0/
+  SimpleLanguageFront.dll`，0.0.75）此版本**导出阶段需显式 `-e ir`**，
+  否则日志停在 `ExportModule ... [Pending]` 且不产 slb：
+  `dotnet SimpleLanguageFront.dll compile -p RenderTest.sp -e ir
+  --format binary+json`。
+- RenderTest.jsonc 的引用为 `./lib/Core...slb`（目录原不存在）+
+  spm official 渠道的 SLangQT/SLangRender + 源码树相对路径的
+  SLangWebUI.module.json。本机用临时软链满足（均未 git add）：
+  - `cd SLangCore/test/RenderTest && ln -s ../Other/GLPipeProbe/lib lib`
+    （复用其 Core/Std/Math 三个 slb）；
+  - `mkdir -p modules && ln -s
+    ../../../../package/mac-debug/bin/modules/SLangQT modules/SLangQT`
+    与 SLangRender 同名链；
+  - WebUI 的 jsonc 指向
+    `SLangCore/Lib/SLang/WebUI/export/SLangWebUI/SLangWebUI.module.json`，
+    而实际产物在仓库根 `out/export/SLangWebUI/`；在已存在的
+    `Lib/SLang/WebUI/export/SLangWebUI/` 目录内把 4 个 module 文件
+    软链到 `out/export/SLangWebUI/` 同名文件即可（export 目录被 git
+    忽略）。
+- 运行约定：CWD=测试目录（fixture `test_audio.wav`/`test_image.png`
+  为相对 CWD），
+  `package/mac-debug/bin/csimple_lang --force-run run
+  export/RenderTest/RenderTest.slb [basicdraw]`；`basicdraw` 参数只跑
+  RenderTestBasicDraw 双后端快测。
+
+### 8.5 遗留与发布
+
+- 音频相关失败（SGE M4b、RenderTest AUD-*）归 P3，本期不处理。
+- `package/mac-{debug,release}` 双目录已是新库，但 9 模块 zip 与合包
+  `slang_modules_mac_0.0.76_arm64.zip` 内的 `sl_render_lib` 仍为旧件；
+  按 P1-2 计划与 P4-1 的 slb 重建**合并一次重新打包/重发**（公网上传
+  归 P5 凭据项）。
+- 本期验证全部为离屏 FBO/GDI 位图通道；真实交互窗口的 GL 呈现随 P2
+  Qt6 桥（QOpenGLWidget）一起验证。
+

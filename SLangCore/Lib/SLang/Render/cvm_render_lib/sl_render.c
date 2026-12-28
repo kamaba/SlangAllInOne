@@ -106,11 +106,18 @@ typedef struct
 
 /* 全部后端静态注册（初始化失败 = 当前环境不可用，init 返回 0 降级）。
  * wasm（Emscripten）只编入 GLES 后端——gl/d3d11/vk 三个源文件不参与
- * wasm 构建（WGL/D3D SDK/Vulkan 均不可用），注册表同步条件化。 */
+ * wasm 构建（WGL/D3D SDK/Vulkan 均不可用），注册表同步条件化。
+ * macOS 只编入 GL 后端的 CGL 离屏分支（sl_rhi_gl.c 内 __APPLE__ 段）；
+ * d3d11/vk/gles 源文件不参与 mac 构建。 */
 #if defined(__EMSCRIPTEN__)
 static const SlrBackendEntry s_backends[] =
 {
     { "gles",  slr_rhi_gles  },
+};
+#elif defined(__APPLE__)
+static const SlrBackendEntry s_backends[] =
+{
+    { "gl",    slr_rhi_gl    },
 };
 #else
 static const SlrBackendEntry s_backends[] =

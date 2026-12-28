@@ -31,20 +31,119 @@
 #define SL_RENDER_INTERNAL_H
 
 #include <stdint.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
 #include <math.h>
 #if defined(_WIN32)
 #include <windows.h>
+#elif defined(__APPLE__)
+/* ---- macOS 兼容层：Win32 同步原语/线程 → pthread 真实实现 ----
+ * 与 wasm 的全 no-op 不同，macOS 支持真线程：sl_cmd.c 的 N3 异步渲染
+ * 队列（深度 2 环形 + worker 回放 + cv 屏障）在 mac 上按 Windows 同构
+ * 路径运行；GL 上下文线程亲和由 RHI/sl_rhi_gl.c 的 CGLSetCurrentContext
+ * 在 worker acquire/release 与主线程 handoff 间迁移。
+ * CRITICAL_SECTION 用语义一致的递归互斥量（Windows CS 可重入）。*/
+#include <pthread.h>
+#include <time.h>
+#include <errno.h>
+typedef void (*FARPROC)(void);
+#ifndef WINAPI
+#define WINAPI
+#endif
+#define _snprintf snprintf
+typedef unsigned long DWORD;
+typedef void* LPVOID;
+typedef void* HMODULE;
+
+typedef struct { pthread_mutex_t mtx; } CRITICAL_SECTION;
+typedef struct { pthread_cond_t cv; } CONDITION_VARIABLE;
+
+static inline void InitializeCriticalSection(CRITICAL_SECTION* c)
+{
+    pthread_mutexattr_t attr;
+    pthread_mutexattr_init(&attr);
+    pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+    pthread_mutex_init(&c->mtx, &attr);
+    pthread_mutexattr_destroy(&attr);
+}
+static inline void EnterCriticalSection(CRITICAL_SECTION* c) { pthread_mutex_lock(&c->mtx); }
+static inline void LeaveCriticalSection(CRITICAL_SECTION* c) { pthread_mutex_unlock(&c->mtx); }
+static inline void DeleteCriticalSection(CRITICAL_SECTION* c) { pthread_mutex_destroy(&c->mtx); }
+
+static inline void InitializeConditionVariable(CONDITION_VARIABLE* c) { pthread_cond_init(&c->cv, NULL); }
+static inline void WakeConditionVariable(CONDITION_VARIABLE* c) { pthread_cond_signal(&c->cv); }
+static inline void WakeAllConditionVariable(CONDITION_VARIABLE* c) { pthread_cond_broadcast(&c->cv); }
+static inline int SleepConditionVariableCS(CONDITION_VARIABLE* c, CRITICAL_SECTION* m, unsigned ms)
+{
+    int rc;
+    if (ms == 0xFFFFFFFFu)
+    {
+        rc = pthread_cond_wait(&c->cv, &m->mtx);
+    }
+    else
+    {
+        struct timespec ts;
+        clock_gettime(CLOCK_REALTIME, &ts);
+        ts.tv_sec  += (time_t)(ms / 1000u);
+        ts.tv_nsec += (long)(ms % 1000u) * 1000000L;
+        if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+        rc = pthread_cond_timedwait(&c->cv, &m->mtx, &ts);
+    }
+    /* Win 语义：被唤醒返回非 0；超时返回 0（调用方均以谓词循环兜底）*/
+    return rc == 0 ? 1 : 0;
+}
+#define INFINITE 0xFFFFFFFFu
+
+/* Win32 线程句柄 → pthread（CreateThread/WaitForSingleObject/CloseHandle
+ * 严格配对一次：sl_cmd.c 停机路径先 join 再 Close）。*/
+typedef struct SlrWinThread {
+    pthread_t tid;
+    void* (*entry)(void*);
+    void* param;
+} SlrWinThread;
+typedef SlrWinThread* HANDLE;
+
+static inline void* slr_win_thread_trampoline(void* arg)
+{
+    SlrWinThread* h = (SlrWinThread*)arg;
+    typedef DWORD (WINAPI *SlrWinThreadFn)(LPVOID);
+    SlrWinThreadFn fn = (SlrWinThreadFn)h->entry;
+    fn(h->param);
+    return NULL;
+}
+static inline HANDLE CreateThread(void* sec, unsigned stack, void* start,
+                                  void* param, unsigned flags, unsigned* tid_out)
+{
+    SlrWinThread* h;
+    (void)sec; (void)stack; (void)flags; (void)tid_out;
+    if (!start) return NULL;
+    h = (SlrWinThread*)calloc(1, sizeof(SlrWinThread));
+    if (!h) return NULL;
+    h->entry = (void* (*)(void*))start;
+    h->param = param;
+    if (pthread_create(&h->tid, NULL, slr_win_thread_trampoline, h) != 0)
+    {
+        free(h);
+        return NULL;
+    }
+    return h;
+}
+static inline unsigned WaitForSingleObject(HANDLE h, unsigned ms)
+{
+    (void)ms;   /* 现有两个调用点均为 INFINITE 停机 join */
+    if (!h) return 0;
+    pthread_join(h->tid, NULL);
+    return 0;
+}
+static inline int CloseHandle(HANDLE h) { free(h); return 1; }
+
 #elif defined(__EMSCRIPTEN__)
-/* ---- WebAssembly 兼容垫片（2026-11-22，SnakeGame web 版）----
- * wasm 构建编入管线层 + GLES 后端（RHI/sl_rhi_gles.c，EGL 直链
- * -sUSE_EGL=1 → Emscripten EGL shim → WebGL2）。单线程协作式运行时：
- * 锁/线程/条件变量原语全部 no-op 化——异步渲染队列在 wasm 恒走同步
- * 路径（sl_cmd.c 的 cmd_async_switch mode=1 分支短路，thread 恒 NULL）。
- * GL 符号解析走 eglGetProcAddress（emscripten_GetProcAddress 可解析
- * ES3 core），无 LoadLibrary/GetProcAddress。 */
+/* ---- wasm 兼容垫片：单线程协作式运行时，锁/线程/条件变量全 no-op ----
+ * 异步渲染队列恒走同步路径（sl_cmd.c 的 cmd_async_switch mode=1 分支在
+ * __EMSCRIPTEN__ 直接 return，thread 恒 NULL）。GL 符号走
+ * eglGetProcAddress（emscripten_GetProcAddress 可解析 ES3 core）。*/
 #include <stdbool.h>
 typedef void (*FARPROC)(void);
 #ifndef WINAPI

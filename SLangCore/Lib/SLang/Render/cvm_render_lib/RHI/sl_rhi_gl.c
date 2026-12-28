@@ -29,6 +29,7 @@ typedef unsigned int GLenum;
 typedef unsigned int GLbitfield;
 typedef unsigned char GLboolean;
 typedef float       GLfloat;
+typedef double      GLdouble;
 typedef char        GLchar;
 typedef ptrdiff_t   GLintptr;
 typedef ptrdiff_t   GLsizeiptr;
@@ -158,12 +159,11 @@ SLR_API int slr_sky_prog_handle(int64_t pipe)
     return (int)g_sky_cube_prog;
 }
 
+#if defined(_WIN32)
 static HMODULE  s_hgl = NULL;
 static HWND     s_hwnd = NULL;
 static HDC      s_hdc = NULL;
 static HGLRC    s_hrc = NULL;
-static CRITICAL_SECTION s_lock;
-static int      s_lock_init = 0;
 
 /* ---- WGL 符号（opengl32.dll 直导出）---- */
 typedef HGLRC (WINAPI *PFN_wglCreateContext)(HDC);
@@ -177,6 +177,15 @@ static PFN_wglMakeCurrent             pwglMakeCurrent;
 static PFN_wglDeleteContext           pwglDeleteContext;
 static PFN_wglCreateContextAttribsARB pwglCreateContextAttribsARB;
 static PFN_wglGetProcAddress          pwglGetProcAddress;
+#elif defined(__APPLE__)
+/* ---- macOS CGL 离屏上下文（OpenGL 4.1 core 上限；FBO 渲染无需 drawable）---- */
+#include <dlfcn.h>
+#include <OpenGL/OpenGL.h>
+static CGLContextObj s_cgl = NULL;
+#endif
+
+static CRITICAL_SECTION s_lock;
+static int      s_lock_init = 0;
 
 /* ===================================================================== */
 /* 着色器（GLSL 330 core，与 D3D11/VK 后端逐组对应）                       */
@@ -1541,6 +1550,7 @@ static void gl_v1_draw(SlrRhiTarget* t, int w, int h,
 /* ===================================================================== */
 /* WGL 初始化 / 符号解析                                                   */
 /* ===================================================================== */
+#if defined(_WIN32)
 static FARPROC resolve_gl(const char* name)
 {
     FARPROC f = pwglGetProcAddress(name);
@@ -1548,6 +1558,20 @@ static FARPROC resolve_gl(const char* name)
         f = GetProcAddress(s_hgl, name);
     return f;
 }
+#elif defined(__APPLE__)
+/* OpenGL.framework 直导出 GL 1.x..4.1 全部入口；RTLD_DEFAULT 按名解析，
+ * 无需 wglGetProcAddress 式扩展通道。 */
+static FARPROC resolve_gl(const char* name)
+{
+    return (FARPROC)dlsym(RTLD_DEFAULT, name);
+}
+#else
+static FARPROC resolve_gl(const char* name)
+{
+    (void)name;
+    return (FARPROC)0;
+}
+#endif
 
 static int load_all_gl_procs(void)
 {
@@ -1641,6 +1665,7 @@ static int load_all_gl_procs(void)
     return 1;
 }
 
+#if defined(_WIN32)
 #define WGL_CONTEXT_MAJOR_VERSION_ARB  0x2091
 #define WGL_CONTEXT_MINOR_VERSION_ARB  0x2092
 #define WGL_CONTEXT_PROFILE_MASK_ARB   0x9126
@@ -1791,6 +1816,86 @@ static void gl_shutdown(void)
     pwglGetProcAddress = NULL;
     if (s_lock_init) { DeleteCriticalSection(&s_lock); s_lock_init = 0; }
 }
+#elif defined(__APPLE__)
+/* ---- macOS CGL 离屏上下文（等价于 Win 隐藏窗口 + WGL core）---- */
+static int gl_init(void)
+{
+    CGLPixelFormatAttribute attrs[] =
+    {
+        kCGLPFAOpenGLProfile,
+        (CGLPixelFormatAttribute)kCGLOGLPVersion_GL4_Core,
+        kCGLPFAColorSize,    (CGLPixelFormatAttribute)32,
+        kCGLPFADepthSize,    (CGLPixelFormatAttribute)24,
+        kCGLPFAStencilSize,  (CGLPixelFormatAttribute)8,
+        (CGLPixelFormatAttribute)0
+    };
+    CGLPixelFormatObj pf = NULL;
+    GLint npix = 0;
+    CGLError err;
+    int guard;
+
+    if (s_cgl)
+    {
+        CGLSetCurrentContext(NULL);
+        CGLDestroyContext(s_cgl);
+        s_cgl = NULL;
+    }
+    err = CGLChoosePixelFormat(attrs, &pf, &npix);
+    if (err != kCGLNoError || pf == NULL || npix == 0)
+    {
+        set_error_detail(SLR_E_PIXEL_FORMAT, "CGL choose pixel format failed");
+        return 0;
+    }
+    err = CGLCreateContext(pf, NULL, &s_cgl);
+    CGLReleasePixelFormat(pf);
+    if (err != kCGLNoError || s_cgl == NULL)
+    {
+        s_cgl = NULL;
+        set_error_detail(SLR_E_CONTEXT, "CGL create context failed");
+        return 0;
+    }
+    if (CGLSetCurrentContext(s_cgl) != kCGLNoError)
+    {
+        CGLDestroyContext(s_cgl);
+        s_cgl = NULL;
+        set_error(SLR_E_CONTEXT_CURRENT);
+        return 0;
+    }
+
+    /* GL 4.1 core 全部入口经 dlsym(RTLD_DEFAULT) 解析 */
+    if (!load_all_gl_procs()) return 0;
+
+    guard = 0;
+    while (p_glGetError() != GL_NO_ERROR && guard++ < 32) {}
+    p_glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    p_glPixelStorei(GL_PACK_ALIGNMENT, 1);
+
+    if (!s_lock_init)
+    {
+        InitializeCriticalSection(&s_lock);
+        s_lock_init = 1;
+    }
+    return 1;
+}
+
+static void gl_shutdown(void)
+{
+    if (s_cgl)
+    {
+        CGLSetCurrentContext(NULL);
+        CGLDestroyContext(s_cgl);
+        s_cgl = NULL;
+    }
+    if (s_lock_init) { DeleteCriticalSection(&s_lock); s_lock_init = 0; }
+}
+#else
+static int gl_init(void)
+{
+    set_error(SLR_E_OPENGL_MISSING);
+    return 0;
+}
+static void gl_shutdown(void) {}
+#endif
 
 static void gl_info(char* renderer, int rcap, char* version, int vcap)
 {
@@ -1802,6 +1907,7 @@ static void gl_info(char* renderer, int rcap, char* version, int vcap)
     version[vcap - 1] = 0;
 }
 
+#if defined(_WIN32)
 static int gl_enter(void)
 {
     EnterCriticalSection(&s_lock);
@@ -1827,6 +1933,36 @@ static int gl_thread_release(void)
 {
     return pwglMakeCurrent(NULL, NULL) ? 1 : 0;
 }
+#elif defined(__APPLE__)
+/* CGL 上下文进程内单例；SL VM 单线程驱动，锁为 no-op 垫片。
+ * 每次 enter 幂等重绑当前线程，语义与 Win 版一致。 */
+static int gl_enter(void)
+{
+    if (!s_cgl || CGLSetCurrentContext(s_cgl) != kCGLNoError)
+    {
+        set_error(SLR_E_CONTEXT_CURRENT);
+        return 0;
+    }
+    return 1;
+}
+
+static void gl_exit(void) {}
+
+static int gl_thread_acquire(void)
+{
+    return (s_cgl && CGLSetCurrentContext(s_cgl) == kCGLNoError) ? 1 : 0;
+}
+
+static int gl_thread_release(void)
+{
+    return CGLSetCurrentContext(NULL) == kCGLNoError ? 1 : 0;
+}
+#else
+static int gl_enter(void) { return 0; }
+static void gl_exit(void) {}
+static int gl_thread_acquire(void) { return 0; }
+static int gl_thread_release(void) { return 0; }
+#endif
 
 /* ===================================================================== */
 /* vtable                                                                 */

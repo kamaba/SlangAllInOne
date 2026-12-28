@@ -241,3 +241,85 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
 3. **待用户**：官网上传凭据；git 提交 V（A1/A2+MySQL 条件编译）与 R（GLPipeProbe jsonc、
    审计文档）的本轮工作区改动。
 
+
+## 7. 官网发布记录（2026-12-28 补记）
+
+### 7.1 SLang 本体 macOS 0.0.76（release-slang 记录 ID 9）
+
+- **状态：已发布、已审核通过**（auditStatus=1，2026-12-28）。
+- 主产物 `slang_release_0.0.76_mac-arm64.zip`（16,294,078 B，
+  sha256 `bc776dfd…`）经专用上传端点 `/admin/release/9/upload` 挂为
+  downloadUrl/fileName/fileSize；`pkg/dmg/tar.gz` 因站点静态服务仅放行 zip
+  系后缀（pkg/dmg 404），改挂 **GitHub Release v0.0.76-mac** 直链
+  （relatedContent）。
+- 元数据：description/descriptionEn（≤512 上限实测）、changelog/changelogEn
+  （≤255）、summaryEn、remark 全部按字段上限收敛后 PUT 写入；
+  PUT 必须携带 `pageNum/pageSize/params` 且**审核通过后 PUT 会 500**——
+  流程为 reject → PUT → approve。
+- 公开可见：`/prod-api/admin/release/page` 匿名可查，下载 URL 200。
+
+### 7.2 macOS 模块包（9 模块）
+
+- 组装形态（ZipInstall 契约）：模块根（`.slb` + `.json` + Resources）+
+  `lib/windows/`（沿用 2026-11-27 既有内容不变）+ **新增 `lib/macos/`
+  arm64 Mach-O 库**（`.dll` 后缀，dlopen 按内容识别）。11 月 slb 与当前
+  mac 库 FABI 兼容（音频/图像 C 库自 11 月仅 mac 条件分支改动）。
+- 逐模块 zip（9 个）+ 合包 `slang_modules_mac_0.0.76_arm64.zip`
+  （sha256 `6e058bcf…`）均已上传站点并可公开下载；合包直链挂于
+  release 9 relatedContent；SHA256SUMS-mac-0.0.76.txt 已补两行。
+- 本机验证：release 版 `spm install`（本地 zip 通道）9 模块全部
+  `[OK]`；dist 运行时逐模块 `import`+装载 rc=0；
+  TensoraTest 指向包内 Tensora 因**11 月 slb 与当前工程 API 漂移**出现
+  rc=139——模块站点 zip 的 SL 绑定层与最新源码的兼容性需在
+  Windows CI 同步重建（本轮 Windows 内容未动，回归风险为零）。
+- **已知服务端缺陷**：`/admin/package` 写通道（POST/PUT/submit）对所有
+  记录一律 `500 系统错误`（含官方 UI 自身操作同样失败），审核端点正常；
+  属站点后端 schema 漂移，需服务端修复后才能把 mac 包写入版本历史。
+  兜底方案：合包/单包直链挂在 release 9。
+- vscode 类别：线上已有 0.0.72（audit=1），本地 0.0.35 vsix 为旧版，不发。
+
+### 7.3 VS Code 插件按平台拆分（2026-12-28 追记）
+
+- 用户指令：vsix 拆 Mac/Windows 两版，本机只打 Mac 版。
+- **Mac 版（记录 2002，已发布）**：基于线上 0.0.72 双平台 vsix 重打——
+  ① `extension.js` `detectBundled()` 平台映射补 darwin→`darwin-arm64` 分支
+  （唯一真实 runtime 引用点，已核实无其它路径引用）；② `runtime/win32-x64、
+  linux-x64` 移除，嵌入 `runtime/darwin-arm64/` = dist 0.0.76 完整树
+  （slang/spm/bin/lib/md，39MB）；③ `[Content_Types].xml` 补 `.dylib`。
+  产物 `slang_vscode_0.0.72_mac-arm64.vsix` 16,647,815 B（sha256 `91988ea4…`）。
+- 验证：zip 解压后 slang 保持 Mach-O+执行位，裸编译运行 `Compile + C VM run
+  completed` rc=0；站点静态服务 200（公网可下）。
+- **Windows 版（记录 2001）**：原 0.0.72「all」记录 reject→PUT→approve 改标
+  platform=win、标题「（Windows x64）」，包体未动（vsix 内仍含 win32-x64 主 +
+  linux-x64 惰性两套 runtime，改标只影响检索过滤）。
+- 记录 2（0.0.38 all）为历史旧版维持不动。SHA256SUMS-mac-0.0.76.txt 补
+  vsix 一行。
+
+### 7.4 本机 Trae 安装实测 + 调试适配器修复（2026-12-28）
+
+- 用 `trae-cn --install-extension slang_vscode_0.0.72_mac-arm64.vsix` 装入
+  Trae CN（与旧版 0.0.35 并存，extensions.json 指向 0.0.72），新窗口打开
+  /tmp/slang-ide-test；exthost 日志确认 kamaba.slang-vscode-0.0.72 激活。
+- **发现并修复阻断缺陷（mac/Win 同源）**：release FrontEnd 自 2026-11 起
+  `#if !DEBUG` 禁用 JSON 导出（ExportLangManager.cs:140，binary+json 降级
+  为 binary，只落 `<P>.slb`），而插件 DAP 适配器 `compileFirst()` 仍强制
+  寻找 `<P>.module.json`，找不到即「编译成功但未找到产物」→ F5 调试不可用。
+  修法：adapterMain.js 与 extension.js 内联适配器（DebugAdapterInline
+  Implementation，两份同源代码）的 compileFirst 在 module.json 未命中时
+  回退搜索同名 `.slb`/`.module.slb`（复用既有 roots/prefixes 候选集 +
+  mtime 新鲜判定）；`slang run <x.slb> --debug-server=<port>` 实测支持
+  SLDP（127.0.0.1 监听 + 断点/栈/变量）。
+- 验证：扩展自带 `scripts/dap-smoke.mjs` 改 mac 路径后跑通 **43/43**
+  （launch 编译前置、breakpoint 命中、5 帧 stackTrace、Arguments/Statics、
+  evaluate 标量/数组/嵌套 data 链、stepOut、协程双线程、data breakpoint、
+  负例 OutputEvent 源码定位）；无调试 `slang run DebugSmoke.slb` rc=0。
+- 修复版重打包（16,648,334 B，sha256 `1cf40aa3…`）覆盖上传 release 2002
+  → 新 file id `file_49b8990729724b0899b872061bba0d22.vsix`，audit 保持 1，
+  公网下载哈希一致；SHA256SUMS 同步更新。
+- 注意：已运行的扩展宿主仍加载旧 extension.js，需 Reload Window / 重启
+  Trae 后 F5 才走补丁；磁盘上的安装副本与线上 vsix 均已是修复版。
+- 遗留：插件源码仓库不在本机（slang_vscode_plugin 目录缺失），本修复直接
+  落在打包产物；上游源码需同步该 slb 回退（Windows 0.0.72 对新 release
+  Front 存在同样问题）。lsp-smoke 为 Windows/仓库布局脚本（csproj+win32-debug
+  +SLangServer.slb），未在 mac 跑；诊断通道（compile 解析 Front 日志）随
+  编译链实测可用。

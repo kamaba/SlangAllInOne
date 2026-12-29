@@ -324,6 +324,43 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
   +SLangServer.slb），未在 mac 跑；诊断通道（compile 解析 Front 日志）随
   编译链实测可用。
 
+### 7.5 2026-12-29 合包/SLangRender 单包上站（P5 可用部分闭环）
+
+- **上站内容**：P4-1 双命名 slb 合包 + §8.6 shadow 修复版库。
+  - 合包 `slang_modules_mac_0.0.76_arm64.zip`（65,202,353 B，sha256
+    `70c83f97…44c9f`）→ `file_0c5adde690824458ac8a0eb72e1cd7c8.zip`，
+    挂 release 9 relatedContent（modules 条目）；
+  - `SLangRender.zip`（3,296,295 B，sha256 `3ed6a1b4…572c9f`）→
+    `file_66bd300c604e4821b9b1f25fd8fbb2e7.zip`，直链写入 remark 字段
+    （relatedContent 加第三条目会超字段上限，见下）。
+  - 线上旧合包（12-28 早版 `6e058bcf`，72 条目、旧 audio 库、无 slb
+    双命名）已被替换——P4-1 晚间版此前从未上站。
+- **API 实操要点（本轮新增踩坑）**：
+  1. `/admin/release/9/upload?category=<x>` **每次都会覆盖主记录的
+     downloadUrl/fileName/fileSize**（category 参数不影响行为）；files
+     子表（历史附件列表）不受影响。换合包/单包后必须 reject→PUT→
+     pass 恢复主链指向本体 zip（id 18 `file_269fe8d0…`）。
+  2. relatedContent 上限再次实测：480 字符 500 拒绝，223 字符通过
+     （≈255 字符口）；三条目（github+合包+单包）塞不下，单包直链改挂
+     remark（173 字符通过，上限 255）。
+  3. audit 端点：`POST /prod-api/admin/release/9/audit`，body
+     `{"releaseId":9,"auditAction":"reject"|"pass","auditRemark":"…"}`——
+     动作词是 **pass/reject**（"approve" 报「审核动作无效」）。
+  4. 验证码登录需 `browser_waiting_for_user_interaction` 人机协作
+    （文本代理无法读图）；token 存 **cookie `Admin-Token`**（非
+     localStorage），JWT 7 天但服务端会话提前过期。
+- **公网验证（全部通过）**：门户 `/api/releases?category=slang` 记录
+  downloadUrl=本体 zip、relatedContent=新合包、remark 含单包直链、
+  auditStatus=1；三资产 HEAD 200（本体 16,294,078 / 合包 65,202,353 /
+  单包 3,296,295）；公网下载 sha256 与本地逐字节一致（合包
+  `70c83f97…`、单包 `3ed6a1b4…`）；合包内 `SLangRender/lib/macos/
+  sl_render_lib.dll` = 360,656 B（12-29 修复版）。
+- **仍归 P5-1/P5-2/P5-3 的**：`/api/packages` 注册表单包版本历史
+  （服务端 `/admin/package` 500，线上单包仍为 11 月 Windows 版，兜底=
+  合包与 remark 直链）；GitHub Release 侧 SHA256SUMS 资产刷新（当日
+  github.com 443 大面积故障，HTTP/1.1 强制通道间歇可用，R 仓 push
+  `4129e05` 已完成）；nginx pkg/dmg 放行与 Apple 公证不变。
+
 ## 8. P1 SLangRender Mac 后端移植（2026-12-28）
 
 ### 8.1 交付物与构建
@@ -449,15 +486,62 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
 
 ### 8.5 遗留与发布
 
-- 音频相关失败（SGE M4b、RenderTest AUD-*）归 P3，本期不处理。
+### 8.5 遗留与发布
+
+- 音频相关失败（SGE M4b、RenderTest AUD-*）归 P3，本期不处理。（P3 已闭环，见 §10）
 - `package/mac-{debug,release}` 双目录已是新库，但 9 模块 zip 与合包
   `slang_modules_mac_0.0.76_arm64.zip` 内的 `sl_render_lib` 仍为旧件；
   按 P1-2 计划与 P4-1 的 slb 重建**合并一次重新打包/重发**（公网上传
-  归 P5 凭据项）。
+  归 P5 凭据项）。（2026-12-29 已随 §8.6 修复版库重打，见下）
 - 本期验证全部为离屏 FBO/GDI 位图通道；真实交互窗口的 GL 呈现随 P2
   Qt6 桥（QOpenGLWidget）一起验证。
 
-## 9. P2 SLangQT 真实 Qt6 后端 Mac arm64 移植与验证（2026-12-28）
+### 8.6 SHADOW2/CSM GL 深度态根因修复与 cam/webui 路径回退（2026-12-29）
+
+**遗留 FAIL 定性→修复（跨平台 GL 缺陷，非 mac 特有）**：P1-2/P3 期间
+RenderTest 全量日志遗留的 `[cam]/[webui]` 与 `[shadow2]/[csm]` FAIL 文本，
+2026-12-29 复跑定性并全部转 PASS：
+
+1. **[cam]/[webui] 图片加载失败 = CWD 约定**：`test_image.png` 加载路径为
+   工作区根相对 `SlangAllInOne/SLangCore/test/RenderTest/test_image.png` +
+   `D:/project/lang/...` Windows 绝对回退；以测试目录为 CWD 时两者皆不命中
+   （音频相位 `audioFixture()` 本有多级回退，图片路径没有）。修复：
+   RenderTestPhasesA/WebUI/Qt 三处 `loadFile` 加 CWD 同目录 `"test_image.png"`
+   回退（audioFixture 同款模式）。完成后 `[cam] Phase A3: PASS`、
+   `Phase W` 不再 skip。
+2. **[shadow2]/[csm] S_in=255 = GL 后端 shadow 深度窗口态缺陷（Windows GL
+   同病）**：仓库内 Windows 基线 `run_log.txt` 实证——GL 段 SHADOW2/CSM
+   同样 `S_in=255 FAIL`，只有 D3D11/GLES(ANGLE) 段是 `S_in=213 PASS`。
+   根因：`sl_rhi_gl.c` 的 `set_state(0)`（2026-11-19 画宗算法根修）在
+   不透明路径关闭深度测试并置 `DepthMask=FALSE`，而
+   `stage_shadow_pass` 在 `shadow_begin` 之后逐级联调用 `set_state(0)`——
+   GL 后端的 shadow map 深度从不写入（深度图恒为 clear 1.0 = 恒无遮挡，
+   shader 采全 1.0 深度 → 全部 unshadowed）；D3D11/GLES 的
+   `set_state(0)` 保留深度写入所以正常。修复：新增 `s_shadow_pass`
+   窗口标志（`shadow_begin` 置位、`begin_scene/camera_begin` 复位），
+   窗口内 `set_state(0)` 保持深度写入（对齐 D3D11/GLES 语义），窗口外
+   画宗算法行为不变。Windows GL 后端同样受益。
+
+**验证（2026-12-29，CWD=测试目录）**：RenderTest 全量重编复跑
+RC=0、全日志零 FAIL：SHADOW2 `S_in=213 S_out=255 S_side=255` PASS、
+CSM 六断言 `S_inA/S_inB/S_e1/S_e2=213，S_out/S_out2=255` PASS——与
+Windows D3D11/GLES 基线逐值一致；BD `gdi=ok rhi=ok`；AUD 六相位全过；
+Phase W 完整执行 `verdict: PASS web=1818 render=0 enc=0 mask=1`
+（Windows 基线 mask=2，为 d3d11 JPEG push 对比模式的非致命计数差，
+Windows GL 段同为 PASS 即门内）。回归抽测：GLPipeProbe 13 阶段 +
+v1 红像素断言全过；SGE 全套 **1452 PASS / 0 FAIL rc=0**（引擎
+castShadow/shadow 窗口零影响实证）。
+
+**模块包同步**：`build-macos-render.sh` 重建部署（360,656 B，+32 B）后
+重跑 `repack-modules-mac.sh` + `merge-modules-mac.py`：
+`SLangRender.zip`（3,296,295 B / sha256 `3ed6a1b4…572c9f`）与合包
+`slang_modules_mac_0.0.76_arm64.zip`（sha256 `70c83f97…44c9f`）刷新，
+SHA256SUMS 同步；`verify-spm-install-mac.sh` **9/9 [VERIFIED]**、
+`verify-module-load-mac.sh` **9/9 PASS**。R 仓提交 `4129e05`
+（sl_rhi_gl.c + 3 个 RenderTest .sl；推送当日 github.com 443 通道
+全断——固定 IP 全失联、DNS 异常——挂起待补推）。
+
+
 
 ### 9.1 环境与构建
 
@@ -686,7 +770,7 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
   `playback PASS`；`AudioSource PASS`。进程 **rc=0**。
   同次全量日志另有 `[cam]`/`[shadow2]`/`[csm]`/`[webui]` 的非 Audio
   FAIL 文本（WebUI verdict 仍 PASS），不属 P3 音频契约，留 P4 与
-  Render/SGE 统一复跑定性。
+  Render/SGE 统一复跑定性。（已闭环：2026-12-29 定性+修复，见 §8.6）
 - **SimGameEngine 全套**：入口同样为 `Test.sp`（不是 `Test.jsonc`）。
   修复 `SimModuleTest` 的 M4b 路径后，首次全量剩 `SimSystemsTest`
   的 S8 使用另一处旧 fixture 路径；一并修复并重编后：

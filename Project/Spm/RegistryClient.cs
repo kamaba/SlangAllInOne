@@ -81,13 +81,19 @@ internal static class RegistryClient
         try
         {
             using var doc = JsonDocument.Parse(json, SpmContext.JsonDocOptions);
-            // 两种形态：{"packages":[...]}（官网索引）或直接 [...]
+            // 两种形态：{"packages":[...]}（官网索引）或直接 [...]；另兼容后管门户统一包裹 {"msg":..,"data":[...]}
             JsonElement? arr = null;
             if (doc.RootElement.ValueKind == JsonValueKind.Object
                 && doc.RootElement.TryGetProperty("packages", out var pk)
                 && pk.ValueKind == JsonValueKind.Array)
             {
                 arr = pk;
+            }
+            else if (doc.RootElement.ValueKind == JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("data", out var dt)
+                && dt.ValueKind == JsonValueKind.Array)
+            {
+                arr = dt;
             }
             else if (doc.RootElement.ValueKind == JsonValueKind.Array)
             {
@@ -204,7 +210,15 @@ internal static class RegistryClient
         try
         {
             using var doc = JsonDocument.Parse(json, SpmContext.JsonDocOptions);
-            return ParsePackageElement(doc.RootElement);
+            // 兼容后管门户统一包裹 {"msg":..,"data":{...}}：data 为对象时取 data
+            var root = doc.RootElement;
+            if (root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("data", out var dt)
+                && dt.ValueKind == JsonValueKind.Object)
+            {
+                return ParsePackageElement(dt);
+            }
+            return ParsePackageElement(root);
         }
         catch
         {

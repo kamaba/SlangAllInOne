@@ -313,3 +313,184 @@ CLI 安全边界：仅监听 127.0.0.1 回环；`/run` 仅接受 `argv[0] ∈ {s
 - 流转规则：点 .sl/.sp 或打开代码 → 自动切到代码层级；点 .jsonc / 组头跳页 / switchTab(配置类) → 自动切回工程配置层级（switchTab("code") 重定向到 switchMainTab）；代码层级下 renderAll（保存/检查联动）保持编辑器状态。
 - CSS：#mainTabs/#tabs/#codeTabs 三条样式 + .ctab/.cdot/.cclose；codeTabs 横向滚动防溢出。
 - E2E：新增 e2e_mtab.js 13 项（初始层级、打开/重复打开/切换/脏点/关闭确认/空态、切回配置、switchTab 自动回流、renderAll 保态）全过；e2e_tree/e2e_cov/e2e_xpub/e2e_struct/e2e_cfilter/e2e_clickopen 回归 exit 0；`node --check` 通过。截图 mtab_1440.png。
+
+### 调整：工程树中工程目录独立图标与配色（2026-12-29）
+
+- 工程目录节点（isProject）不再使用普通蓝色文件夹图标：新增 IC.proj / IC.projOpen——橙色（#f2a444）文件夹 + 内嵌齿轮圆环的「工程」图标，展开/收起两态。
+- 名称配色同步区分：.tnode.proj > .nm 橙色加粗（选中态更亮 #ffc36b），与普通目录（蓝图标灰名）一眼区分；嵌套普通目录不受影响。
+- E2E：e2e_tree.js 回归过；`node --check` 通过。截图 tree_1440.png 更新。
+
+### 调整：底部终端拆双标签——CLI 终端 / 输出终端（2026-12-29）
+
+- dock 头部 `<b>CLI 终端</b>` 改为双标签切换（.dock-tabs/.dtab）：「CLI 终端」= 命令行 / 编译过程日志 / 退出码；「输出终端」= 只承载运行时数据（程序 println / 运行结果），字体亮度略高于 CLI 区。
+- 运行分流：运行 / 调试 Job（cliStart opts.rt）的 stdout 经 feedJobStdout 按行分流——isCliNoise 命中的编译日志（带时间戳的 [HH:MM:SS mmm] 行、[Info/Error/Warning] 标签行、[Completed/Failed] 汇总行、Compile completed/Front compile/[OK]/[exit]/[pid] 等标记行）留在 CLI 终端，其余行进输出终端；流式分块按不完整行缓冲（job.buf）续接，进程结束时 flush 残余行。
+- 交互：首个运行时输出自动切到输出终端标签；后台产生运行时输出时输出终端标签亮橙点提示（切过去清除）；清空按钮只清当前标签；compile/test/publish 等非 rt Job 输出仍全量进 CLI 终端（行为不变）。
+- E2E：新增 e2e_rtdock.js 11 项（双标签渲染/切换、日志分流、自动切签、行缓冲、清空作用域、非 rt 不分流、has-new 提示点、结束 flush）全过；`node --check` 通过。截图 rtdock_1440.png。
+
+### 调整：库与模块「从树中点选模块」改为「添加工程内模块」弹窗选单（2026-12-29）
+
+- 原「🌲 从树中点选模块」（进入树点击添加模式）替换为「📦 添加工程内模块」：点击弹出列表框，列出扫描树内全部 .slb 模块产物（文件名 + 完整路径，已引用条目标「已引用」pill 且不可选），顶部路径过滤框实时筛选；单击选中、双击直接添加，「取消 / 点遮罩」关闭。
+- 确定添加：自动换算为相对工程的路径（../ 前缀），.module.slb 自动提取 name；加入后 markDirty + runChecks + 引用表刷新 + 存在性 toast；未点选时确定被拦截；扫描树无 .slb 时 toast 提示先编译其它工程。
+- 编译文件页「从树中点选 .sl」添加模式不受影响（addBanner 文案同步去掉引用分支说明）。
+- E2E：新增 e2e_pickmod.js 8 项（列表内容/已引用标记/过滤/点选添加/重复拦截/取消/空列表）全过；e2e_refs/e2e_cov/e2e_mtab 回归 exit 0；`node --check` 通过。截图 pickmod_1440.png。
+
+### 调整：官方库预设点击反馈 + 模块依赖卡官方仓库检索（2026-12-29）
+
+- 官方库预设 chip 点击后：引用表对应行滚动到可见并闪烁高亮 1.6s（.tb tr.flash，移除时行已消失则跳过）；chips 卡说明补充「点击 chip 切换引用：未引用 → 加入；已引用 → 移除」。此前行为本身正常（加入/移除 + toast），但表格在页面上方、chip 在下方，视觉上无反馈。
+- 模块依赖卡新增「🌐 官方仓库检索」：关键字输入 + registry 输入（默认 https://www.simple-lang.top，可改）→ 经本地 CLI `spm search <关键字> --registry <地址>` 检索 → parseSpmSearch 解析 stdout（头行「名字␣␣版本」双空格规则 + 描述聚合 + install 行跳过）→ 结果卡片（名称/版本/描述）每项带「⬇ 安装」（spm install --registry，cwd=工程目录，成功后 rescan）与「➕ 加为依赖」（references 加 type=module {name, channel:official, version}）。
+- spm CLI 配套修复（Project/Spm/RegistryClient.cs，已重发布 out\cli-release\spm.exe）：官网/后管门户 API 统一返回 {"msg":..,"data":...} 包裹，SearchPackages 原只认 {"packages":[...]} / 裸数组、ParsePackage 原不剥 data 对象 → 全部返回 null 报「索引不可达」。现 SearchPackages 兼容 {"data":[...]}，ParsePackage 兼容 {"data":{...}}。实测 spm search tensor --registry https://www.simple-lang.top exit 0 返回 Tensora 0.1.1。
+- E2E：新增 e2e_spmsearch.js 9 项（chip 高亮/移除、解析三态、检索 argv、结果渲染、加为依赖、安装 argv）全过；e2e_pickmod/e2e_refs/e2e_cov 回归 exit 0；`node --check` 通过。截图 spmsearch_1440.png。
+
+### 调整：编译文件「从树中点选 .sl」改为「添加工程内 .sl」弹窗选单（2026-12-29）
+
+- 原「🌲 从树中点选 .sl」（进入树逐个点选）替换为「📄 添加工程内 .sl」弹窗：列出扫描树内<b>未加入编译清单</b>的 .sl/.s 源文件（已收录条目不出现；标题显示「N 个未收录 / 共 M 个」），路径过滤框实时筛选；单击选中、双击直接添加；取消 / 点遮罩关闭。
+- 确定添加：换算相对工程路径，缺省 group=core / tag=base / priority=0 / ignore=false；markDirty + runChecks + 清单表刷新 + 存在性 toast；未点选时确定被拦截；全部已收录时 toast「都已在编译清单中」不弹列表。
+- 工程内未收录 .sl 树卡（＋号写回入口）保留不变；addMode 添加横幅自此不再有触发入口（基础设施保留）。
+- E2E：新增 e2e_picksl.js 7 项（按钮改名/标题计数/已收录排除/过滤/添加/关闭刷新/全收录提示）全过；e2e_cfilter 回归 exit 0；`node --check` 通过。截图 picksl_1440.png。
+
+### 调整：global · imports（命名空间导入）迁至「库与模块」标签页（2026-12-29）
+
+- 配置编辑页的「global · imports」卡移除，迁入库与模块页引用表下方独立卡（🌐 图标）：逗号分隔输入，onchange 即写入内存 global.imports（切分去空、清空=空数组）+ markDirty + toast 提示保存；写盘走工具栏「💾 保存到 .jsonc」。
+- 配置编辑页 spm·registry 卡改为整宽（原与 imports 并排 grid2）；references/compileFiles 指引卡文案同步注明 global.imports 已迁至库与模块。
+- E2E：新增 e2e_gimp.js 4 项（旧卡移除/新卡回显/写入与 dirty/清空空数组）全过；e2e_refs/e2e_cov/e2e_pickmod/e2e_spmsearch 回归 exit 0；`node --check` 通过。截图 gimp_1440.png。
+
+### 调整：「顶层数组 / 复杂段」独立为「顶层段」标签页（2026-12-29）
+
+- 配置编辑页的「顶层数组 / 复杂段（JSON 编辑）」卡（dllImports / vmDlls / systemCalls / plugins / platform 五段）迁出为独立标签页「顶层段」（renderRootTab，pane-root，位于导出发布与配置编辑之间）：每段一个 JSON textarea + 结构提示，留空 = 删除该键；工具栏自带「💾 保存到 .jsonc」真写盘（writeJsoncToDisk，失败引导回配置编辑手动保存）。
+- 配置编辑页同步移除该卡与 rootjson 绑定，指引注释更新；CODE_PANES 增加 "root"。
+- E2E：新增 e2e_roottab.js 5 项（配置页移除/标签存在/5 段齐全回显/plugins 对象解析写入/清空删键/非法 JSON 拦截）全过；e2e_cov 同步改判 pane-root（补 cfgNoRoot 断言）回归 exit 0；e2e_gimp/e2e_mtab/e2e_xpub 回归过；`node --check` 通过。截图 roottab_1440.png。
+
+### 调整：「plugins / platform」独立为「插件与平台」标签页（2026-12-29）
+
+- 「顶层段」标签页中的 plugins / platform 两段迁出为独立标签页「插件与平台」（renderPlugTab，pane-plug，位于顶层段与配置编辑之间），并升级为**结构化编辑**：
+  - plugins：每插件一卡（✏️ 改 id / 🗑 删除 / ＋ 添加插件，保持键序）；name/version/path/abi/prefix 文本、enabled 勾选、onUnavailable 三态下拉（disable/warn/error，未配置=缺省）、lib 双形态切换（字符串形路径直给 ↔ 对象形 LibSpec：dir/select/delay/files）、插件级 platform 短写 JSON、capabilities 行编辑（type 下拉 + name，增删）、references/sources 逗号清单；提示 signLabelHandle 语法糖不单独编辑。
+  - platform：targets/when/fallbackHint 逐字段编辑；require JSON textarea（字段间 AND / 数组内 OR 提示）；variants 行编辑（target/aot/require JSON，增删）；override 行编辑（key 重命名查重、值类型 bool/number/string 下拉 + 按类型解析写入，增删）；顶层数组兼容形态自动识别为整段 JSON 编辑并提示推荐改回对象形。
+- 顶层段标签页剩 dllImports/vmDlls/systemCalls 三段，页脚指引更新；工具栏「💾 保存到 .jsonc」真写盘。
+- 修复：onUnavailable 下拉选项补 value 属性（否则选中会把「warn · 降级 + 诊断」整串文案写进 jsonc）。
+- E2E：新增 e2e_plugtab.js 12 项（标签存在/插件卡回显/字段编辑/capabilities 增删改/references 清空删键/lib 形态切换/添加插件保持键序/platform 字段+require+variants+override/类型切换解析/非法 JSON 拦截/数组兼容形态）全过；e2e_roottab 更新为 3 段断言 5/5；e2e_cov 改 vmDlls 解析断言重跑 exit 0；e2e_gimp/e2e_mtab/e2e_xpub 回归过；`node --check` 通过。截图 plugtab_1440.png。
+
+### 调整：「compileFilter · 编译过滤」迁入「编译文件」标签页（2026-12-29）
+
+- FORM_SECTIONS 中的 compileFilter 段（isAllGroup/isAllTag 勾选 + groups/tags 白名单 chip 与「从编译列表点选添加」下拉）迁出配置编辑页，独立为 CFILTER_SEC 常量，renderFilesTab 在编译清单表格下方渲染该卡（与 group/tag 列同页互为参照），bindFormFields(p, "#pane-files") 绑定 chip 移除与点选添加。
+- E2E：e2e_cfilter.js 改判 #pane-files（switchTab("files")）11 项全过 exit 0；e2e_cov/e2e_roottab/e2e_plugtab/e2e_gimp/e2e_mtab/e2e_xpub 回归过；`node --check` 通过。截图 cfilter_1440.png。
+
+### 调整：「spm · registry」迁入「库与模块」顶部（2026-12-29）
+
+- 配置编辑页的 spm · registry 卡迁出，renderRefsTab 在工具栏下渲染为首张卡（#refRegistry，说明留空 = 内置缺省官方源）；onchange 即写内存（清空删整键 spm），保存走工具栏「💾 保存到 .jsonc」；下方「🌐 检索官方仓库」的 spmReg 输入框缺省值改为优先取配置的 registry，与卡联动。
+- E2E：新增 e2e_regmove.js 5 项（配置页无残留卡/库与模块首卡即 registry/检索栏缺省联动/写入与清空删键/重渲染回显）全过；e2e_gimp 4/4、e2e_spmsearch 9/9、e2e_cov/e2e_cfilter/e2e_plugtab/e2e_roottab/e2e_mtab/e2e_xpub 回归过；`node --check` 通过。截图 regmove_1440.png。
+
+### 调整：配置编辑页移除「references / compileFiles / global.imports」指引卡（2026-12-29）
+
+- 该卡为跳转说明占位（条目编辑均已迁至专门标签页：编译文件 / 库与模块），按「拆出即删残留」规则整卡移除，refsSummary/gObj 死变量清理；references/compileFiles 汇总本就由「概览」健康检查项承载。
+- E2E：e2e_cov/e2e_mtab/e2e_gimp/e2e_regmove/e2e_roottab/e2e_plugtab/e2e_xpub 全部回归过；`node --check` 通过。截图 cfgclean_1440.png。
+
+### 新增：「插件与平台」本地插件检测 + spm 插件市场（2026-12-29）
+
+- renderPlugTab 顶部新增「🔌 本地插件 · 检测与下载」卡（localPluginsScan/localPlugCardHtml）：扫描树内 plugin/<id>/plugin.jsonc 列出本地插件（id / plugin.jsonc 路径点击打开 / 本工程配置状态 pill：已配置·启用|禁用 / 未配置）；未配置项可「＋ 加入 plugins」写入 plugins 段（后续 2026-12-29 晚改为自动读 plugin.jsonc 预填，见下条）；「🔄 重新检测」走 rescanNow 后重渲染；空态提示。
+- 卡内嵌「🌐 spm 插件市场」检索栏（#plgKw/#plgReg/#plgSearchBtn，缺省取配置 registry 或官方源）：spm search 解析（parseSpmSearch 复用）渲染结果卡，结果「⬇ 下载」走 spm install <名> --registry <地址>（cwd=CLI 根目录），成功后 rescanNow + 重渲染自动出现在本地列表。
+- E2E：新增 e2e_pluglocal.js 7 项（检测/状态 pill/加入 plugins 默认值/检索解析/下载 argv+cwd+重检测/空态）全过；e2e_plugtab 首卡断言修正后 12/12；e2e_cov/e2e_regmove/e2e_roottab/e2e_mtab/e2e_spmsearch/e2e_gimp 回归过；`node --check` 通过。截图 pluglocal_1440.png。
+
+### 新增：顶层段「🔍 检索库文件」弹窗快速添加（2026-12-29）
+
+- renderRootTab 工具栏新增「🔍 检索库文件」按钮 → pickLibFile 弹窗：列出扫描树内全部库文件（.dll/.lib/.a/.so/.dylib/.sl，LIB_FILE_RE；.slb/.md 不计入），每条带扩展名 pill + 路径过滤框，行内两个快速按钮：「＋ dllImports」（path 自动换算相对工程路径、name=文件名去扩展）与「＋ vmDlls」（name=文件名，configuration=Release / platform=x64 缺省，project 留待补填）；已加入的按钮变 ✓ disabled（按 path / name 查重），弹窗保持打开可连续添加，每次添加即时刷新顶层段 textarea。
+- E2E：新增 e2e_rootlib.js 6 项（弹窗列表计数/过滤/dllImports 写入与按钮态/vmDlls 写入/跨目录 ../ 换算/关闭后回显）全过；e2e_roottab/e2e_cov/e2e_plugtab/e2e_pluglocal/e2e_regmove/e2e_mtab 回归过；`node --check` 通过。截图 rootlib_1440.png。
+
+### 改进：插件加入自动预填 plugin.jsonc，「＋ 添加插件」改为本地检索弹窗（2026-12-29）
+
+- 「检查已有库后不再手动输入全名」：加入本地插件时自动读取该插件的 `plugin.jsonc`（plugEntryFromManifest，经 parseJsonc 兼容注释）预填 name / enabled / abi / prefix / onUnavailable / platform / lib / capabilities / references / sources / version / path 全部字段；manifest 缺失或解析失败回退缺省值（name=id、enabled=true、abi=1）并 toast 提示。plugAddFromLocal 为 async（readFileEntry 读文件），本地插件卡与弹窗的「＋ 加入 plugins」共用。
+- 「＋ 添加插件」按钮改为**本地检测弹窗**（pickPluginAdd）：列出 localPluginsScan 检测到的插件（按 id 排序、路径展示），已配置行标「已配置」pill 且不给按钮，未配置行「＋ 加入 plugins」点选加入（成功后按钮变 ✓ 已加入 + 即时标已配置，弹窗保持打开可连续添加）；空态引导「🌐 spm 插件市场」下载后重新检测；弹窗内保留「⌨ 手动新建」兜底（id=newplugin 顺延，不读 manifest）。
+- E2E：新增 e2e_plugprefill.js 6 项（弹窗列表/pill/预填含对象形 lib/按钮态/本地卡预填 abi=3/onUnavailable/手动新建兜底/坏 JSON 回退缺省）全过；e2e_pluglocal 断言改预填语义后 7/7、e2e_plugtab 添加插件断言改弹窗+手动新建后 12/12；e2e_rootlib/e2e_roottab/e2e_regmove/e2e_mtab/e2e_xpub/e2e_cfilter/e2e_cov/e2e_gimp/e2e_spmsearch 全套回归 exit 0；`node --check` 通过。截图 plugprefill_1440.png。
+
+### 新增：「环境检测」独立大栏目（2026-12-29）
+
+- cfg 层标签新增「环境检测」（data-tab="env"，位于概览之后；renderEnvTab，pane-env）——**不依赖选中工程**（未选工程时也渲染）：顶部「🧭 一键自检并关联」（envSelfCheck，按 本地命令服务 → CLI 根目录 → slang 工具链 → spm 顺序校验并自动校准，步骤逐条写入 CLI 终端 ✓/⚠/✗，全过 toast「环境已全部关联」）+「🔄 重新检测」（probeCli）。
+- 四块统计 + 四卡：① 本地命令服务（服务地址/桥接形态；离线时给三种启动引导：双击 slpm-server.exe / 安装服务.ps1 注册 Windows 服务开机自启 / 启动CLI桥接.ps1 兜底，附浏览器 LNA 拦截说明）；② slang 工具链（slang.exe/spm.exe 路径；没有环境时给获取引导：官网 www.simple-lang.top 下载发布包 / 仓库 out\cli-release 开发构建，「🔎 探测并校准 slang.exe」按根目录→父目录→常见部署位置 /detect 定位并写回服务配置，服务离线时按钮禁用）；③ CLI 根目录（当前值 + 校验态，「📂 设置」需与扫描目录一致或其上级）；④ 浏览器与宿主能力（Windows / FSA 直写 / 当前模式 / 内嵌浏览器私网拦截提醒）。
+- E2E：新增 e2e_envtab.js 9 项（标签+四卡渲染/离线引导三件套/下载引导/离线自检 ⚠ 步骤（stub /health 断网——本机真跑着 slpm-server 时在线分支会弹根目录模态）/重新检测在线回显/探测校准 toast/一键自检全 ✓ + toast）全过；e2e_mtab/e2e_plugtab/e2e_plugprefill/e2e_pluglocal/e2e_roottab/e2e_rootlib/e2e_regmove/e2e_xpub/e2e_cfilter/e2e_cov/e2e_gimp/e2e_spmsearch 全套回归 exit 0；`node --check` 通过。截图 envtab_1440.png。
+
+### 修复：大目录扫描静默截断导致本地插件搜不到（2026-12-29）
+
+- 现象：扫描 `D:\project\test\slang`（30494 个文件）后「插件与平台」本地插件检测为空——根因是 walkFsa 硬上限 `S.flat.size > 12000` 在递归中途静默停止，`plugin/<id>/plugin.jsonc` 子树没进扫描树。
+- 修复：文件数上限 12000 → **60000**、目录深度 8 → **12**（覆盖大体积发布包 + 十余插件目录）；命中上限改为**显式提示**——`S.scanTruncated` 标志透出到三处：扫描统计行「⚠ 扫描不完整」（tooltip 说明后果）、「扫描完成」toast 转 warn 并附引导、本地插件检测空态（卡片与添加弹窗两处）追加「plugin/ 子树可能没扫进来——请重新打开文件夹或换更小的扫描目录」提示。
+- E2E：新增 e2e_scantrunc.js 4 项（统计行 ⚠ / 插件空态截断引导 / 未截断无提示 / 字段缺省）全过；e2e_pluglocal/e2e_plugtab/e2e_mtab/e2e_envtab/e2e_cfilter 回归 exit 0；`node --check` 通过。
+
+### 改进：本地插件改为固定结构 CLI 直读，不再依赖深扫描（2026-12-29）
+
+- 依据 plugin 目录固定结构（`<CLI根>\plugin\<id>\plugin.jsonc`），本地插件检测改为**经本地命令服务直读**，不再依赖整树扫描：`localPluginsScanCli` 用服务端现成的 `/list`（path=`<CLI根>\plugin`，ext=`plugin.jsonc`，子树浅递归）列出全部插件清单，`/read` 逐个读 plugin.jsonc 内容（UTF-8），缓存到 `S.cliPlugins`（含 id / 相对路径 / 绝对路径 / manifest 文本）；目录不存在或无命中返回 null。
+- 触发时机：切到「插件与平台」标签自动直读一次（仅真实 FSA 会话，demo/只读走扫描树）；「🔄 重新检测」优先 CLI 直读、失败回退重扫扫描树。卡片/添加弹窗标来源 pill（「CLI 直读」/「扫描树」）；「＋ 加入 plugins」优先用 CLI 读到的 manifest 文本预填（不再依赖扫描树文件句柄）。
+- 实测：本机 7788 slpm-server `/list` 直读 `D:\project\test\slang\plugin` 命中 9 个 plugin.jsonc、`/read` 读回 echo 清单（含注释头），页面 `parseJsonc` 正常解析。
+- E2E：新增 e2e_plugcli.js 7 项（自动直读 3 插件排序+内容/CLI 直读 pill/加入预填 abi=3/onUnavailable/重新检测直读/失败回退扫描树/弹窗列表/弹窗预填）全过；e2e_pluglocal/e2e_plugtab/e2e_plugprefill/e2e_scantrunc/e2e_mtab/e2e_envtab/e2e_cfilter/e2e_regmove/e2e_rootlib/e2e_roottab 全套回归 exit 0；`node --check` 通过。截图 plugcli_1440.png。
+
+### 改进：顶层段「检索库文件」改为「扫描树 ∪ CLI 直读」弹窗（2026-12-29）
+
+- 背景：顶层段（dllImports / vmDlls）原来的「检索库文件」只依赖扫描树，CLI 根目录下的库（尤其 `<CLI根>\plugin\<id>\lib\*.dll|*.so`）没扫进来就搜不到；且旧弹窗空态直接 toast 退出，没有可操作的列表。
+- 改动：`pickLibFile` 重写——CLI 在线（真实 FSA 会话）时先 `cliListLibFiles` 经服务端 `/list` 直读两个目录：**当前工程目录** + **`<CLI根>\plugin`**（× 6 扩展名 dll/lib/a/so/dylib/sl）；`absToRelProj` 把绝对路径换算成相对工程的 `./`·`../` posix 相对路径。弹窗合并两源（CLI 直读条目优先，按 normPath 去重，rel+fname 排序），标题实时显示命中数；空态区分「检索中…」与「两源都无」（附引导文案）。「＋ dllImports / ＋ vmDlls」快速加入逻辑不变（path=相对工程路径，name=文件名去扩展）。
+- E2E：新增 e2e_rootlibcli.js 3 项（CLI 直读填充 4 条按相对路径排序含 `../plugin/echo/lib/e.so` + `.sl` 计入 / 直读条目快速加入 dllImports+vmDlls / 路径过滤）全过；e2e_rootlib 更新为 data-rel2 按钮语义 + 排序断言 6/6；全套回归（roottab/plugcli/pluglocal/plugprefill/plugtab/mtab/cov/xpub/envtab/scantrunc/regmove/cfilter/pickmod/picksl/spmsearch/rtdock 等）exit 0；`node --check` 通过。截图 rootlibcli_1440.png。
+- 备注：e2e_format/e2e_kv/e2e_cfg_full/e2e_dirpick/e2e_rtdock_dbg 为历史遗留旧用例，断言的是已按需求移除/搬走的旧 UI（导出格式选项、旧全局数据内联编辑器、旧手输目录框），不在现行回归清单内。
+
+### 调整：「顶层段」标签页更名为「原生扩展」（2026-12-29）
+
+- 用户反馈「顶层段」名称不明确。该页实际承载 dllImports（原生 DLL 导入）/ vmDlls（CVM 扩展 DLL）/ systemCalls（系统方法注册表）三段，更直观的名字是「原生扩展」。
+- 改动四处可见文案：标签按钮「顶层段」→「原生扩展」；卡片标题「顶层数组 / 复杂段（JSON 编辑）」→「原生扩展（原生 DLL / CVM 扩展 DLL / 系统方法注册表）」；工具栏 hint 同步改写；保存 toast「顶层数组 / 复杂段已保存…」→「原生扩展段已保存…」；检索库文件弹窗说明「稍后在顶层段补填」→「稍后在「原生扩展」标签页补填」。pane id / data-tab=root / renderRootTab 等内部标识不变，旧链接与 E2E 选择器不受影响。
+- 回归：e2e_roottab / e2e_rootlib / e2e_rootlibcli / e2e_cov / e2e_plugtab / e2e_xpub / e2e_regmove / e2e_cfilter / e2e_mtab 全部 exit 0；`node --check` 通过。截图 roottag_1440.png。
+
+### 调整：「检索库文件」排除 plugin 目录（2026-12-29）
+
+- 用户反馈：检索库文件时要把 plugin 目录除外——插件自带的库（如 `<CLI根>\plugin\<id>\lib\*.dll`）不该混进工程原生依赖候选列表。
+- 改动：① `cliListLibFiles` 直读源去掉 `<CLI根>\plugin`，只查工程真实目录（/list 请求 12 次 → 6 次）；② 新增 `LIB_PATH_EXCLUDED_RE`（`(^|\/)plugin(\/|$)`），CLI 直读返回结果与扫描树来源统一过滤含 plugin 目录段的路径（`plugins2/` 等非 plugin 目录段不误伤）；③ 弹窗说明与空态文案注明「plugin 目录除外——插件自带的库不作为工程原生依赖候选」。
+- E2E：e2e_rootlibcli 重写为 4 项（只查工程目录 / plugin 子路径过滤 / 快速加入 / 扫描树来源同样排除且 plugins2 不误伤）全过；roottab/rootlib/cov/plugtab/plugcli/pluglocal/plugprefill/xpub/regmove/cfilter/mtab/envtab/scantrunc/pickmod/picksl/spmsearch/rtdock 全套回归 exit 0；`node --check` 通过。截图 rootlibcli_1440.png。
+
+### 调整：「检索库文件」不再收录 .sl 编译源文件（2026-12-29）
+
+- 用户反馈：.sl 是编译文件（归「编译文件」标签页管理），不应在「原生扩展 → 检索库文件」里出现。
+- 改动：`LIB_FILE_RE` / `LIB_EXTS` 去掉 `sl`（检索范围 = .dll/.lib/.a/.so/.dylib），直读 /list 不再请求 `.sl` 扩展，扫描树来源同步排除；弹窗说明与空态注明「plugin 目录与 .sl 编译源文件除外」。
+- E2E：e2e_rootlibcli 4/4（不再请求 .sl 扩展 / 仅 mylib.dll 计入 / 快速加入 / 扫描树 .sl 与 plugin 段排除且 plugins2 不误伤）；e2e_rootlib 更新断言 4 个库文件（.sl 排除）6/6；roottab/cov/plugtab/xpub/mtab/pickmod 回归 exit 0；`node --check` 通过。截图 rootlibcli_1440.png。
+
+### 改进：原生扩展三段改为「表格 + 属性」结构化编辑（2026-12-29）
+
+- 用户反馈：添加条目后也要格式化显示，做成好看的表格 + 属性编辑，不要直接怼 JSON。
+- 改动：renderRootTab 重写——三段各为一张 `.tb` 表格（列头带字段说明 + 条数 pill）：
+  - **dllImports**：path / name / alias 逐格输入框，static 勾选框，functions 折叠展开编辑（`[{name,symbol,sig}]` JSON，summary 显示「N 个函数」），🗑 删除；
+  - **vmDlls**：name / project 输入框，configuration（Release/Debug）与 platform（x64/x86/AnyCPU/arm64）下拉框，🗑 删除；
+  - **systemCalls**：name / returnType / cvmFunction / class 输入框，isVariadic 勾选框（缺省 true），params 字符串数组用**逗号分隔输入框**（复杂形态自动切 JSON 折叠编辑），🗑 删除；
+  - 每段「＋ 添加」追加缺省行并重渲染；单元格改动即写回 config（dirty 标记）并同步该段 JSON 源码区；JSON 源码降级为每段折叠区（advanced 兜底，改动后反向刷新表格）；空段显示「暂无条目」引导；单对象形态自动包装为数组编辑（dllImports 旧段名 lib 兼容读取不变）。
+- E2E：新增 e2e_rootcells.js 6 项（三段表格渲染回显 / 单元格改值写回+源码同步+dirty / params 逗号解析+functions JSON 编辑 / ＋添加缺省行 / 🗑删除 / 空态引导）全过；e2e_roottab/e2e_rootlib/e2e_rootlibcli/e2e_cov/e2e_plugtab 等 19 套现行回归 exit 0；`node --check` 通过。截图 rootcells_1440.png。
+
+### 调整：配置编辑 bool 项文案「支持 ++ / --」→「支持单行表达式使用 ++ --」（2026-12-29）
+
+- isSupportDoublePlus 字段的显示文案按语义精确化：不是全局支持自增/自减，而是仅在单行表达式中使用 ++ --。
+
+### 调整：环境检测拆分——顶栏全局弹窗 + 「工程环境」标签页（2026-12-29）
+
+- 用户反馈：最上边也要有环境检测；工程配置里原「环境检测」应改成与当前工程相关的检查。
+- 改动：
+  - **顶栏全局入口**：新增「🩺 环境检测」按钮（任何时刻可用，不依赖选中工程）→ 宽版弹窗（showHtmlModal 新增 wide 参数，980px）承载原四卡（本地命令服务 / slang 工具链 / CLI 根目录 / 浏览器能力）+ 一键自检并关联 / 重新检测 / 探测校准 / 设置根目录，全部交互在弹窗内闭环（刷新时就地重建弹窗内容）。
+  - **工程环境标签页**（原「环境检测」更名）：检查项全部与当前工程相关——统计行（入口 .sp / 配置 .jsonc / 编译文件与缺失数 / 引用与本地缺失数）、工程文件可达性卡、该工程的 CLI 快捷操作（编译/编译并运行/调试/测试/环境修复）、编译文件缺失就地列出、引用缺失就地列出，缺失项带「🔧 环境修复」与「管理 →」跳转；全局环境以摘要 chips（服务/slang/根目录）+「🩺 全局环境检测」按钮呈现。
+  - renderEnvTab 重构为 envContentHtml + bindEnvContent 复用（无工程态 pane 仍渲染全局环境）；renderEnvTab 保留给无工程分支。
+- E2E：e2e_envtab 重写为 8 项（工程环境页渲染/缺失列出/顶栏弹窗离线引导/离线自检 ⚠/弹窗内重新检测/探测校准/一键自检全 ✓ + 弹窗保持/工程页入口打开同一弹窗）全过；19 套现行回归 exit 0；`node --check` 通过。截图 penv_1440.png、envsplit_1440.png。
+
+### 调整：「工程环境」标签页合并进概览（2026-12-29）
+
+- 用户反馈：工程配置里的环境检查与当前工程相关，没必要独占一个标签页——合并到概览。
+- 改动：
+  - 删除「工程环境」标签与 pane-env（CODE_PANES 移除 env、标签按钮与容器删除、renderProject dispatch/cleanup 去除 env 分支），envContentHtml/bindEnvContent/openEnvModal/envSelfCheck 保留供全局弹窗复用。
+  - 概览页并入环境要素：CLI 快捷操作卡更名「🖥 CLI 快捷操作与环境」，新增环境摘要 chips（🖥 服务 在线/离线、🛠 slang 已校准/未就绪、📦 spm 就绪/未就绪、📂 根目录 已校验/未校验）+「🩺 全局环境检测」按钮（#ovEnvCheck，打开与顶栏相同的全局弹窗）；存在性检查卡与编译文件/引用卡的缺失项就地带「🔧 环境修复」按钮（data-cli=fixenv）；data-cli 绑定域扩大为整个 #pane-overview。
+  - 全局环境检测入口收敛为两处：顶栏「🩺 环境检测」按钮 + 概览卡内按钮，均打开同一宽版弹窗。
+- E2E：e2e_envtab 再次重写为 8 项（env 标签移除 + 概览含摘要 chips/ovEnvCheck/存在性检查/fixenv/缺失列出、顶栏弹窗离线引导、离线自检 ⚠、stub 在线重新检测、探测校准、一键自检全 ✓ + 弹窗保持、概览入口开同一弹窗 + 在线态 chips 刷新）8/8 全过；34 套回归全部 exit 0；`node --check` 通过。截图 ovmerge_1440.png。
+
+### 增强：resolveProj 历史根目录自动校正（2026-12-29）
+
+- 背景：用户遇到「[定位失败] CLI 根目录 D:\project\lang 下找不到 MyApp1/MyApp.sp」——根目录 localStorage 残留旧值（D:\project\lang），而工程实际在 D:\project\test\slang\webproj\MyApp1（扫描目录 webproj 挂在 D:\project\test\slang 下）。根目录只能手动设置写入，历史残留错值后每次都要手动重设。
+- 改动：resolveProj 增加「历史成功根目录」二次防线——
+  - 新增 rootHistory()/addRootHistory()：定位成功时把当前根目录记入 localStorage `slang-pm-roothist`（去重、当前值置顶、保留最近 3 个）。
+  - 当前根目录下全部候选（root+dir / root / root+扫描目录名+dir / root+扫描目录名）均 /exists 失败后，自动逐个尝试历史根目录的同一候选组合；命中即切换 S.cli.rootPath（写回 localStorage slang-pm-rootpath 并标记已校验），终端输出「[根目录自动校正] …已自动切换」+ toast，继续正常流程。
+  - 无历史或历史均不命中时维持原引导（改根目录弹窗 + 已尝试列表），不误切根。
+- E2E：新增 e2e_roothist.js 4 项（错值根目录自动校正到 webproj\MyApp1 并切换+持久化 / 校正终端输出与 toast / 成功定位记录历史置顶去重 / 无历史不误切根走原引导）4/4 全过；35 套回归全部 exit 0；`node --check` 通过。
+
+### 增强：根目录反复弹窗治理 + slang.exe 位置探测候选（2026-12-29）
+
+- 背景：用户反馈「已设置好 slang 目录，但编译并运行一直让输入」——实测服务在线、/exists 可达、正确根目录下链路一步定位成功；高频误因是把「探测并校准 slang.exe 位置」当成了「CLI 根目录」（两者是不同配置），叠加根目录设置成功但候选定位失败时每次点击都重复弹同一个输入框。
+- 改动：
+  - requireRootPath 弹窗标题改为「设置 CLI 根目录（工程所在根目录，非 slang.exe 位置）」，提示文案明确区分两个配置并给出工程路径推根示例；智能预填：历史成功根目录 > slang.exe 所在目录 > 扫描目录名，多个候选时在文案里列出；设置成功也记入历史。
+  - resolveProj 二次防线扩展：除历史根目录外，自动探测 slang.exe 所在目录及其上级（服务指向部署包时根目录常与之一致），命中即自动切换。
+  - 同一根目录值的重设弹窗每会话只弹一次（S.rootPromptFor 去重）；再次失败改为终端输出引导（重新点选扫描目录或换根目录），不再打断操作。
+- E2E：e2e_roothist 4/4、e2e_envtab 8/8 复跑通过；35 套现行回归全部 exit 0；`node --check` 通过。

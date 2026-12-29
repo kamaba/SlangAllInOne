@@ -69,6 +69,8 @@ input[type=number]{width:70px}
 .tnode .nm{overflow:hidden;text-overflow:ellipsis}
 .tnode .cnt{margin-left:auto;font-size:11px;color:var(--dim)}
 .tnode.badge-miss::after{content:attr(data-miss);margin-left:6px;font-size:10px;background:#7f1d1d;color:#fca5a5;border-radius:8px;padding:0 6px;line-height:16px}
+.tnode.proj > .nm{color:#f5b04d;font-weight:600}
+.tnode.proj.sel > .nm{color:#ffc36b}
 .tnode-addable{outline:1px dashed var(--accent2);background:#241d3a!important}
 .tnode-kids{margin-left:16px;border-left:1px solid #222e3c;padding-left:2px}
 /* 分组层级：编译清单 / 引用 组头 + 子项缩进连线 */
@@ -290,6 +292,32 @@ body.dock-open .content{padding-bottom:256px}
 #cliOut{flex:1;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.55;color:#a9bdd1;padding:8px 14px;white-space:pre-wrap;word-break:break-all}
 #cliOut .err{color:var(--err)} #cliOut .okc{color:var(--ok)} #cliOut .cmdline{color:var(--warn)} #cliOut .warnc{color:var(--warn)}
 .cli-empty{color:var(--dim);font-size:12px}
+/* 底部终端双标签：CLI 终端（命令/编译日志）+ 输出终端（运行时数据） */
+.dock-tabs{display:flex;gap:4px}
+.dtab{padding:4px 12px;font-size:12.5px;color:var(--muted);border-radius:6px;cursor:pointer;transition:.15s}
+.dtab:hover{color:var(--txt);background:#1a2430}
+.dtab.active{color:var(--txt);background:#223047;outline:1px solid #3a5a8a55}
+.dtab.has-new::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--warn);margin-left:6px}
+#rtOut{flex:1;overflow:auto;font-family:var(--mono);font-size:12px;line-height:1.55;color:#d8e4f0;padding:8px 14px;white-space:pre-wrap;word-break:break-all}
+#rtOut .rtcls{color:var(--dim)}
+/* 添加工程内模块弹窗列表 */
+.pm-item{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:12.5px;flex-wrap:wrap}
+.pm-item:hover{background:#1c2733}
+.pm-item.sel{background:#223047;outline:1px solid #3a5a8a99}
+.pm-item svg{width:14px;height:14px;flex-shrink:0}
+.pm-item .nm{font-weight:600}
+.pm-item .t{color:var(--dim);font-size:11.5px;font-family:var(--mono);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right}
+.pm-item.used{cursor:default;color:var(--dim)}
+.pm-item.used:hover{background:none}
+/* 官方库 chip 点击反馈 + spm 官方仓库检索 */
+.tb tr.flash{background:#f59e0b2e;transition:background .3s}
+.spm-search-bar{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.spm-search-bar input{flex:1;min-width:150px}
+.spm-item{display:flex;align-items:flex-start;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.spm-item .nm{font-weight:600;font-family:var(--mono)}
+.spm-item .ver{color:var(--ok);font-family:var(--mono);margin-left:6px}
+.spm-item .desc{color:var(--dim);font-size:12px;margin-top:3px;line-height:1.5}
+.spm-item .acts{margin-left:auto;display:flex;gap:6px;flex-shrink:0;padding-top:2px}
 
 /* Toast / Modal */
 #toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:99}
@@ -318,6 +346,7 @@ body.dock-open .content{padding-bottom:256px}
     <button class="btn small" id="cliBadge" title="本地 CLI 桥接状态，点击重新检测">CLI ○ 检测中</button>
     <span id="modeBadge" class="mode-badge hidden"></span>
     <span id="rootChip" class="root-chip hidden"></span>
+    <button class="btn small" id="btnEnvCheck" title="全局环境检测：本地命令服务 / slang 工具链 / CLI 根目录 / 浏览器能力（不依赖当前工程）">🩺 环境检测</button>
     <button class="btn" id="btnRescan" title="重新扫描当前文件夹">⟳ 重新扫描</button>
     <button class="btn" id="btnOpen">📂 打开工程文件夹</button>
     <button class="btn primary" id="btnNew">＋ 新建工程</button>
@@ -385,6 +414,8 @@ body.dock-open .content{padding-bottom:256px}
         <button class="tab" data-tab="global">全局数据</button>
         <button class="tab" data-tab="struct">结构声明</button>
         <button class="tab" data-tab="xpub">导出发布</button>
+        <button class="tab" data-tab="root">原生扩展</button>
+        <button class="tab" data-tab="plug">插件与平台</button>
         <button class="tab" data-tab="config">配置编辑</button>
       </div>
       <div class="tabs hidden" id="codeTabs"></div>
@@ -394,6 +425,8 @@ body.dock-open .content{padding-bottom:256px}
       <div id="pane-global" class="hidden"></div>
       <div id="pane-struct" class="hidden"></div>
       <div id="pane-xpub" class="hidden"></div>
+      <div id="pane-root" class="hidden"></div>
+      <div id="pane-plug" class="hidden"></div>
       <div id="pane-config" class="hidden"></div>
       <div id="pane-code" class="hidden"></div>
     </div>
@@ -406,7 +439,10 @@ body.dock-open .content{padding-bottom:256px}
 <!-- CLI 底部终端 -->
 <div id="cliDock">
   <div class="dock-head">
-    <b>CLI 终端</b>
+    <div class="dock-tabs">
+      <button class="dtab active" data-dt="cli">CLI 终端</button>
+      <button class="dtab" data-dt="rt">输出终端</button>
+    </div>
     <span id="cliCmd" class="cli-empty">尚未执行命令</span>
     <span style="flex:1"></span>
     <button class="btn small danger hidden" id="cliKill" title="终止正在运行的进程（Job 整树击杀）">⏹ 终止</button>
@@ -414,6 +450,7 @@ body.dock-open .content{padding-bottom:256px}
     <button class="btn small" id="cliToggle">收起 ▾</button>
   </div>
   <div id="cliOut"><span class="cli-empty">连接本地命令服务后，编译 / 运行 / 调试 / 测试 / 库修复的输出会实时显示在这里。<br>服务启动：双击 slpm-server.exe，或运行 安装服务.ps1 注册为开机自启的 Windows 服务。</span></div>
+  <div id="rtOut" class="hidden"><span class="cli-empty">运行时输出（程序 println / 运行结果数据）会显示在这里；编译过程日志仍留在「CLI 终端」。<br>运行 / 调试工程后自动流入，无需手动切换。</span></div>
 </div>
 
 <div id="toasts"></div>
@@ -549,6 +586,9 @@ const S = {
   addMode: null,       // null | 'compileFile' | 'reference'
   slTreeCollapsed: new Set(),  // 未收录 .sl 树的折叠目录（完整相对路径）
   expanded: new Set(),
+  scanTruncated: false,        // 扫描命中文件数/深度上限被截断（提示树不完整）
+  cliPlugins: null,            // CLI 直读的本地插件 [{id, path, abs, text}]（固定结构 plugin/<id>/plugin.jsonc，不依赖扫描树）
+  cliPluginsLoading: false,
 };
 
 /* ---------- 图标 ---------- */
@@ -561,6 +601,8 @@ const IC = {
   slb: '<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="2"><rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01" stroke-width="2.4" stroke-linecap="round"/></svg>',
   file: '<svg viewBox="0 0 24 24" fill="none" stroke="#8fa0b4" stroke-width="2"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M13 3v6h6"/></svg>',
   pkg: '<svg viewBox="0 0 24 24" fill="none" stroke="#e8b04f" stroke-width="2"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+  proj: '<svg viewBox="0 0 24 24" fill="none" stroke="#f2a444" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13.5" r="2.7" stroke-width="1.6"/><path d="M12 10.8v1.1M12 15.1v1.1M9.3 13.5h1.1M13.6 13.5h1.1" stroke-width="1.4"/></svg>',
+  projOpen: '<svg viewBox="0 0 24 24" fill="none" stroke="#f2a444" stroke-width="2"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1H5.5a2 2 0 0 0-1.9 1.4L2 18V7z"/><path d="M2.6 18l2-7h17l-2.2 7.2a2 2 0 0 1-1.9 1.4H4.6a2 2 0 0 1-2-1.6z"/><circle cx="11.5" cy="13.8" r="2.1" stroke-width="1.5"/></svg>',
 };
 
 /* ============================================================
@@ -608,7 +650,7 @@ function openFolderInput() {
 }
 async function connect(root, mode, inputFiles) {
   try {
-    S.flat.clear(); S.projects = []; S.sel = -1; S.expanded.clear();
+    S.flat.clear(); S.projects = []; S.sel = -1; S.expanded.clear(); S.scanTruncated = false;
     if (mode === "fsa") {
       setMode("fsa", root.name);
       S.root = root;
@@ -630,14 +672,16 @@ async function connect(root, mode, inputFiles) {
     switchView("proj");
     if (S.projects.length) selectProject(0);
     else toast("该文件夹下没有找到 SLang 工程（未发现 .sp 文件）", "warn");
-    toast("扫描完成：" + S.projects.length + " 个工程，" + countFiles() + " 个文件", "ok");
+    toast("扫描完成：" + S.projects.length + " 个工程，" + countFiles() + " 个文件" + (S.scanTruncated ? "（⚠ 命中扫描上限，部分子树未扫描——建议扫描更深的目录或检查树完整性）" : ""), S.scanTruncated ? "warn" : "ok");
   } catch (e) {
     toast("读取文件夹失败：" + ((e && e.message) || e), "err");
     console.error("connect failed:", e);
   }
 }
 async function walkFsa(rel, dirHandle, depth) {
-  if (depth > 8 || S.flat.size > 12000) return;
+  /* 大目录部署（如 slang 发布包 + plugin/ 十余个插件）可轻松过 3 万文件：上限放宽到 6 万、深度 12；
+     命中上限不再静默截断——记录 S.scanTruncated，扫描完成后明确提示 */
+  if (depth > 12 || S.flat.size > 60000) { S.scanTruncated = true; return; }
   for await (const [name, h] of dirHandle.entries()) {
     const r = rel ? rel + "/" + name : name;
     if (h.kind === "directory") {
@@ -833,9 +877,9 @@ function renderTree() {
     const isOpen = depth === 0 || S.expanded.has(n.path);
     const proj = n.isProject ? S.projects[n.projIdx] : null;
     const miss = proj ? (proj.checks.missF + proj.checks.missR) : 0;
-    let cls = "tnode" + (proj && S.sel === n.projIdx && n.kind === "dir" ? " sel" : "");
+    let cls = "tnode" + (proj && S.sel === n.projIdx && n.kind === "dir" ? " sel" : "") + (n.isProject ? " proj" : "");
     if (S.addMode && n.kind === "file") cls += " tnode-addable";
-    const icon = n.kind === "dir" ? (isOpen ? IC.folderOpen : IC.folder) : fileIcon(n.name);
+    const icon = n.kind === "dir" ? (n.isProject ? (isOpen ? IC.projOpen : IC.proj) : (isOpen ? IC.folderOpen : IC.folder)) : fileIcon(n.name);
     html.push('<div class="' + cls + '" data-p="' + esc(n.path) + '" data-kind="' + n.kind + '" data-idx="' + (proj ? n.projIdx : -1) + '"' +
       (miss && proj ? ' data-miss="' + miss + '"' : "") + '>' +
       (n.kind === "dir" && (n.children.length || n.virtual) ? '<span class="tw ' + (isOpen ? "open" : "") + '">▶</span>' : '<span class="tw"></span>') +
@@ -873,7 +917,8 @@ function renderTree() {
 function renderScanStats() {
   const miss = S.projects.reduce((a, p) => a + (p.checks ? p.checks.missF + p.checks.missR : 0), 0);
   $("#scanStats").innerHTML = "工程 <b>" + S.projects.length + "</b> · 文件 <b>" + countFiles() + "</b>" +
-    (miss ? ' · <span style="color:var(--err)">缺失 <b>' + miss + "</b></span>" : ' · <span style="color:var(--ok)">无缺失</span>');
+    (miss ? ' · <span style="color:var(--err)">缺失 <b>' + miss + "</b></span>" : ' · <span style="color:var(--ok)">无缺失</span>') +
+    (S.scanTruncated ? ' · <span style="color:var(--err)" title="扫描文件数 / 目录深度命中上限，部分子树未进扫描树——插件检测、编译文件扫描等可能搜不到内容">⚠ 扫描不完整</span>' : "");
 }
 /* 树事件（事件委托） */
 $("#tree").addEventListener("click", async ev => {
@@ -925,9 +970,7 @@ function enterAddMode(mode) {
   S.addMode = mode;
   const b = $("#addBanner");
   b.classList.remove("hidden");
-  $("#addBannerText").innerHTML = mode === "compileFile"
-    ? "👉 点击左侧树中的 <b>.sl 源文件</b> 加入编译清单（加入后立即检查存在性）"
-    : "👉 点击左侧树中的 <b>.module.slb / .module.json / .slb</b> 建立引用关联（加入后立即检查存在性）";
+  $("#addBannerText").innerHTML = "👉 点击左侧树中的 <b>.sl 源文件</b> 加入编译清单（加入后立即检查存在性）";
   renderTree();
 }
 function exitAddMode() { S.addMode = null; $("#addBanner").classList.add("hidden"); renderTree(); }
@@ -971,6 +1014,251 @@ async function handleAddClick(fileRel) {
   exitAddMode();
   renderAll();
   if (backTab) switchTab(backTab);
+}
+
+/* 库与模块：弹窗列出扫描树内全部 .slb 模块产物，点选后确定加入引用 */
+function pickModuleRef(p) {
+  const items = [...S.flat.entries()].filter(([k, v]) => v.kind === "file" && /\.slb$/i.test(k));
+  if (!items.length) { toast("扫描树内没有 .slb 模块文件——先编译其它工程生成产物再添加", "warn"); return; }
+  const relOf = k => {
+    const dirParts = p.dir ? p.dir.split("/") : [];
+    const f = k.split("/");
+    let i = 0;
+    while (i < dirParts.length && f[i] === dirParts[i]) i++;
+    return (dirParts.length - i ? "../".repeat(dirParts.length - i) : "./") + f.slice(i).join("/");
+  };
+  const root = $("#modal-root");
+  let selRel = null;
+  const listHtml = () => {
+    const q = $("#pmSearch") ? $("#pmSearch").value.trim().toLowerCase() : "";
+    return items
+      .map(([k]) => ({ k, rel: relOf(k) }))
+      .filter(it => !q || it.k.toLowerCase().includes(q))
+      .map(it => {
+        const used = (p.config.references || []).some(r => normPath(r.path) === normPath(it.rel));
+        return '<div class="pm-item' + (selRel === it.k ? " sel" : "") + (used ? " used" : "") + '" data-rel="' + esc(it.k) + '">' +
+          IC.slb + '<span class="nm">' + esc(it.k.split("/").pop()) + '</span>' +
+          (used ? '<span class="pill ok">已引用</span>' : "") +
+          '<span class="t">' + esc(it.k) + '</span></div>';
+      }).join("") || '<div class="empty">无匹配结果</div>';
+  };
+  root.innerHTML = '<div id="modal-mask"><div class="modal" style="max-width:560px;text-align:left"><h4>添加工程内模块（.slb）</h4>' +
+    '<p style="margin-bottom:10px">下列为扫描树内全部 .slb 模块产物，点选后确定加入引用（自动换算为相对工程的路径）。</p>' +
+    '<input id="pmSearch" type="text" placeholder="🔍 按路径过滤…" style="margin-bottom:10px">' +
+    '<div id="pmList" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px"></div>' +
+    '<div class="mrow"><button class="btn" id="pmCancel">取消</button><button class="btn primary" id="pmOk">确定添加</button></div></div></div>';
+  const renderList = () => { $("#pmList").innerHTML = listHtml(); bindItems(); };
+  const bindItems = () => {
+    root.querySelectorAll(".pm-item").forEach(el => {
+      if (el.classList.contains("used")) return;
+      el.onclick = () => { selRel = el.dataset.rel; root.querySelectorAll(".pm-item.sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel"); };
+      el.ondblclick = () => { selRel = el.dataset.rel; $("#pmOk").click(); };
+    });
+  };
+  const close = () => { root.innerHTML = ""; };
+  $("#pmSearch").oninput = renderList;
+  $("#pmCancel").onclick = close;
+  root.querySelector("#modal-mask").addEventListener("click", e => { if (e.target.id === "modal-mask") close(); });
+  $("#pmOk").onclick = () => {
+    if (!selRel) { toast("请先在列表中点选一个 .slb 模块", "warn"); return; }
+    const rel = relOf(selRel);
+    const refs = p.config.references = p.config.references || [];
+    if (refs.some(r => normPath(r.path) === normPath(rel))) { toast("已在引用列表中：" + rel, "warn"); close(); return; }
+    const entry = { path: rel };
+    const fname = selRel.split("/").pop();
+    if (fname.includes(".module.")) entry.name = fname.split(".module.")[0];
+    refs.push(entry);
+    markDirty(p); runChecks(p);
+    close();
+    renderAll(); switchTab("refs");
+    const added = p.checks.rr.find(x => normPath(x.path) === normPath(rel));
+    toast("已建立引用：" + rel + " · 存在性检查：" + (added && added._exists ? "✓ 文件存在" : "✗ 文件不存在！"), added && added._exists ? "ok" : "err");
+  };
+  renderList();
+}
+
+/* 编译文件：弹窗列出扫描树内未加入编译清单的 .sl/.s 源文件，点选后确定加入 */
+function pickCompileSl(p) {
+  const relOf = k => {
+    const dirParts = p.dir ? p.dir.split("/") : [];
+    const f = k.split("/");
+    let i = 0;
+    while (i < dirParts.length && f[i] === dirParts[i]) i++;
+    return (dirParts.length - i ? "../".repeat(dirParts.length - i) : "./") + f.slice(i).join("/");
+  };
+  const exist = new Set(((getConfig(p, "compileFiles") || {}).files || []).map(f => normPath(f.path)));
+  const allSl = [...S.flat.entries()].filter(([k, v]) => v.kind === "file" && /\.(sl|s)$/i.test(k));
+  const items = allSl.filter(([k]) => !exist.has(normPath(relOf(k))));
+  const totalSl = allSl.length;
+  if (!items.length) { toast(totalSl ? "扫描树内的 .sl/.s 都已在编译清单中（共 " + totalSl + " 个）✓" : "扫描树内没有 .sl/.s 源文件", totalSl ? "ok" : "warn"); return; }
+  const root = $("#modal-root");
+  let selRel = null;
+  const listHtml = () => {
+    const q = $("#pmSearch") ? $("#pmSearch").value.trim().toLowerCase() : "";
+    return items
+      .map(([k]) => ({ k, rel: relOf(k) }))
+      .filter(it => !q || it.k.toLowerCase().includes(q))
+      .map(it =>
+        '<div class="pm-item' + (selRel === it.k ? " sel" : "") + '" data-rel="' + esc(it.k) + '">' +
+        IC.sl + '<span class="nm">' + esc(it.k.split("/").pop()) + '</span>' +
+        '<span class="t">' + esc(it.k) + '</span></div>').join("") || '<div class="empty">无匹配结果</div>';
+  };
+  root.innerHTML = '<div id="modal-mask"><div class="modal" style="max-width:560px;text-align:left"><h4>添加工程内 .sl（' + items.length + ' 个未收录' + (totalSl > items.length ? " / 共 " + totalSl + " 个" : "") + '）</h4>' +
+    '<p style="margin-bottom:10px">下列为扫描树内<b>未加入编译清单</b>的 .sl/.s 源文件，点选后确定加入（自动换算为相对工程的路径，group=core / tag=base）。</p>' +
+    '<input id="pmSearch" type="text" placeholder="🔍 按路径过滤…" style="margin-bottom:10px">' +
+    '<div id="pmList" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px"></div>' +
+    '<div class="mrow"><button class="btn" id="pmCancel">取消</button><button class="btn primary" id="pmOk">确定添加</button></div></div></div>';
+  const renderList = () => { $("#pmList").innerHTML = listHtml(); bindItems(); };
+  const bindItems = () => {
+    root.querySelectorAll(".pm-item").forEach(el => {
+      el.onclick = () => { selRel = el.dataset.rel; root.querySelectorAll(".pm-item.sel").forEach(x => x.classList.remove("sel")); el.classList.add("sel"); };
+      el.ondblclick = () => { selRel = el.dataset.rel; $("#pmOk").click(); };
+    });
+  };
+  const close = () => { root.innerHTML = ""; };
+  $("#pmSearch").oninput = renderList;
+  $("#pmCancel").onclick = close;
+  root.querySelector("#modal-mask").addEventListener("click", e => { if (e.target.id === "modal-mask") close(); });
+  $("#pmOk").onclick = () => {
+    if (!selRel) { toast("请先在列表中点选一个 .sl 源文件", "warn"); return; }
+    const rel = relOf(selRel);
+    const cfgFiles = getConfig(p, "compileFiles");
+    cfgFiles.files = cfgFiles.files || [];
+    if (cfgFiles.files.some(f => normPath(f.path) === normPath(rel))) { toast("已在编译清单中：" + rel, "warn"); close(); return; }
+    cfgFiles.files.push({ path: rel, group: "core", tag: "base", ignore: false, priority: 0 });
+    markDirty(p); runChecks(p);
+    close();
+    renderAll(); switchTab("files");
+    const added = p.checks.cf.find(x => normPath(x.path) === normPath(rel));
+    toast("已加入编译清单：" + rel + " · 存在性检查：" + (added && added._exists ? "✓ 文件存在" : "✗ 文件不存在！"), added && added._exists ? "ok" : "err");
+  };
+  renderList();
+}
+
+/* 原生扩展：弹窗列出扫描树/直读的库文件（.dll/.lib/.a/.so/.dylib；.sl 是编译源文件不在此列），逐条快速加入 dllImports / vmDlls */
+const LIB_FILE_RE = /\.(dll|lib|a|so|dylib)$/i;
+const LIB_EXTS = ["dll", "lib", "a", "so", "dylib"];
+/* 服务端直读库文件（不依赖扫描树）：只查工程真实目录，按扩展名 /list；
+   plugin 目录一律除外（插件自带的库不作为工程原生依赖候选）；
+   根目录已设置但未校验时先 /exists 验证（不弹模态，失败返回 null 由弹窗内提示） */
+const LIB_PATH_EXCLUDED_RE = /(^|\/)plugin(\/|$)/i;   /* 路径中含 plugin 目录段即排除 */
+async function cliListLibFiles(p) {
+  if (!S.cli.online || S.mode !== "fsa" || !S.cli.rootPath) return null;
+  if (!S.cli.rootPathOk) {
+    if (!(await remoteExists(S.cli.rootPath + "\\."))) return null;
+    S.cli.rootPathOk = true;
+  }
+  const t = await resolveProj(p);
+  if (!t) return null;
+  const dirs = [t.dir];
+  const out = [];
+  for (const d of dirs) {
+    for (const ext of LIB_EXTS) {
+      const r = await quietPost("/list", { path: d, ext: "." + ext });
+      if (!r || !r.ok || !r.files) continue;
+      for (const relPosix of r.files) {
+        if (LIB_PATH_EXCLUDED_RE.test(relPosix)) continue;   /* plugin 目录除外 */
+        const abs = d + "\\" + relPosix.split("/").join("\\");
+        if (!LIB_FILE_RE.test(abs)) continue;   /* 过滤短扩展名误匹配 */
+        out.push({ abs, relPosix, rel2proj: absToRelProj(t.dir, abs) });
+      }
+    }
+  }
+  return out.length ? out : null;
+}
+/* 绝对路径 → 相对工程目录的 posix 相对路径（./ 或 ../ 前缀） */
+function absToRelProj(tDir, absPath) {
+  const tp = tDir.replace(/\\+$/, "").split("\\");
+  const ap = absPath.split("\\");
+  const tl = tp.map(s => s.toLowerCase()), al = ap.map(s => s.toLowerCase());
+  let i = 0;
+  while (i < tl.length && i < al.length && tl[i] === al[i]) i++;
+  return ((tl.length - i) ? "../".repeat(tl.length - i) : "./") + ap.slice(i).join("/");
+}
+function pickLibFile(p) {
+  const relOf = k => {
+    const dirParts = p.dir ? p.dir.split("/") : [];
+    const f = k.split("/");
+    let i = 0;
+    while (i < dirParts.length && f[i] === dirParts[i]) i++;
+    return (dirParts.length - i ? "../".repeat(dirParts.length - i) : "./") + f.slice(i).join("/");
+  };
+  /* 两个检测源合并：扫描树 ∪ CLI 直读（按相对工程路径去重，CLI 直读优先） */
+  let cliItems = [], cliDone = !(S.cli.online && S.mode === "fsa");
+  const allItems = () => {
+    const map = new Map();
+    const push = it => { const kk = normPath(it.rel); if (!map.has(kk)) map.set(kk, it); };
+    cliItems.forEach(push);
+    [...S.flat.entries()].filter(([k, v]) => v.kind === "file" && LIB_FILE_RE.test(k) && !LIB_PATH_EXCLUDED_RE.test(normPath(k)))
+      .forEach(([k]) => push({ rel: relOf(k), fname: k.split("/").pop(), src: "scan" }));
+    return [...map.values()].sort((a, b) => (a.rel + a.fname).localeCompare(b.rel + b.fname));
+  };
+  const root = $("#modal-root");
+  const listHtml = () => {
+    const q = $("#pmSearch") ? $("#pmSearch").value.trim().toLowerCase() : "";
+    return allItems()
+      .filter(it => !q || it.rel.toLowerCase().includes(q))
+      .map(it => {
+        const ext = (it.fname.match(LIB_FILE_RE) || [""])[0].slice(1).toLowerCase();
+        const inDll = (p.config.dllImports || []).some(d => normPath(d.path) === normPath(it.rel));
+        const inVm = (p.config.vmDlls || []).some(d => normPath(d.name) === normPath(it.fname));
+        return '<div class="pm-item">' +
+          '<span class="nm">' + esc(it.fname) + '</span>' +
+          '<span class="pill off">' + esc(ext) + '</span>' +
+          '<span class="t">' + esc(it.rel) + '</span>' +
+          '<span style="margin-left:auto;display:flex;gap:6px;flex-shrink:0">' +
+          '<button class="btn tiny" data-tgt="dllImports" data-rel2="' + esc(it.rel) + '"' + (inDll ? " disabled" : "") + ' title="加入 dllImports（path=相对工程路径，name=文件名去扩展）">' + (inDll ? "✓ dllImports" : "＋ dllImports") + '</button>' +
+          '<button class="btn tiny" data-tgt="vmDlls" data-rel2="' + esc(it.rel) + '"' + (inVm ? " disabled" : "") + ' title="加入 vmDlls（name=文件名；project/configuration/platform 请稍后补填）">' + (inVm ? "✓ vmDlls" : "＋ vmDlls") + '</button>' +
+          '</span></div>';
+      }).join("") || '<div class="empty">' + (cliDone
+        ? "工程目录下没有可加入的库文件（.dll/.lib/.a/.so/.dylib；plugin 目录与 .sl 编译源文件除外）" + (S.cli.online ? "" : "（本地命令服务离线，仅扫描树可用）")
+        : "扫描树暂无命中，CLI 直读检索中…") + '</div>';
+  };
+  root.innerHTML = '<div id="modal-mask"><div class="modal" style="max-width:640px;text-align:left"><h4 id="pmModalTitle">检索库文件（<span id="pmCount">' + allItems().length + '</span> 个 · 扫描树 ∪ CLI 直读）</h4>' +
+    '<p style="margin-bottom:10px">自动检索工程目录下的库文件（.dll/.lib/.a/.so/.dylib，服务在线时经命令服务直读、不依赖扫描树；<b>plugin 目录与 .sl 编译源文件除外</b>——插件自带的库不作为工程原生依赖候选，.sl 归「编译文件」管理），点对应按钮快速加入：<b>dllImports</b>（path 自动换算相对工程路径、name=去扩展名）/ <b>vmDlls</b>（name=文件名，project / configuration / platform 稍后在「原生扩展」标签页补填）。可连续添加多条，完成后关闭。</p>' +
+    '<input id="pmSearch" type="text" placeholder="🔍 按路径过滤…" style="margin-bottom:10px">' +
+    '<div id="pmList" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px"></div>' +
+    '<div class="mrow"><button class="btn" id="pmCancel">关闭</button></div></div></div>';
+  const renderList = () => { $("#pmList").innerHTML = listHtml(); bindItems(); };
+  const bindItems = () => {
+    root.querySelectorAll("[data-tgt]").forEach(btn => {
+      if (btn.disabled) return;
+      btn.onclick = () => {
+        const rel = btn.dataset.rel2;
+        const fname = rel.split("/").pop();
+        const stem = fname.replace(/\.[^.]+$/, "");
+        if (btn.dataset.tgt === "dllImports") {
+          const arr = p.config.dllImports = p.config.dllImports || [];
+          if (arr.some(d => normPath(d.path) === normPath(rel))) { toast("已在 dllImports：" + rel, "warn"); return; }
+          arr.push({ path: rel, name: stem });
+          toast("已加入 dllImports：" + rel + "（name=" + stem + "）· 记得保存 .jsonc", "ok");
+        } else {
+          const arr = p.config.vmDlls = p.config.vmDlls || [];
+          if (arr.some(d => normPath(d.name) === normPath(fname))) { toast("已在 vmDlls：" + fname, "warn"); return; }
+          arr.push({ name: fname, project: "", configuration: "Release", platform: "x64" });
+          toast("已加入 vmDlls：" + fname + "（project / configuration / platform 请补填）· 记得保存 .jsonc", "ok");
+        }
+        markDirty(p);
+        renderProject();
+        renderList();
+      };
+    });
+  };
+  const close = () => { root.innerHTML = ""; };
+  $("#pmSearch").oninput = renderList;
+  $("#pmCancel").onclick = close;
+  root.querySelector("#modal-mask").addEventListener("click", e => { if (e.target.id === "modal-mask") close(); });
+  renderList();
+  /* CLI 直读异步合并（工程真实目录 + <CLI根>\plugin；根目录未校验时先验证） */
+  cliListLibFiles(p).then(list => {
+    cliDone = true;
+    if (list) {
+      cliItems = list.map(x => ({ rel: x.rel2proj, fname: x.relPosix.split("/").pop(), src: "cli" }));
+      const cnt = $("#pmCount"), ttl = $("#pmModalTitle");
+      if (cnt) cnt.textContent = allItems().length;
+    }
+    if ($("#pmList")) renderList();
+  }).catch(() => { cliDone = true; if ($("#pmList")) renderList(); });
 }
 
 /* ============================================================
@@ -1021,7 +1309,7 @@ function switchView(v) {
   if (v === "proj") renderProject();
 }
 function lastTabWas(t) { return S.tab === t; }
-const CODE_PANES = ["overview", "files", "refs", "global", "struct", "xpub", "config", "code"];
+const CODE_PANES = ["overview", "files", "refs", "global", "struct", "xpub", "root", "plug", "config", "code"];
 function setMainTabVisual() {
   document.querySelectorAll("#mainTabs .tab").forEach(b => b.classList.toggle("active", b.dataset.mtab === S.mtab));
   $("#tabs").classList.toggle("hidden", S.mtab !== "cfg");
@@ -1053,7 +1341,7 @@ function renderProject() {
     $("#pvName").textContent = "未选择工程";
     $("#pvDir").textContent = "";
     $("#pvDirty").classList.add("hidden");
-    ["pane-overview", "pane-files", "pane-refs", "pane-config", "pane-global", "pane-struct", "pane-xpub"].forEach(id => { const e = $("#" + id); if (e) e.innerHTML = ""; });
+    ["pane-overview", "pane-files", "pane-refs", "pane-config", "pane-global", "pane-struct", "pane-xpub", "pane-plug"].forEach(id => { const e = $("#" + id); if (e) e.innerHTML = ""; });
     $("#quickbar").classList.add("hidden");
     renderCodeTabs(); renderCodeTab();   /* 编辑器不依赖选中工程 */
     return;
@@ -1069,6 +1357,8 @@ function renderProject() {
   else if (S.tab === "global") renderGlobalTab(p);
   else if (S.tab === "struct") renderStructTab(p);
   else if (S.tab === "xpub") renderExportTab(p);
+  else if (S.tab === "root") renderRootTab(p);
+  else if (S.tab === "plug") renderPlugTab(p);
   else if (S.tab === "config") renderConfigTab(p);
   else if (S.tab === "code") { renderCodeTabs(); renderCodeTab(); }
 }
@@ -1090,6 +1380,9 @@ function renderOverview(p) {
   health.push(["本地模块引用", refsLocal.length ? (c.missR === 0) : "info", c.missR ? c.missR + " 个缺失" : (refsLocal.length + " 个全部存在")]);
   if (refsOff.length) health.push(["官方库引用", "info", refsOff.map(r => r._path).join("、") + "（由编译器解析）"]);
   const allMiss = c.missF + c.missR + (c.hasJsonc ? 0 : 0) + (p.cfgError ? 1 : 0);
+  const on = S.cli.online;
+  const slangOk = on && !!S.cli.slangPath;
+  const rootOk = !!(S.cli.rootPath && S.cli.rootPathOk);
   $("#pane-overview").innerHTML =
     '<div class="stat-row">' +
       '<div class="stat ok"><div class="n">' + c.cf.length + '</div><div class="l">编译源文件</div></div>' +
@@ -1114,19 +1407,28 @@ function renderOverview(p) {
       '</div></div>' +
     '</div>' +
     '<div class="grid2">' +
-      '<div class="card"><h3>📄 编译文件 <button class="btn small" id="goFiles">管理 →</button></h3>' +
+      '<div class="card"><h3>📄 编译文件 <button class="btn small" id="goFiles">管理 →</button>' +
+        (c.missF ? '<button class="btn small" data-cli="fixenv" style="margin-left:6px" title="逐个修复全部缺失引用（编译源工程 / spm 下载 / 产物复制）">🔧 环境修复</button>' : "") + '</h3>' +
         (c.cf.length ? c.cf.slice(0, 12).map(f =>
           '<div class="check-item">' + stIcon(f.ignore ? "warn" : f._exists) + '<span class="path" style="font-family:var(--mono);font-size:12px">' + esc(f._path) + '</span><span class="t">' + esc(f.group || "") + "/" + esc(f.tag || "") + '</span></div>').join("") +
           (c.cf.length > 12 ? '<div class="check-item"><span style="color:var(--dim)">… 共 ' + c.cf.length + ' 项</span></div>' : "")
           : '<div class="empty">compileFiles 为空</div>') +
       '</div>' +
-      '<div class="card"><h3>🔗 库与模块引用 <button class="btn small" id="goRefs">管理 →</button></h3>' +
+      '<div class="card"><h3>🔗 库与模块引用 <button class="btn small" id="goRefs">管理 →</button>' +
+        (c.missR ? '<button class="btn small" data-cli="fixenv" style="margin-left:6px" title="逐个修复全部缺失引用（编译源工程 / spm 下载 / 产物复制）">🔧 环境修复</button>' : "") + '</h3>' +
         (c.rr.length ? c.rr.map(r =>
           '<div class="check-item">' + stIcon(r._local ? r._exists : "info") + '<span class="path" style="font-family:var(--mono);font-size:12px">' + esc(r._path) + '</span><span class="t">' + (r._local ? esc(r.name || "") : "官方库") + '</span></div>').join("")
           : '<div class="empty">无引用</div>') +
       '</div>' +
     '</div>' +
-    '<div class="card"><h3>🖥 CLI 快捷操作 <span class="pill ' + (S.cli.online ? "ok" : "off") + '">' + (S.cli.online ? "桥接在线" : "桥接离线") + '</span></h3>' +
+    '<div class="card"><h3>🖥 CLI 快捷操作与环境 <span class="pill ' + (S.cli.online ? "ok" : "off") + '">' + (S.cli.online ? "桥接在线" : "桥接离线") + '</span>' +
+      '<button class="btn small" id="ovEnvCheck">🩺 全局环境检测</button></h3>' +
+      '<div class="chips" style="margin-bottom:8px">' +
+        '<span class="chip ' + (on ? "on" : "") + '">🖥 服务 ' + (on ? "在线" : "离线") + '</span>' +
+        '<span class="chip ' + (slangOk ? "on" : "") + '">🛠 slang ' + (slangOk ? "已校准" : "未就绪") + '</span>' +
+        '<span class="chip ' + (on && S.cli.spmPath ? "on" : "") + '">📦 spm ' + (on && S.cli.spmPath ? "就绪" : "未就绪") + '</span>' +
+        '<span class="chip ' + (rootOk ? "on" : "") + '">📂 根目录 ' + (rootOk ? "已校验" : "未校验") + '</span>' +
+      '</div>' +
       '<div class="chips" id="cliActs">' +
         '<span class="chip" data-cli="compile">⚙ 编译 slang compile</span>' +
         '<span class="chip" data-cli="run">▶ 编译并运行 slang &lt;工程&gt;</span>' +
@@ -1141,7 +1443,129 @@ function renderOverview(p) {
     '</div>';
   $("#goFiles").onclick = () => switchTab("files");
   $("#goRefs").onclick = () => switchTab("refs");
-  document.querySelectorAll("#cliActs .chip").forEach(b => { b.onclick = () => cliProjectAction(b.dataset.cli, p); });
+  $("#ovEnvCheck").onclick = openEnvModal;
+  document.querySelectorAll("#pane-overview [data-cli]").forEach(b => { b.onclick = () => cliProjectAction(b.dataset.cli, p); });
+}
+
+/* ---------- 环境检测 ----------
+ * 独立大栏目：不依赖选中工程。四块环境逐卡体检——
+ * ① 本地命令服务（slpm-server.exe :7788）② slang 工具链（slang.exe / spm.exe）
+ * ③ CLI 根目录 ④ 浏览器能力。缺什么就地给下载/启动引导，
+ * 「🔗 一键自检并关联」按 服务→根目录→slang 顺序校验并自动校准 */
+function envBridgeName() {
+  return S.cli.bridge === "slang-pm-c99" ? "C99 命令服务 slpm-server.exe" : "PowerShell 桥接 cli-bridge.ps1";
+}
+/* 全局环境检测内容（不依赖当前工程）：服务 / 工具链 / 根目录 / 浏览器四卡 + 一键自检。
+   三处复用：工程配置「工程环境」页的全局摘要经「🩺 全局环境检测」弹窗打开（openEnvModal）、
+   无工程态的 pane-env、顶栏「🩺 环境检测」按钮 */
+function envContentHtml() {
+  const on = S.cli.online;
+  const isWin = /Windows/i.test(navigator.userAgent);
+  const fsa = typeof window.showDirectoryPicker === "function";
+  const modeName = { fsa: "读写模式（FSA 直写磁盘）", readonly: "只读模式（保存改下载）", demo: "内置示例" }[S.mode] || S.mode;
+  const slangOk = on && !!S.cli.slangPath;
+  const rootOk = !!(S.cli.rootPath && S.cli.rootPathOk);
+  const stPill = (ok, okText, offText) => '<span class="pill ' + (ok ? "ok" : "off") + '">' + (ok ? okText : offText) + '</span>';
+  return '<div class="card"><h3>🧭 环境检测 · 一键关联</h3>' +
+      '<p style="font-size:12px;color:var(--dim)">按「本地命令服务 → CLI 根目录 → slang 工具链」逐项校验并自动校准；未就绪项会就地给出下载 / 启动引导。全部通过后即可编译 / 运行 / 调试 / 发布。</p>' +
+      '<button class="btn primary" id="envSelfCheck">🔗 一键自检并关联</button>' +
+      '<button class="btn" id="envReprobe" style="margin-left:8px">🔄 重新检测</button>' +
+    '</div>' +
+    '<div class="stat-row">' +
+      '<div class="stat ' + (on ? "ok" : "err") + '"><div class="n">' + (on ? "在线" : "离线") + '</div><div class="l">本地命令服务</div></div>' +
+      '<div class="stat ' + (slangOk ? "ok" : "err") + '"><div class="n">' + (slangOk ? "就绪" : "未就绪") + '</div><div class="l">slang 工具链</div></div>' +
+      '<div class="stat ' + (on && S.cli.spmPath ? "ok" : "err") + '"><div class="n">' + (on && S.cli.spmPath ? "就绪" : "未就绪") + '</div><div class="l">spm 包管理</div></div>' +
+      '<div class="stat ' + (rootOk ? "ok" : "err") + '"><div class="n">' + (rootOk ? "已校验" : (S.cli.rootPath ? "失效" : "未设置")) + '</div><div class="l">CLI 根目录</div></div>' +
+    '</div>' +
+    '<div class="grid2">' +
+    '<div class="card"><h3>🖥 本地命令服务 ' + stPill(on, "在线", "离线") + '</h3><div class="kv">' +
+      '<span class="k">服务地址</span><span class="v">' + esc(on ? S.cli.base : "127.0.0.1:7788") + '</span>' +
+      '<span class="k">桥接形态</span><span class="v">' + esc(on ? envBridgeName() : "-") + '</span>' +
+    '</div>' +
+    '<p style="font-size:12px;color:var(--dim);margin-top:8px">编译 / 运行 / 调试 / 测试 / 发布 / 库修复全部经由该本地服务执行，未启动时这些功能不可用。启动方式（任选其一）：</p>' +
+    '<ol style="font-size:12px;color:var(--dim);margin:6px 0 6px 18px;line-height:1.7">' +
+      '<li><b>推荐</b>：双击本工具目录下的 <b>slpm-server.exe</b>（监听 127.0.0.1:7788，窗口保持开着即可）；</li>' +
+      '<li>运行 <b>安装服务.ps1</b> 注册为 Windows 服务——开机自启、后台常驻，无需再手动开窗口；</li>' +
+      '<li>兜底：运行 <b>启动CLI桥接.ps1</b>（Windows 自带 PowerShell，无需安装任何东西）。</li>' +
+    '</ol>' +
+    '<p style="font-size:12px;color:var(--dim)">若服务已在运行却仍显示离线：多为浏览器拦截了 file:// 页面访问本机 127.0.0.1（Edge/Chrome 本地网络限制）——请确认 slpm-server.exe 为最新版本（预检带 Access-Control-Allow-Private-Network 头），或改用系统 Chrome / Edge 最新版打开本页面。</p>' +
+    '</div>' +
+    '<div class="card"><h3>🛠 slang 工具链 ' + stPill(slangOk, "就绪", "未就绪") + '</h3><div class="kv">' +
+      '<span class="k">slang.exe</span><span class="v" style="font-family:var(--mono);font-size:12px">' + esc(S.cli.slangPath || "未定位") + '</span>' +
+      '<span class="k">spm.exe</span><span class="v" style="font-family:var(--mono);font-size:12px">' + esc(S.cli.spmPath || "未定位") + '</span>' +
+    '</div>' +
+    '<p style="font-size:12px;color:var(--dim);margin-top:8px"><b>没有 slang 环境？这样获取：</b></p>' +
+    '<ol style="font-size:12px;color:var(--dim);margin:6px 0 6px 18px;line-height:1.7">' +
+      '<li><b>下载发布包</b>：官网 <a href="https://www.simple-lang.top" target="_blank">www.simple-lang.top</a> 「下载」页，解压即用（内含 slang.exe + spm.exe + lib 标准库）；</li>' +
+      '<li><b>开发构建</b>：仓库内 <span style="font-family:var(--mono)">SlangAllInOne\\out\\cli-release\\slang.exe</span>（随构建产出）；</li>' +
+      '<li>解压后点下方「探测并校准」——会按 <b>CLI 根目录 → 其父目录 → 常见部署位置</b> 顺序找到 slang.exe 并写入服务配置。</li>' +
+    '</ol>' +
+    '<button class="btn' + (on ? "" : " disabled") + '" id="envDetectSlang"' + (on ? "" : " disabled title=\"本地命令服务离线，先完成左侧启动引导\"") + '>🔎 探测并校准 slang.exe</button>' +
+    '</div>' +
+    '<div class="card"><h3>📂 CLI 根目录 ' + stPill(rootOk, "已校验", S.cli.rootPath ? "失效" : "未设置") + '</h3><div class="kv">' +
+      '<span class="k">当前值</span><span class="v" style="font-family:var(--mono);font-size:12px">' + esc(S.cli.rootPath || "未设置") + '</span>' +
+    '</div>' +
+    '<p style="font-size:12px;color:var(--dim);margin-top:8px">所有 slang 命令的工作目录基准，<b>需与「扫描目录」一致（或为其上级）</b>——否则会出现「工程定位失败：找不到 xxx.sp」。设置后经服务端校验目录真实存在，并记住下次打开免重设。</p>' +
+    '<button class="btn" id="envSetRoot">📂 设置 CLI 根目录</button>' +
+    '</div>' +
+    '<div class="card"><h3>🌐 浏览器与宿主能力</h3><div class="kv">' +
+      '<span class="k">操作系统</span><span class="v">' + (isWin ? "✓ Windows（CLI 集成可用）" : "✗ 非 Windows，CLI 集成不可用") + '</span>' +
+      '<span class="k">文件读写 API</span><span class="v">' + (fsa ? "✓ File System Access（支持直写磁盘）" : "✗ 不支持，保存降级为下载") + '</span>' +
+      '<span class="k">当前模式</span><span class="v">' + esc(modeName) + '</span>' +
+    '</div>' +
+    '<p style="font-size:12px;color:var(--dim);margin-top:8px">建议用<b>系统 Chrome / Edge 最新版</b>打开本页面（file:// 直开即可）：内嵌浏览器 / 旧版内核可能拦截对本机 127.0.0.1 的访问，导致服务永远「离线」。</p>' +
+    '</div>' +
+    '</div>';
+}
+function bindEnvContent(scope, refresh) {
+  scope.querySelector("#envSelfCheck").onclick = async () => { await envSelfCheck(); refresh(); };
+  scope.querySelector("#envReprobe").onclick = async () => { toast("正在探测本地命令服务…", "ok"); await probeCli(false); refresh(); };
+  scope.querySelector("#envDetectSlang").onclick = async () => {
+    if (!S.cli.online) { toast("本地命令服务离线：先按「本地命令服务」卡的引导启动", "warn"); return; }
+    const cwd = await requireRootPath();
+    if (!cwd) return;
+    const f = await cliDetectSlangCore(cwd);
+    toast(f ? "slang.exe 已校准：" + f : "未找到 slang.exe（已探测根目录、父目录与常见部署位置）", f ? "ok" : "err");
+    refresh();
+  };
+  scope.querySelector("#envSetRoot").onclick = async () => { await setCliRoot(); refresh(); };
+}
+/* 全局环境检测弹窗（顶栏「🩺 环境检测」/ 概览页入口）：刷新时就地重建弹窗内容 */
+function openEnvModal() {
+  showHtmlModal("🩺 全局环境检测（不依赖当前工程）", '<div id="envModalScope">' + envContentHtml() + '</div>', true);
+  const scope = document.querySelector("#envModalScope");
+  const refresh = () => {
+    renderProject();
+    const live = document.querySelector("#envModalScope");
+    if (!live) return;
+    live.innerHTML = envContentHtml();
+    bindEnvContent(live, refresh);
+  };
+  bindEnvContent(scope, refresh);
+}
+async function envSelfCheck() {
+  dockPrint("══════ 环境自检并关联 ══════\n", "cmdline");
+  const steps = [];
+  await probeCli(true);
+  steps.push(["本地命令服务", S.cli.online, S.cli.online ? S.cli.base + "（" + envBridgeName() + "）" : "离线——按「本地命令服务」卡引导启动 slpm-server.exe / 安装服务.ps1"]);
+  if (S.cli.online) {
+    const cwd = await requireRootPath();
+    steps.push(["CLI 根目录", !!cwd, cwd || "未设置——点「📂 设置 CLI 根目录」，需与扫描目录一致（或其上级）"]);
+    if (cwd) {
+      const f = await cliDetectSlangCore(cwd);
+      steps.push(["slang 工具链", !!f, f || "未找到——确认发布包解压路径后重试（slang.exe 需在根目录 / 其父目录 / 常见部署位置）"]);
+      steps.push(["spm 包管理", !!S.cli.spmPath, S.cli.spmPath || "未找到（随 slang 发布包附带，可在库与模块页配置 registry 使用）"]);
+    }
+  } else {
+    steps.push(["CLI 根目录", "warn", "服务离线，暂不能校验"]);
+    steps.push(["slang 工具链", "warn", "服务离线，暂不能校验"]);
+  }
+  dockPrint("\n自检结果：\n");
+  steps.forEach(s => dockPrint("  " + (s[1] === true ? "✓" : s[1] === "warn" ? "⚠" : "✗") + " " + s[0] + "：" + s[2] + "\n", s[1] === true ? "okc" : s[1] === "warn" ? "warnc" : "err"));
+  const allOk = steps.every(s => s[1] === true);
+  dockPrint("══════ 自检结束：" + (allOk ? "环境已全部关联 ✓ 可以编译 / 运行 / 调试 / 发布" : "仍有未就绪项——按对应卡的引导处理后点「🔄 重新检测」") + " ══════\n", allOk ? "okc" : "err");
+  toast(allOk ? "环境自检通过：服务 / 根目录 / slang 已全部关联 ✓" : "自检完成：存在未就绪项，见 CLI 终端与各卡引导", allOk ? "ok" : "warn");
+  renderProject();
 }
 
 /* ---------- 编译文件 ---------- */
@@ -1260,7 +1684,7 @@ function renderFilesTab(p) {
   const unlisted = allSl.filter(rel => !inCfg.has(normPath(rel)));
   $("#pane-files").innerHTML =
     '<div class="toolbar">' +
-      '<button class="btn" id="fAddTree">🌲 从树中点选 .sl</button>' +
+      '<button class="btn" id="fAddTree" title="弹出扫描树内未收录的 .sl/.s 列表，点选后加入编译清单">📄 添加工程内 .sl</button>' +
       '<button class="btn" id="fAddPath">⌨ 手动输入路径</button>' +
       '<button class="btn" id="fNewSl">🆕 新建 .sl 文件</button>' +
       '<button class="btn" id="fRecheck">🔍 重新检查</button>' +
@@ -1276,15 +1700,16 @@ function renderFilesTab(p) {
         '<td><input type="number" data-k="priority" value="' + (f.priority ?? 0) + '"></td>' +
         '<td><input type="checkbox" data-k="ignore"' + (f.ignore ? " checked" : "") + '></td>' +
         '<td><button class="rowdel" data-del="' + i + '" title="从清单移除">🗑</button></td></tr>').join("") +
-      '</tbody></table>' : '<div class="empty">编译清单为空 · 点击上方「从树中点选 .sl」或「手动输入路径」添加</div>') +
+      '</tbody></table>' : '<div class="empty">编译清单为空 · 点击上方「添加工程内 .sl」或「手动输入路径」添加</div>') +
     '</div>' +
+    formCardHtml(p, CFILTER_SEC) +
     '<div class="card"><h3>➕ 工程内未收录的 .sl（' + unlisted.length + '）<span class="hint">灰色 = 存在于工程目录但不在 compileFiles，按目录树展示，点行尾 ＋ 加入并写回 .jsonc</span></h3>' +
       (unlisted.length ? '<div class="sltree">' + slTreeRows(buildSlTree(unlisted), "") + '</div>'
       : '<div class="empty">工程目录下的 .sl 已全部收录 ✓</div>') +
     '</div>';
   const h3 = document.querySelector("#pane-files .card:nth-of-type(2) h3");
   if (h3) h3.setAttribute("title", "灰色 = 未加入 compileFiles；点击文件名预览/编辑，点 ＋ 加入清单并写回 .jsonc");
-  $("#fAddTree").onclick = () => enterAddMode("compileFile");
+  $("#fAddTree").onclick = () => pickCompileSl(p);
   $("#fAddPath").onclick = async () => {
     const v = await askModal("添加编译文件", "输入相对工程目录的源文件路径（如 framework/data/CatalogData.sl）", p.name + ".sl");
     if (v === null || !v) return;
@@ -1376,6 +1801,8 @@ function renderFilesTab(p) {
       renderAll(); switchTab("files");
     };
   });
+  /* compileFilter 卡（CFILTER_SEC）：isAllGroup/isAllTag 勾选 + groups/tags 白名单 chip 与点选添加 */
+  bindFormFields(p, "#pane-files");
 }
 
 /* ---------- 引用 ---------- */
@@ -1403,11 +1830,26 @@ function refRelation(p, r) {
   }
   return { kind: "本地模块 · 外部产物", rel: "引用文件：" + r._path + "（无同名源工程，缺失时经 spm install " + name + " 下载）" };
 }
+/* spm 官方仓库检索：默认官方 registry；解析 spm search 的文本输出为包列表 */
+const SPM_REG_DEFAULT = "https://www.simple-lang.top";
+function parseSpmSearch(text) {
+  const out = [];
+  const re = /^(\s*)([A-Za-z0-9_.\-]+)  ([0-9][^\s]*)\s*$/;   /* 头行：名字␣␣版本（双空格） */
+  for (const ln of String(text || "").split("\n")) {
+    const m = re.exec(ln);
+    if (m) { out.push({ name: m[2], version: m[3], desc: "" }); continue; }
+    const t = ln.trim();
+    if (!out.length || !t || /^install:/.test(t) || /package\(s\) matched/.test(t)) continue;
+    const last = out[out.length - 1];
+    last.desc = last.desc ? last.desc + " " + t : t;
+  }
+  return out;
+}
 function renderRefsTab(p) {
   const c = p.checks;
   $("#pane-refs").innerHTML =
     '<div class="toolbar">' +
-      '<button class="btn" id="rAddTree">🌲 从树中点选模块</button>' +
+      '<button class="btn" id="rAddTree" title="弹出扫描树内全部 .slb 模块列表，点选后加入引用">📦 添加工程内模块</button>' +
       '<button class="btn" id="rAddLib">📚 官方库预设</button>' +
       '<button class="btn" id="rAddPath">⌨ 手动输入路径</button>' +
       '<button class="btn" id="rAddModule">📦 模块依赖（spm 渠道）</button>' +
@@ -1416,6 +1858,8 @@ function renderRefsTab(p) {
       '<button class="btn primary" id="rSave">💾 保存到 .jsonc' + (p.dirty ? " ●" : "") + '</button>' +
       '<span class="hint">修复=校准 slang.exe → 编译源工程 / spm 下载 → 产物自动复制到引用路径</span>' +
     '</div>' +
+    '<div class="card"><h3>spm · registry</h3><label class="fld wide"><span>spm registry（可选 · 模块依赖检索 / 安装经此地址）</span><input type="text" id="refRegistry" value="' + esc((p.config.spm && p.config.spm.registry) || "") + '" placeholder="https://…"></label>' +
+      '<p style="font-size:12px;color:var(--dim);margin-top:8px">留空 = 用内置缺省官方源；改动后点上方「💾 保存到 .jsonc」写盘，下方检索栏会自动采用此地址。</p></div>' +
     '<div class="card">' + (c.rr.length ? '<table class="tb"><thead><tr>' +
       '<th>状态</th><th>path</th><th>name（模块名）</th><th>类型</th><th>说明 / 关联</th><th></th></tr></thead><tbody>' +
       c.rr.map((r, i) => {
@@ -1431,6 +1875,10 @@ function renderRefsTab(p) {
       }).join("") +
       '</tbody></table>' : '<div class="empty">无引用 · SLang 工程通常至少引用 Core 官方库</div>') +
     '</div>' +
+    '<div class="card"><h3>🌐 global · imports（命名空间导入）</h3>' +
+      '<label class="fld"><span>命名空间导入（逗号分隔）</span><input type="text" id="refImports" value="' + esc(((p.config.global && p.config.global.imports) || []).join(", ")) + '" placeholder="Std.Console, …"></label>' +
+      '<p style="font-size:12px;color:var(--dim);margin-top:8px">编译期 import 的命名空间列表（jsonc <code>global.imports</code>）；改动后点上方「💾 保存到 .jsonc」写盘。</p>' +
+    '</div>' +
     '<div class="card"><h3>📦 模块依赖（type=module · spm 渠道）</h3>' +
       (((p.config.references || []).some(r => r && r.type === "module")) ?
         '<table class="tb"><thead><tr><th>name（模块名）</th><th>channel</th><th>version</th><th>url</th><th></th></tr></thead><tbody>' +
@@ -1445,6 +1893,12 @@ function renderRefsTab(p) {
         }).join("") + '</tbody></table>'
         : '<div class="empty">无 module 依赖条目（官方库走上方预设；git / zip 渠道依赖在此添加）</div>') +
       '<p style="font-size:12px;color:var(--dim);margin-top:8px">type=module 条目：编译时按 spm registry 检索 + 版本对比自动下载到工程 modules\\；channel = official / git / url（version 官方与 git 渠道必填）。</p>' +
+      '<div class="spm-search-bar">' +
+        '<input id="spmKw" type="text" placeholder="🔍 检索关键字（如 tensor / engine / json）">' +
+        '<input id="spmReg" type="text" value="' + esc((p.config.spm && p.config.spm.registry) || SPM_REG_DEFAULT) + '" title="spm registry 基地址（--registry 透传 spm CLI，随上方 registry 卡联动）" style="max-width:300px">' +
+        '<button class="btn" id="spmSearchBtn" title="经本地 CLI 执行 spm search &lt;关键字&gt; --registry &lt;地址&gt;">🌐 检索官方仓库</button>' +
+      '</div>' +
+      '<div id="spmSearchRes"></div>' +
     '</div>' +
     '<div class="card"><h3>🔗 关联关系</h3>' +
       (c.rr.length ? c.rr.map(r => {
@@ -1467,7 +1921,7 @@ function renderRefsTab(p) {
           (c.rr.some(r => normPath(r.path) === l) ? ' <span class="pill ok">已引用</span>' : "") + '</td>' +
           '<td style="color:var(--dim)">' + esc(LIB_DESCS[l] || "官方库，编译器直查解析") + '</td></tr>').join("") +
       '</tbody></table>' +
-      '<p style="font-size:12px;color:var(--dim);margin-top:10px">官方库在编译时由 slang 官方库直查解析（.sp/.jsonc 不需要写文件路径）。加入后本页无法验证官方库本身，但会检查同目录 ./lib 等本地副本。</p>' +
+      '<p style="font-size:12px;color:var(--dim);margin-top:10px">官方库在编译时由 slang 官方库直查解析（.sp/.jsonc 不需要写文件路径）。加入后本页无法验证官方库本身，但会检查同目录 ./lib 等本地副本。<b>点击 chip 切换引用：</b>未引用 → 加入（上方引用表新增一行并滚动高亮）；已引用 → 移除。</p>' +
     '</div>';
   $("#rSave").onclick = async () => {
     const res = await writeJsoncToDisk(p);
@@ -1478,7 +1932,23 @@ function renderRefsTab(p) {
   document.querySelectorAll("#pane-refs td[data-openf]").forEach(td => {
     td.onclick = () => openCode(td.dataset.openf);
   });
-  $("#rAddTree").onclick = () => enterAddMode("reference");
+  $("#rAddTree").onclick = () => pickModuleRef(p);
+  /* global · imports（命名空间导入）：从配置编辑页迁入，onchange 即写入内存，保存走工具栏 💾 */
+  const imp = $("#refImports");
+  if (imp) imp.onchange = () => {
+    const g = getConfig(p, "global");
+    g.imports = imp.value.split(",").map(s => s.trim()).filter(Boolean);
+    markDirty(p);
+    toast("global.imports 已更新（" + g.imports.length + " 条）· 记得点上方「💾 保存到 .jsonc」写盘", "ok");
+  };
+  /* spm · registry（自配置编辑页迁入）：onchange 即写内存，保存走工具栏 💾 */
+  const reg = $("#refRegistry");
+  if (reg) reg.onchange = () => {
+    const v = reg.value.trim();
+    if (v) getConfig(p, "spm").registry = v; else delete p.config.spm;
+    markDirty(p);
+    toast("spm.registry 已更新 · 记得点上方「💾 保存到 .jsonc」写盘", "ok");
+  };
   $("#rAddPath").onclick = async () => {
     const v = await askModal("添加本地模块引用", "输入相对工程目录的模块文件路径（如 ./lib/Std.module.slb）", "./lib/Core.module.slb");
     if (v === null || !v) return;
@@ -1510,6 +1980,16 @@ function renderRefsTab(p) {
         toast("已加入官方库引用：" + lib + " · 官方库由编译器解析，无需本地文件", "ok");
       }
       markDirty(p); runChecks(p); renderAll(); switchTab("refs");
+      /* 反馈：引用表对应行滚动到可见并闪烁高亮（移除时行已消失则跳过） */
+      const row = [...document.querySelectorAll("#pane-refs tbody tr")].find(tr => {
+        const td = tr.querySelector("td.path");
+        return td && normPath(td.textContent) === normPath(lib);
+      });
+      if (row) {
+        row.scrollIntoView({ block: "center", behavior: "smooth" });
+        row.classList.add("flash");
+        setTimeout(() => row.classList.remove("flash"), 1600);
+      }
     };
   });
   document.querySelectorAll("#pane-refs tbody tr").forEach(tr => {
@@ -1569,6 +2049,53 @@ function renderRefsTab(p) {
     markDirty(p); runChecks(p);
     toast("已添加模块依赖：" + name, "ok");
     renderAll(); switchTab("refs");
+  };
+  /* 官方仓库检索：spm search <关键字> --registry <地址>，结果卡片支持一键安装 / 加为依赖 */
+  $("#spmSearchBtn").onclick = async () => {
+    const kw = $("#spmKw").value.trim();
+    const reg = $("#spmReg").value.trim() || SPM_REG_DEFAULT;
+    if (!kw) { toast("请输入检索关键字", "warn"); return; }
+    if (!S.cli.online) { toast("CLI 桥接离线：仓库检索经 spm CLI 走本地命令服务（双击 slpm-server.exe）", "warn"); return; }
+    const cwd = await requireRootPath(); if (!cwd) return;
+    const btn = $("#spmSearchBtn");
+    btn.disabled = true; btn.textContent = "检索中…";
+    $("#spmSearchRes").innerHTML = '<div class="empty">正在检索 ' + esc(reg) + ' …</div>';
+    const d = await runCli(["spm", "search", kw, "--registry", reg], { timeoutSec: 60, cwd });
+    btn.disabled = false; btn.textContent = "🌐 检索官方仓库";
+    const pkgs = d && d.exitCode === 0 ? parseSpmSearch(d.stdout || "") : [];
+    if (!pkgs.length) {
+      $("#spmSearchRes").innerHTML = '<div class="empty">无结果' +
+        (d && d.stdout && d.stdout.includes("no packages matched") ? "（该 registry 没有匹配 \"" + esc(kw) + "\" 的包）" : "") +
+        (d && d.stderr ? " · " + esc(d.stderr.split("\n")[0]) : "") + '</div>';
+      return;
+    }
+    $("#spmSearchRes").innerHTML = '<div style="font-size:12px;color:var(--dim);margin-top:8px">检索到 ' + pkgs.length + ' 个包（registry: ' + esc(reg) + '）</div>' +
+      pkgs.map(pk =>
+        '<div class="spm-item"><div style="min-width:0"><span class="nm">' + esc(pk.name) + '</span><span class="ver">v' + esc(pk.version) + '</span>' +
+        '<div class="desc">' + esc(pk.desc || "（无描述）") + '</div></div>' +
+        '<div class="acts">' +
+        '<button class="btn small" data-spm-inst="' + esc(pk.name) + '" title="spm install ' + esc(pk.name) + ' --registry ' + esc(reg) + '（下载到工程 modules\\）">⬇ 安装</button>' +
+        '<button class="btn small" data-spm-dep="' + esc(pk.name) + '" data-ver="' + esc(pk.version) + '" title="references 添加 type=module 条目（channel=official + version）">➕ 加为依赖</button>' +
+        '</div></div>').join("");
+    $("#spmSearchRes").querySelectorAll("[data-spm-inst]").forEach(b => {
+      b.onclick = async () => {
+        const t = await resolveProj(p); if (!t) return;
+        toast("开始安装：" + b.dataset.spmInst + "（详情见 CLI 终端）", "ok");
+        const dd = await runCli(["spm", "install", b.dataset.spmInst, "--registry", reg], { timeoutSec: 300, cwd: t.dir });
+        if (dd && dd.exitCode === 0) { toast("安装完成：" + b.dataset.spmInst, "ok"); await rescanNow(); }
+      };
+    });
+    $("#spmSearchRes").querySelectorAll("[data-spm-dep]").forEach(b => {
+      b.onclick = () => {
+        const refs = p.config.references = p.config.references || [];
+        const nm = b.dataset.spmDep;
+        if (refs.some(r => r.type === "module" && r.name === nm)) { toast("已存在同名模块依赖：" + nm, "warn"); return; }
+        refs.push({ type: "module", name: nm, channel: "official", version: b.dataset.ver });
+        markDirty(p); runChecks(p);
+        toast("已添加模块依赖：" + nm + " v" + b.dataset.ver, "ok");
+        renderAll(); switchTab("refs");
+      };
+    });
   };
 }
 
@@ -1631,9 +2158,9 @@ const GKV_TIPS = {
       '<p><b>建议：</b>如需条件编译/替换类需求，改用 <b>macro + @Exclude</b> 组合实现（见 macro 的使用方法）。</p>',
   },
 };
-function showHtmlModal(title, html) {
+function showHtmlModal(title, html, wide) {
   const root = $("#modal-root");
-  root.innerHTML = '<div id="modal-mask"><div class="modal" style="max-width:660px;text-align:left"><h4>' + esc(title) + '</h4>' +
+  root.innerHTML = '<div id="modal-mask"><div class="modal" style="max-width:' + (wide ? "980px" : "660px") + ';width:min(' + (wide ? "980px" : "660px") + ',92vw);text-align:left"><h4>' + esc(title) + '</h4>' +
     '<div style="max-height:62vh;overflow:auto;font-size:12.5px;line-height:1.8;color:var(--txt)">' + html + '</div>' +
     '<div class="mrow"><button class="btn primary" id="mClose">知道了</button></div></div></div>';
   $("#mClose").onclick = () => { root.innerHTML = ""; };
@@ -1980,7 +2507,7 @@ const FORM_SECTIONS = [
     ["isAllowSystemMethodCall", "允许系统方法调用", "bool"],
     ["isUseForceSemiColonInLineEnd", "行尾强制分号", "bool"],
     ["isForceUseClassKey", "强制 class 关键字", "bool"],
-    ["isSupportDoublePlus", "支持 ++ / --", "bool"],
+    ["isSupportDoublePlus", "支持单行表达式使用 ++ --", "bool"],
     ["isForceSpaceAfterSharp", "# 后必须空格", "bool"],
     ["isForceBlankLineBetweenIfs", "if 之间强制空行", "bool"],
     ["isSupportDollarSubscript", "支持 $ 下标", "bool"],
@@ -1989,11 +2516,12 @@ const FORM_SECTIONS = [
     ["root", "源码根目录", "dir"],
     ["entryFile", "运行入口", [["", "正式入口（_main_，缺省）"], ["Test.sl", "测试入口（_test_，-t 运行）"]]],
   ]},
-  { sec: "compileFilter", title: "compileFilter · 编译过滤", items: [
-    ["isAllGroup", "编译全部分组", "bool"], ["isAllTag", "编译全部标签", "bool"],
-    ["groups", "分组白名单（从编译列表点选）", "cflist", "group"], ["tags", "标签白名单（从编译列表点选）", "cflist", "tag"],
-  ]},
 ];
+/* compileFilter · 编译过滤已迁至「编译文件」标签页（CFILTER_SEC，与编译清单同页消费 group/tag） */
+const CFILTER_SEC = { sec: "compileFilter", title: "compileFilter · 编译过滤", items: [
+  ["isAllGroup", "编译全部分组", "bool"], ["isAllTag", "编译全部标签", "bool"],
+  ["groups", "分组白名单（从编译列表点选）", "cflist", "group"], ["tags", "标签白名单（从编译列表点选）", "cflist", "tag"],
+]};
 /* export / publish 已独立为「导出发布」标签页（XPUB_SECTIONS），配置页不再内嵌；
    导出格式固定 slb（binary），format 字段不再提供选项 */
 const XPUB_SECTIONS = [
@@ -2033,14 +2561,13 @@ const XPUB_SECTIONS = [
     ["console", "Console 窗口", [["", "未配置（沿用 GUI 设置）"], ["true", "双击必弹"], ["false", "双击必不弹"]]],
   ]},
 ];
-/* 顶层数组段（条目式，JSON 文本编辑）：dllImports（旧名 lib 兼容）/ vmDlls；
-   struct 结构树已独立为「结构声明」标签页，references 与 compileFiles 走专门标签页 */
+/* 顶层数组段（条目式，JSON 文本编辑）：dllImports（旧名 lib 兼容）/ vmDlls / systemCalls；
+   struct 结构树已独立为「结构声明」标签页，references 与 compileFiles 走专门标签页，
+   plugins / platform 已独立为「插件与平台」标签页（renderPlugTab 结构化编辑） */
 const ROOT_JSON_SECS = [
   ["dllImports", "dllImports · 原生 DLL 导入（[{path,name,alias,static,functions:[{name,symbol,sig}]}]，旧段名 lib 同构）"],
   ["vmDlls", "vmDlls · CVM 扩展 DLL（[{project,name,configuration,platform}]）"],
   ["systemCalls", "systemCalls · 系统方法注册表（[{name,returnType,params,isVariadic⚠缺省true,cvmFunction,class}]）"],
-  ["plugins", "plugins · 插件声明（{ 插件id: {name,enabled,abi,prefix,onUnavailable,platform,lib,capabilities,references,sources} }，⚠ 顶层对象非数组）"],
-  ["platform", "platform · 平台条件（{targets,when,fallbackHint,require,variants,override}，兼容顶层数组形态）"],
 ];
 /* ---------- 目录字段：点击选择 + 相对路径换算 ----------
    选中的目录统一换算成「相对当前工程目录」的路径写回 jsonc（编译器按工程目录解析相对路径）；
@@ -2318,29 +2845,705 @@ function renderExportTab(p) {
     '<p>改动后点「💾 保存到 .jsonc」写回磁盘；快速按钮「📦 发布」按 publish 配置执行。</p>');
   bindFormFields(p, "#pane-xpub");
 }
+/* ---------- 原生扩展（原「顶层段」，dllImports / vmDlls / systemCalls，表格+属性结构化编辑） ---------- */
+function rootArrOf(p, k) {
+  const v = p.config[k];
+  if (Array.isArray(v)) return v;
+  if (v && typeof v === "object") return [v];   /* 单对象形态包装为数组编辑 */
+  return null;
+}
+function rootCellTxt(k, i, f, val, w) {
+  return '<td><input data-rk="' + k + '" data-ri="' + i + '" data-rf="' + f + '" value="' + esc(val === undefined || val === null ? "" : String(val)) + '"' + (w ? ' style="width:' + w + '"' : '') + '></td>';
+}
+function rootCellChk(k, i, f, val, label) {
+  return '<td style="text-align:center"><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap"><input type="checkbox" data-rk="' + k + '" data-ri="' + i + '" data-rf="' + f + '"' + (val ? " checked" : "") + '>' + esc(label) + '</label></td>';
+}
+function rootCellSel(k, i, f, val, opts) {
+  return '<td><select data-rk="' + k + '" data-ri="' + i + '" data-rf="' + f + '">' + opts.map(o => '<option' + (o === val ? " selected" : "") + '>' + esc(o) + '</option>').join("") + '</select></td>';
+}
+/* systemCalls.params：字符串数组用逗号分隔输入框；其余形态走 JSON 折叠编辑 */
+function rootParamsCell(k, i, params) {
+  const allStr = Array.isArray(params) && params.length && params.every(x => typeof x === "string");
+  if (!Array.isArray(params) || params.length === 0) return rootCellTxt(k, i, "params", "", "100%");
+  if (allStr) return rootCellTxt(k, i, "params", params.join(", "), "100%");
+  return '<td><details class="fndet"><summary>复杂形态</summary><textarea class="rawbox" rows="3" spellcheck="false" data-rk="' + k + '" data-ri="' + i + '" data-rf="params">' + esc(JSON.stringify(params, null, 2)) + '</textarea></details></td>';
+}
+function rootFunctionsCell(k, i, fns) {
+  const n = Array.isArray(fns) ? fns.length : 0;
+  return '<td><details class="fndet"' + (n ? "" : " closed") + '><summary>' + n + ' 个函数</summary><textarea class="rawbox" rows="4" spellcheck="false" data-rk="' + k + '" data-ri="' + i + '" data-rf="functions">' + esc(JSON.stringify(Array.isArray(fns) ? fns : [], null, 2)) + '</textarea></details></td>';
+}
+function renderRootTab(p) {
+  const rawSec = (k, label) => '<details class="rawdet"><summary>JSON 源码（' + esc(label) + '）</summary>' +
+    '<textarea class="rawbox" rows="6" spellcheck="false" data-type="rootjson" data-k="' + k + '">' + esc(p.config[k] === undefined ? "" : JSON.stringify(p.config[k], null, 2)) + '</textarea></details>';
+  const dllArr = rootArrOf(p, "dllImports");
+  const dllRows = (dllArr || []).map((d, i) =>
+    '<tr>' + rootCellTxt("dllImports", i, "path", d.path) +
+    rootCellTxt("dllImports", i, "name", d.name, "110px") +
+    rootCellTxt("dllImports", i, "alias", d.alias, "90px") +
+    rootCellChk("dllImports", i, "static", !!d.static, "静态") +
+    rootFunctionsCell("dllImports", i, d.functions) +
+    '<td><button class="btn tiny" data-rdel="dllImports" data-ri="' + i + '" title="删除该条">🗑</button></td></tr>').join("");
+  const vmArr = rootArrOf(p, "vmDlls");
+  const vmRows = (vmArr || []).map((d, i) =>
+    '<tr>' + rootCellTxt("vmDlls", i, "name", d.name, "110px") +
+    rootCellTxt("vmDlls", i, "project", d.project) +
+    rootCellSel("vmDlls", i, "configuration", d.configuration || "Release", ["Release", "Debug"]) +
+    rootCellSel("vmDlls", i, "platform", d.platform || "x64", ["x64", "x86", "AnyCPU", "arm64"]) +
+    '<td><button class="btn tiny" data-rdel="vmDlls" data-ri="' + i + '" title="删除该条">🗑</button></td></tr>').join("");
+  const scArr = rootArrOf(p, "systemCalls");
+  const scRows = (scArr || []).map((d, i) =>
+    '<tr>' + rootCellTxt("systemCalls", i, "name", d.name, "120px") +
+    rootCellTxt("systemCalls", i, "returnType", d.returnType, "100px") +
+    rootParamsCell("systemCalls", i, d.params) +
+    rootCellChk("systemCalls", i, "isVariadic", d.isVariadic === undefined ? true : !!d.isVariadic, "可变参") +
+    rootCellTxt("systemCalls", i, "cvmFunction", d.cvmFunction, "140px") +
+    rootCellTxt("systemCalls", i, "class", d.class, "110px") +
+    '<td><button class="btn tiny" data-rdel="systemCalls" data-ri="' + i + '" title="删除该条">🗑</button></td></tr>').join("");
+  const emptyRow = n => '<tr><td colspan="' + n + '" class="empty">暂无条目 · 点「＋ 添加」新增，dllImports 还可用「🔍 检索库文件」点选加入</td></tr>';
+  $("#pane-root").innerHTML =
+    '<div class="toolbar">' +
+      '<button class="btn primary" id="rootSave">💾 保存到 .jsonc' + (p.dirty ? " ●" : "") + '</button>' +
+      '<button class="btn" id="rootAddLib" title="弹出库文件（.dll/.lib/.a/.so/.dylib；plugin 目录与 .sl 除外）列表，逐条快速加入 dllImports / vmDlls">🔍 检索库文件</button>' +
+      '<span class="hint">原生扩展三段：表格逐格编辑（改动即生效）；「🔍 检索库文件」点选加入 dllImports / vmDlls；改完点保存写盘</span>' +
+    '</div>' +
+    '<div class="card"><h3>dllImports · 原生 DLL 导入 <span class="pill ' + (dllArr && dllArr.length ? "ok" : "off") + '">' + (dllArr || []).length + ' 条</span>' +
+      '<button class="btn small" id="dllAdd">＋ 添加</button><button class="btn small" id="rootAddLib2">🔍 检索库文件</button></h3>' +
+      '<table class="tb"><thead><tr><th>path（相对工程路径）</th><th style="width:110px">name</th><th style="width:90px">alias</th><th style="width:80px">static</th><th style="width:180px">functions（[{name,symbol,sig}]）</th><th style="width:44px"></th></tr></thead><tbody>' +
+      (dllRows || emptyRow(6)) + '</tbody></table>' + rawSec("dllImports", "dllImports · 原生 DLL 导入") + '</div>' +
+    '<div class="card"><h3>vmDlls · CVM 扩展 DLL <span class="pill ' + (vmArr && vmArr.length ? "ok" : "off") + '">' + (vmArr || []).length + ' 条</span>' +
+      '<button class="btn small" id="vmAdd">＋ 添加</button></h3>' +
+      '<table class="tb"><thead><tr><th style="width:110px">name（DLL 文件名）</th><th>project（CVM 工程）</th><th style="width:110px">configuration</th><th style="width:100px">platform</th><th style="width:44px"></th></tr></thead><tbody>' +
+      (vmRows || emptyRow(5)) + '</tbody></table>' + rawSec("vmDlls", "vmDlls · CVM 扩展 DLL") + '</div>' +
+    '<div class="card"><h3>systemCalls · 系统方法注册表 <span class="pill ' + (scArr && scArr.length ? "ok" : "off") + '">' + (scArr || []).length + ' 条</span>' +
+      '<button class="btn small" id="scAdd">＋ 添加</button></h3>' +
+      '<table class="tb"><thead><tr><th style="width:120px">name</th><th style="width:100px">returnType</th><th>params（逗号分隔 / JSON）</th><th style="width:80px">isVariadic</th><th style="width:140px">cvmFunction</th><th style="width:110px">class</th><th style="width:44px"></th></tr></thead><tbody>' +
+      (scRows || emptyRow(7)) + '</tbody></table>' + rawSec("systemCalls", "systemCalls · 系统方法注册表") + '</div>' +
+    '<p style="font-size:12px;color:var(--dim)">struct 结构树在「<b>结构声明</b>」标签页（可视化拖拽编辑）；export / publish 在「<b>导出发布</b>」标签页；plugins / platform 在「<b>插件与平台</b>」标签页（结构化编辑）；dllImports 旧段名 lib 与其同构，兼容读取。</p>';
+  $("#rootSave").onclick = async () => {
+    const res = await writeJsoncToDisk(p);
+    if (res.ok) { toast("原生扩展段已保存并写回磁盘 .jsonc ✓", "ok"); renderAll(); switchTab("root"); }
+    else toast("写盘失败" + (res.err ? "：" + res.err : "（CLI 离线）") + "，请用「配置编辑」手动保存", "err");
+  };
+  $("#rootAddLib").onclick = () => pickLibFile(p);
+  const addBtn2 = document.querySelector("#rootAddLib2");
+  if (addBtn2) addBtn2.onclick = () => pickLibFile(p);
+  document.querySelectorAll("#pane-root [data-type='rootjson']").forEach(ta => {
+    ta.onchange = () => {
+      const k = ta.dataset.k, txt = ta.value.trim();
+      if (!txt) { delete p.config[k]; }
+      else {
+        try { p.config[k] = parseJsonc(txt); }
+        catch (e) { toast("JSON 解析失败（" + k + "）：" + e.message, "err"); return; }
+      }
+      markDirty(p);
+      renderRootTab(p);   /* 源码改动后刷新表格 */
+    };
+  });
+  document.querySelectorAll("#pane-root [data-rk]").forEach(el => {
+    el.onchange = () => {
+      const k = el.dataset.rk, i = +el.dataset.ri, f = el.dataset.rf;
+      const arr = p.config[k];
+      if (!Array.isArray(arr) || !arr[i]) return;
+      if (el.type === "checkbox") { arr[i][f] = el.checked; }
+      else if (f === "functions") {
+        try { arr[i][f] = parseJsonc(el.value); }
+        catch (e) { toast("functions JSON 解析失败：" + e.message, "err"); return; }
+      }
+      else if (f === "params" && el.tagName === "TEXTAREA") {
+        try { arr[i][f] = parseJsonc(el.value); }
+        catch (e) { toast("params JSON 解析失败：" + e.message, "err"); return; }
+      }
+      else if (f === "params") { arr[i][f] = el.value.split(",").map(s => s.trim()).filter(Boolean); }
+      else { arr[i][f] = el.value; }
+      markDirty(p);
+      const raw = document.querySelector('#pane-root [data-type="rootjson"][data-k="' + k + '"]');
+      if (raw) raw.value = JSON.stringify(arr, null, 2);
+    };
+  });
+  document.querySelectorAll("#pane-root [data-rdel]").forEach(b => {
+    b.onclick = () => {
+      const k = b.dataset.rdel, i = +b.dataset.ri;
+      const arr = p.config[k];
+      if (Array.isArray(arr)) { arr.splice(i, 1); markDirty(p); renderRootTab(p); }
+    };
+  });
+  $("#dllAdd").onclick = () => { p.config.dllImports = rootArrOf(p, "dllImports") || []; p.config.dllImports.push({ path: "", name: "" }); markDirty(p); renderRootTab(p); };
+  $("#vmAdd").onclick = () => { p.config.vmDlls = rootArrOf(p, "vmDlls") || []; p.config.vmDlls.push({ name: "", project: "", configuration: "Release", platform: "x64" }); markDirty(p); renderRootTab(p); };
+  $("#scAdd").onclick = () => { p.config.systemCalls = rootArrOf(p, "systemCalls") || []; p.config.systemCalls.push({ name: "", returnType: "void", params: [], isVariadic: true, cvmFunction: "", class: "" }); markDirty(p); renderRootTab(p); };
+}
+/* ---------- 插件与平台（plugins / platform 独立标签页，结构化编辑） ----------
+   plugins：顶层对象（key=插件 id），字段与 ProjectJsoncLoader / 插件系统设计对齐；
+   platform：对象形（推荐）逐字段编辑，数组兼容形态整段 JSON 编辑。 */
+const PLUGIN_CAP_TYPES = ["signLabel", "systemCall", "device", "backend", "tool", "custom"];
+function pluginsObjOf(p) { const o = p.config.plugins; return (o && typeof o === "object" && !Array.isArray(o)) ? o : null; }
+function plugEnsure(p) { if (!pluginsObjOf(p)) p.config.plugins = {}; return p.config.plugins; }
+function plugLibForm(lib) { return (lib && typeof lib === "object" && !Array.isArray(lib)) ? "obj" : "str"; }
+/* 本地插件检测：扫描树内 plugin/<id>/plugin.jsonc（CLI 根目录下的插件目录布局） */
+function localPluginsScan() {
+  const out = [];
+  S.flat.forEach((v, k) => {
+    const nk = normPath(k).replace(/^\.\//, "");
+    const m = /(^|\/)plugin\/([^\/]+)\/plugin\.jsonc$/i.exec(nk);
+    if (m && v && v.kind === "file") out.push({ id: m[2], path: nk });
+  });
+  return out.sort((a, b) => a.id.localeCompare(b.id));
+}
+/* 静默 JSON POST：不经 CLI 终端回显，用于固定结构直读 */
+async function quietPost(ep, payload) {
+  if (!S.cli.online) return null;
+  try {
+    const r = await fetch(cliBase() + ep, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    return await r.json();
+  } catch (e) { return null; }
+}
+/* 本地插件直读（不依赖扫描树）：结构固定 plugin/<id>/plugin.jsonc——
+   经服务端 /list 只列 <CLI根>\plugin 子树（固定 3 层结构，浅递归），/read 逐个读 plugin.jsonc 内容。
+   服务离线 / <plugin> 目录不存在 / 无命中 → 返回 null（调用方回退扫描树检测） */
+async function localPluginsScanCli() {
+  if (!S.cli.rootPath) return null;
+  /* 根目录已设置但本会话未校验过：先用 /exists 验证，通过即标记，不再直接放弃 */
+  if (!S.cli.rootPathOk) {
+    if (!(await remoteExists(S.cli.rootPath + "\\."))) return null;
+    S.cli.rootPathOk = true;
+  }
+  const pdir = S.cli.rootPath + "\\plugin";
+  const d = await quietPost("/list", { path: pdir, ext: "plugin.jsonc" });
+  if (!d || !d.ok || !d.files || !d.files.length) return null;
+  const out = [];
+  for (const rel of d.files.sort()) {
+    const m = /^([^\/]+)\/plugin\.jsonc$/i.exec(rel);   /* 只认固定结构 <id>/plugin.jsonc */
+    if (!m) continue;
+    const id = m[1];
+    const rr = await quietPost("/read", { path: pdir + "\\" + id + "\\plugin.jsonc" });
+    out.push({ id, path: "plugin/" + rel, abs: pdir + "\\" + id + "\\plugin.jsonc", text: rr && rr.ok ? rr.text : null });
+  }
+  return out.length ? out.sort((a, b) => a.id.localeCompare(b.id)) : null;
+}
+/* CLI 直读就绪则触发一次并缓存（仅真实 FSA 会话，demo/只读走扫描树） */
+function tryLoadCliPlugins() {
+  if (S.mode !== "fsa" || !S.cli.online || S.cliPlugins || S.cliPluginsLoading) return;
+  S.cliPluginsLoading = true;
+  localPluginsScanCli().then(list => {
+    S.cliPluginsLoading = false;
+    if (list) { S.cliPlugins = list; if (S.tab === "plug") renderProject(); }
+  }).catch(() => { S.cliPluginsLoading = false; });
+}
+/* 合并两个检测源（按 id 去重，CLI 直读优先——含 manifest 文本与绝对路径） */
+function mergedLocalPlugins() {
+  const map = new Map();
+  localPluginsScan().forEach(l => map.set(l.id, l));
+  (S.cliPlugins || []).forEach(l => map.set(l.id, l));
+  return [...map.values()].sort((a, b) => a.id.localeCompare(b.id));
+}
+function localPlugCardHtml(p) {
+  const cliList = S.cliPlugins;
+  const localPlugs = mergedLocalPlugins();
+  const cfgPlugs = pluginsObjOf(p) || {};
+  return '<div class="card"><h3>🔌 本地插件 · 检测与下载' +
+    '<button class="btn small" id="plgRescan" title="优先经 CLI 直读 &lt;CLI根&gt;\\plugin\\*\\plugin.jsonc（固定结构，不依赖扫描树）；服务不可用再回退重扫扫描树">🔄 重新检测</button>' +
+    '<span class="pill ' + (cliList ? "ok" : "off") + '" title="' + (cliList ? "经本地命令服务按固定结构直读 plugin/<id>/plugin.jsonc（含内容，不依赖扫描树）" : "自扫描树匹配 plugin/<id>/plugin.jsonc") + '">' + (cliList ? "CLI 直读" : "扫描树") + '</span>' +
+    '<span class="pill ' + (localPlugs.length ? "ok" : "off") + '">' + localPlugs.length + ' 个</span></h3>' +
+    '<p style="font-size:12px;color:var(--dim)">插件目录结构固定（plugin/&lt;id&gt;/plugin.jsonc），「＋ 加入 plugins」直接读该文件预填 name / abi / prefix / lib / capabilities 等字段，无需手输。</p>' +
+    (localPlugs.length ?
+      '<table class="tb"><thead><tr><th>插件 id</th><th>plugin.jsonc</th><th>本工程配置状态</th><th></th></tr></thead><tbody>' +
+      localPlugs.map(l => {
+        const cfgd = cfgPlugs[l.id];
+        return '<tr><td><b>' + esc(l.id) + '</b></td>' +
+          '<td><span class="path" data-plgopen="' + esc(l.path) + '" title="点击打开 plugin.jsonc' + (l.abs ? "\n" + l.abs : "") + '">' + esc(l.path) + '</span></td>' +
+          '<td>' + (cfgd ? '<span class="pill ' + (cfgd.enabled === false ? "off" : "ok") + '">' + (cfgd.enabled === false ? "已配置 · 禁用" : "已配置 · 启用") + '</span>'
+                         : '<span class="pill off">未配置</span>') + '</td>' +
+          '<td>' + (cfgd ? "" : '<button class="btn small" data-plgadd="' + esc(l.id) + '" data-plgrel="' + esc(l.path) + '" title="写入 plugins 段（name/abi/prefix/lib/capabilities 自动自 plugin.jsonc 预填）">＋ 加入 plugins</button> ') +
+          '<button class="btn small" data-plgopen="' + esc(l.path) + '" title="打开 plugin.jsonc">📝 plugin.jsonc</button></td></tr>';
+      }).join("") + '</tbody></table>'
+      : '<div class="empty">未发现 plugin/&lt;id&gt;/plugin.jsonc · 可用下方 spm 插件市场下载后「🔄 重新检测」<br>' +
+        '检测诊断：' + (S.cli.online ? "服务在线" : "⚠ 服务离线（双击 slpm-server.exe）") +
+        ' · CLI 根目录：' + (S.cli.rootPath ? esc(S.cli.rootPath) + (S.cli.rootPathOk ? "" : "（未校验）") : "未设置") +
+        ' · 扫描树命中 ' + localPluginsScan().length + ' 条' + (S.scanTruncated ? "（⚠ 扫描不完整）" : "") + '</div>') +
+    '<h5 style="margin-top:12px">🌐 spm 插件市场（下载到 CLI 根目录后自动重新检测）</h5>' +
+    '<div class="spm-search-bar">' +
+      '<input id="plgKw" type="text" placeholder="🔍 检索插件关键字（如 echo / mono）">' +
+      '<input id="plgReg" type="text" value="' + esc((p.config.spm && p.config.spm.registry) || SPM_REG_DEFAULT) + '" title="spm registry 基地址（--registry 透传 spm CLI）" style="max-width:300px">' +
+      '<button class="btn" id="plgSearchBtn" title="经本地 CLI 执行 spm search &lt;关键字&gt; --registry &lt;地址&gt;">🔍 检索插件</button>' +
+    '</div>' +
+    '<div id="plgSpmRes"></div>' +
+    '</div>';
+}
+function renderPlugTab(p) {
+  tryLoadCliPlugins();   /* CLI 直读本地插件（固定结构，异步缓存，完成后重渲染本页） */
+  const plugins = pluginsObjOf(p);
+  const entries = plugins ? Object.entries(plugins) : [];
+  const plugCards = entries.map(([id, pl], i) => {
+    const lf = plugLibForm(pl.lib);
+    const caps = Array.isArray(pl.capabilities) ? pl.capabilities : [];
+    const onU = pl.onUnavailable === undefined ? "" : String(pl.onUnavailable);
+    const libObj = lf === "obj" ? pl.lib : {};
+    const libFields = lf === "str"
+      ? '<label class="fld wide"><span>lib · 库相对包路径直给（原位加载，不求值不拷贝）</span><input data-plib="' + i + '" value="' + esc(typeof pl.lib === "string" ? pl.lib : "") + '" placeholder="如 lib/windows-x64/myplugin.dll"></label>'
+      : '<div class="fld wide"><span>lib · LibSpec 四级目录回退求值（lib/&lt;os&gt;-&lt;arch&gt;/ → &lt;os&gt;/ → &lt;arch&gt;/ → lib/）</span><div class="form-grid">' +
+        '<label class="fld"><span>dir · 库根（相对插件目录）</span><input data-plibk="dir" data-pli="' + i + '" value="' + esc(libObj.dir || "") + '" placeholder="缺省 lib"></label>' +
+        '<label class="fld"><span>select · 目录选择（auto 或 &lt;os&gt;-&lt;arch&gt;）</span><input data-plibk="select" data-pli="' + i + '" value="' + esc(libObj.select || "") + '" placeholder="缺省 auto"></label>' +
+        '<label class="fld"><span>delay · 加载时机</span><select data-plibk="delay" data-pli="' + i + '">' +
+          '<option value=""' + (!libObj.delay ? " selected" : "") + '>未配置（缺省 activate 惰性激活）</option>' +
+          '<option' + (libObj.delay === "activate" ? " selected" : "") + '>activate</option>' +
+          '<option' + (libObj.delay === "load" ? " selected" : "") + '>load</option></select></label>' +
+        '<label class="fld wide"><span>files · 库文件（逗号分隔，平台后缀过滤，缺省 *）</span><input data-plibk="files" data-pli="' + i + '" value="' + esc((libObj.files || []).join(", ")) + '"></label>' +
+        '</div></div>';
+    return '<div class="card"><h3>🧩 ' + esc(id) +
+      ' <button class="btn tiny" data-prename="' + i + '" title="重命名插件 id">✏️ 改 id</button>' +
+      '<button class="rowdel" data-pdel="' + i + '" title="删除插件">🗑</button></h3>' +
+      '<div class="form-grid">' +
+      '<label class="fld"><span>name · 插件全名（诊断展示）</span><input data-pf="name" data-pli="' + i + '" value="' + esc(pl.name || "") + '"></label>' +
+      '<label class="fld"><span>version · 期望版本（仅存储）</span><input data-pf="version" data-pli="' + i + '" value="' + esc(pl.version || "") + '"></label>' +
+      '<label class="fld"><span>path · 插件目录（仅存储）</span><input data-pf="path" data-pli="' + i + '" value="' + esc(pl.path || "") + '"></label>' +
+      '<label class="fld"><span>abi · CVM ABI 版本</span><input type="number" data-pf="abi" data-pli="' + i + '" value="' + esc(pl.abi === undefined ? 1 : pl.abi) + '"></label>' +
+      '<label class="fld"><span>prefix · 符号前缀（须含尾下划线，缺省 id_）</span><input data-pf="prefix" data-pli="' + i + '" value="' + esc(pl.prefix || "") + '" placeholder="' + esc(id + "_") + '"></label>' +
+      '<label class="fld"><span>enabled · 总开关</span><label class="chk"><input type="checkbox" data-pf="enabled" data-pli="' + i + '"' + (pl.enabled === false ? "" : " checked") + '> 启用</label></label>' +
+      '<label class="fld"><span>onUnavailable · 平台不满足策略</span><select data-pf="onUnavailable" data-pli="' + i + '">' +
+        '<option value=""' + (onU === "" ? " selected" : "") + '>未配置（缺省 disable 静默降级）</option>' +
+        '<option value="disable"' + (onU === "disable" ? " selected" : "") + '>disable · 摘能力静默降级</option>' +
+        '<option value="warn"' + (onU === "warn" ? " selected" : "") + '>warn · 降级 + 诊断</option>' +
+        '<option value="error"' + (onU === "error" ? " selected" : "") + '>error · 拒绝装载</option></select></label>' +
+      '<label class="fld"><span>lib 形态</span><select data-plibfm="' + i + '">' +
+        '<option value="str"' + (lf === "str" ? " selected" : "") + '>字符串形 · 路径直给</option>' +
+        '<option value="obj"' + (lf === "obj" ? " selected" : "") + '>对象形 · LibSpec 求值</option></select></label>' +
+      libFields +
+      '<label class="fld wide"><span>platform · 插件级平台条件短写（JSON；字段与 require 同构，String=eq 简写、数组=any）</span><textarea class="rawbox" rows="3" spellcheck="false" data-pplat="' + i + '">' + esc(pl.platform === undefined ? "" : JSON.stringify(pl.platform, null, 2)) + '</textarea></label>' +
+      '</div>' +
+      '<h5>capabilities · 能力点直申</h5>' +
+      (caps.length ? '<table class="tb"><thead><tr><th style="width:150px">type</th><th>name（如 @csharp{} 的 "csharp"；空则跳过）</th><th></th></tr></thead><tbody>' +
+        caps.map((c, ci) => '<tr><td><select data-capt="' + ci + '" data-pli="' + i + '">' + PLUGIN_CAP_TYPES.map(t => '<option' + (c.type === t ? " selected" : "") + '>' + t + '</option>').join("") + '</select></td>' +
+          '<td><input data-capn="' + ci + '" data-pli="' + i + '" value="' + esc(c.name || "") + '"></td>' +
+          '<td><button class="rowdel" data-capdel="' + ci + '" data-pli="' + i + '" title="删除">🗑</button></td></tr>').join("") + '</tbody></table>'
+        : '<div class="empty">暂无能力点</div>') +
+      '<button class="btn small" data-capadd="' + i + '">＋ 添加能力点</button>' +
+      '<div class="form-grid" style="margin-top:10px">' +
+      '<label class="fld wide"><span>references · 额外程序集引用（逗号分隔，相对 jsonc 目录）</span><input data-plist="references" data-pli="' + i + '" value="' + esc((pl.references || []).join(", ")) + '"></label>' +
+      '<label class="fld wide"><span>sources · 额外源码文件（逗号分隔，如 csharp_mono 的 .cs）</span><input data-plist="sources" data-pli="' + i + '" value="' + esc((pl.sources || []).join(", ")) + '"></label>' +
+      '</div>' +
+      '<p style="font-size:12px;color:var(--dim);margin-top:6px">语法糖 signLabelHandle 等价于 capabilities 中 type=signLabel 的一项，本页不单独编辑；实际符号前缀与缺省不符时必须显式写 prefix。</p></div>';
+  }).join("");
+  const plat = p.config.platform;
+  let platCard;
+  if (Array.isArray(plat)) {
+    platCard = '<div class="card"><h3>🖥 platform · 平台条件 <span class="pill off">数组兼容形态</span></h3>' +
+      '<p style="font-size:12px;color:var(--dim)">当前为顶层数组兼容形态，整段 JSON 编辑（推荐改回对象形后逐字段编辑）。</p>' +
+      '<label class="fld wide"><span>platform 整段 JSON</span><textarea class="rawbox" rows="6" spellcheck="false" data-praw>' + esc(JSON.stringify(plat, null, 2)) + '</textarea></label></div>';
+  } else {
+    const pf = (plat && typeof plat === "object") ? plat : {};
+    const variants = Array.isArray(pf.variants) ? pf.variants : [];
+    const ov = (pf.override && typeof pf.override === "object" && !Array.isArray(pf.override)) ? pf.override : null;
+    platCard = '<div class="card"><h3>🖥 platform · 平台条件</h3><div class="form-grid">' +
+      '<label class="fld wide"><span>targets · 目标环境标签（逗号分隔，小写，仅元数据不参与求值）</span><input data-prf="targets" value="' + esc((pf.targets || []).join(", ")) + '"></label>' +
+      '<label class="fld wide"><span>when · 表达式糖原文（仅存储，同给时以 require 为准）</span><input data-prf="when" value="' + esc(pf.when || "") + '"></label>' +
+      '<label class="fld wide"><span>fallbackHint · 条件不满足时的建议文案（随导出、诊断输出）</span><input data-prf="fallbackHint" value="' + esc(pf.fallbackHint || "") + '"></label>' +
+      '<label class="fld wide"><span>require · 运行条件（JSON；字段间默认 AND、数组内默认 OR，编译为条件 AST 随 SLB 导出）</span><textarea class="rawbox" rows="4" spellcheck="false" data-prq>' + esc(pf.require === undefined ? "" : JSON.stringify(pf.require, null, 2)) + '</textarea></label>' +
+      '</div>' +
+      '<h5>variants · 多目标变体（数组顺序即优先级，CVM 取第一个通过的变体）</h5>' +
+      (variants.length ? '<table class="tb"><thead><tr><th>target · 目标标签</th><th>aot · AOT 产物文件名（空=解释器兜底）</th><th>require（JSON）</th><th></th></tr></thead><tbody>' +
+        variants.map((v, vi) => '<tr>' +
+          '<td><input data-vrt="' + vi + '" value="' + esc(v.target || "") + '"></td>' +
+          '<td><input data-vra="' + vi + '" value="' + esc(v.aot || "") + '"></td>' +
+          '<td><textarea class="rawbox" rows="2" spellcheck="false" data-vrq="' + vi + '">' + esc(v.require === undefined ? "" : JSON.stringify(v.require, null, 2)) + '</textarea></td>' +
+          '<td><button class="rowdel" data-vrdel="' + vi + '" title="删除">🗑</button></td></tr>').join("") + '</tbody></table>'
+        : '<div class="empty">暂无变体</div>') +
+      '<button class="btn small" data-vradd>＋ 添加变体</button>' +
+      '<h5 style="margin-top:12px">override · 内嵌默认降级（key 三形态 &lt;大类&gt;.&lt;成员&gt; / &lt;大类&gt; / 裸成员名；值只接受 bool/number/string）</h5>' +
+      (ov ? '<table class="tb"><thead><tr><th>key</th><th style="width:110px">值类型</th><th>值</th><th></th></tr></thead><tbody>' +
+        Object.entries(ov).map(([ok2, ovv], oi) => {
+          const t = typeof ovv === "boolean" ? "bool" : (typeof ovv === "number" ? "number" : "string");
+          return '<tr><td><input data-povk="' + oi + '" value="' + esc(ok2) + '"></td>' +
+            '<td><select data-povt="' + oi + '">' + ["bool", "number", "string"].map(x => '<option' + (x === t ? " selected" : "") + '>' + x + '</option>').join("") + '</select></td>' +
+            '<td><input data-povv="' + oi + '" value="' + esc(String(ovv)) + '"></td>' +
+            '<td><button class="rowdel" data-povdel="' + oi + '" title="删除">🗑</button></td></tr>';
+        }).join("") + '</tbody></table>'
+        : '<div class="empty">暂无降级项</div>') +
+      '<button class="btn small" data-povadd>＋ 添加降级</button>' +
+      (plat === undefined ? '<p style="font-size:12px;color:var(--dim);margin-top:8px">未声明 platform = 恒通过；值域 / override key / aot 一致性在编译期校验。</p>' : "") +
+      '</div>';
+  }
+  $("#pane-plug").innerHTML =
+    '<div class="toolbar">' +
+      '<button class="btn primary" id="plugSave">💾 保存到 .jsonc' + (p.dirty ? " ●" : "") + '</button>' +
+      '<button class="btn" data-padd>＋ 添加插件</button>' +
+      '<span class="hint">plugins（对象，key=插件 id）与 platform 的结构化编辑；改动后点保存写盘</span>' +
+    '</div>' +
+    localPlugCardHtml(p) +
+    (plugCards || '<div class="card"><h3>🧩 plugins · 插件声明</h3><div class="empty">未配置插件 · 点「＋ 添加插件」新增（⚠ 顶层对象非数组）</div></div>') +
+    platCard;
+  $("#plugSave").onclick = async () => {
+    const res = await writeJsoncToDisk(p);
+    if (res.ok) { toast("插件与平台已保存并写回磁盘 .jsonc ✓", "ok"); renderAll(); switchTab("plug"); }
+    else toast("写盘失败" + (res.err ? "：" + res.err : "（CLI 离线）") + "，请用「配置编辑」手动保存", "err");
+  };
+  bindPlugTab(p);
+}
+function bindPlugTab(p) {
+  const pluginAt = (i) => { const o = pluginsObjOf(p); if (!o) return null; const e = Object.entries(o)[i]; return e ? { id: e[0], pl: e[1] } : null; };
+  const platObj = () => (p.config.platform && typeof p.config.platform === "object" && !Array.isArray(p.config.platform)) ? p.config.platform : null;
+  /* 本地插件：重新检测 / 加入 plugins / 打开 plugin.jsonc / spm 下载 */
+  const pr = $("#plgRescan");
+  if (pr) pr.onclick = async () => {
+    if (S.cli.online) {
+      toast("正在经 CLI 直读 plugin/*/plugin.jsonc…", "ok");
+      const list = await localPluginsScanCli();
+      if (list) { S.cliPlugins = list; toast("CLI 直读完成：" + list.length + " 个本地插件", "ok"); renderAll(); switchTab("plug"); return; }
+      toast("CLI 直读失败（<CLI根>\\plugin 不存在或服务异常），回退扫描树检测", "warn");
+    }
+    await rescanNow(); renderAll(); switchTab("plug");
+  };
+  document.querySelectorAll("#pane-plug [data-plgopen]").forEach(el => {
+    el.onclick = () => openCode(el.dataset.plgopen);
+  });
+  const psb = $("#plgSearchBtn");
+  if (psb) psb.onclick = async () => {
+    const kw = $("#plgKw").value.trim();
+    const regv = $("#plgReg").value.trim() || SPM_REG_DEFAULT;
+    if (!kw) { toast("请输入检索关键字", "warn"); return; }
+    if (!S.cli.online) { toast("CLI 桥接离线：插件检索经 spm CLI 走本地命令服务（双击 slpm-server.exe）", "warn"); return; }
+    const cwd = await requireRootPath(); if (!cwd) return;
+    psb.disabled = true; psb.textContent = "检索中…";
+    $("#plgSpmRes").innerHTML = '<div class="empty">正在检索 ' + esc(regv) + ' …</div>';
+    const d = await runCli(["spm", "search", kw, "--registry", regv], { timeoutSec: 60, cwd });
+    psb.disabled = false; psb.textContent = "🔍 检索插件";
+    const pkgs = parseSpmSearch(d && d.stdout);
+    if (!pkgs.length) { $("#plgSpmRes").innerHTML = '<div class="empty">无结果' + (d && d.exitCode !== 0 && d.stderr ? " · " + esc(String(d.stderr).slice(0, 200)) : "") + '</div>'; return; }
+    $("#plgSpmRes").innerHTML = '<div style="font-size:12px;color:var(--dim);margin-top:8px">检索到 ' + pkgs.length + ' 个插件/包（registry: ' + esc(regv) + '）</div>' +
+      pkgs.map(pk =>
+        '<div class="spm-item"><div style="min-width:0"><span class="nm">' + esc(pk.name) + '</span><span class="ver">v' + esc(pk.version) + '</span>' +
+        (pk.desc ? '<div class="desc">' + esc(pk.desc) + '</div>' : "") + '</div>' +
+        '<div class="acts"><button class="btn small" data-plginst="' + esc(pk.name) + '" title="spm install ' + esc(pk.name) + ' --registry ' + esc(regv) + '（下载到 CLI 根目录）">⬇ 下载</button></div></div>').join("");
+    $("#plgSpmRes").querySelectorAll("[data-plginst]").forEach(bb => {
+      bb.onclick = async () => {
+        const nm = bb.dataset.plginst;
+        toast("开始下载：" + nm + "（详情见 CLI 终端）", "ok");
+        const dd = await runCli(["spm", "install", nm, "--registry", regv], { timeoutSec: 300, cwd });
+        if (dd && dd.exitCode === 0) { toast("下载完成：" + nm + " · 重新检测中…", "ok"); await rescanNow(); renderAll(); switchTab("plug"); }
+        else toast("下载失败：" + nm + (dd && dd.stderr ? "\n" + String(dd.stderr).slice(0, 200) : ""), "err");
+      };
+    });
+  };
+  /* 插件 id 重命名 / 删除 / 新增 */
+  document.querySelectorAll("#pane-plug [data-prename]").forEach(btn => {
+    btn.onclick = () => {
+      const cur = pluginAt(+btn.dataset.prename); if (!cur) return;
+      const nid = prompt("新的插件 id：", cur.id);
+      if (!nid || nid === cur.id) return;
+      const o = pluginsObjOf(p);
+      if (nid in o) { toast("插件 id 已存在：" + nid, "warn"); return; }
+      const neo = {};
+      Object.entries(o).forEach(([k, v]) => { neo[k === cur.id ? nid : k] = v; });
+      p.config.plugins = neo;
+      markDirty(p); renderProject();
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-pdel]").forEach(btn => {
+    btn.onclick = () => {
+      const cur = pluginAt(+btn.dataset.pdel); if (!cur) return;
+      if (!confirm("删除插件「" + cur.id + "」？")) return;
+      delete pluginsObjOf(p)[cur.id];
+      markDirty(p); renderProject();
+    };
+  });
+  /* 本地插件：读取 plugin.jsonc 预填后写入 plugins 段（无需手输全名） */
+  function plugEntryFromManifest(id, text) {
+    const e = { name: id, enabled: true, abi: 1 };
+    let m = null;
+    if (text) { try { m = parseJsonc(text); } catch (err) { m = null; } }
+    if (m && typeof m === "object" && !Array.isArray(m)) {
+      if (m.name) e.name = String(m.name);
+      if (m.enabled !== undefined) e.enabled = m.enabled !== false;
+      if (m.abi !== undefined) e.abi = Number(m.abi) || 1;
+      ["prefix", "onUnavailable", "platform", "lib", "capabilities", "references", "sources", "version", "path"].forEach(k => { if (m[k] !== undefined) e[k] = m[k]; });
+    }
+    return e;
+  }
+  async function plugAddFromLocal(p, id, rel, text) {
+    const o = plugEnsure(p);
+    if (id in o) { toast("已配置该插件：" + id, "warn"); return false; }
+    const t = text !== undefined ? text : (rel ? await readFileEntry(p, rel) : null);
+    const e = plugEntryFromManifest(id, t);
+    o[id] = e;
+    markDirty(p);
+    const pre = t ? "（自 plugin.jsonc 预填 name=" + e.name + "、abi=" + e.abi + (e.prefix ? "、prefix=" + e.prefix : "") + " 等）" : "（未读到 plugin.jsonc，使用缺省值）";
+    toast("已加入 plugins：" + id + pre + " · 记得点上方「💾 保存到 .jsonc」写盘", "ok");
+    renderProject();
+    return true;
+  }
+  /* 添加插件：弹窗列出本地检测到的插件（CLI 直读 ∪ 扫描树合并），点选加入（自动预填），不再手输全名 */
+  document.querySelectorAll("#pane-plug [data-padd]").forEach(btn => {
+    btn.onclick = () => {
+      const items = mergedLocalPlugins();
+      const cfgd = pluginsObjOf(p) || {};
+      const rootEl = $("#modal-root");
+      const diagHtml = items.length ? "" :
+        '<div class="empty" style="text-align:left">两个检测源都没有命中 plugin/&lt;id&gt;/plugin.jsonc：' +
+        '<div style="margin:8px 0 4px;line-height:1.8;font-size:12px">' +
+        '· 本地命令服务：' + (S.cli.online ? "✓ 在线" : "✗ 离线（双击 slpm-server.exe 启动）") + '<br>' +
+        '· CLI 根目录：' + (S.cli.rootPath ? esc(S.cli.rootPath) + (S.cli.rootPathOk ? "" : "（未校验）") : "未设置") + (S.cli.rootPath && S.cli.rootPathOk ? ' · 直读目标 = <span style="font-family:var(--mono)">' + esc(S.cli.rootPath) + '\\plugin\\&lt;id&gt;\\plugin.jsonc</span>（未命中=目录不存在或为空）' : '') + '<br>' +
+        '· 扫描树命中：' + localPluginsScan().length + ' 条' + (S.scanTruncated ? "（⚠ 扫描不完整）" : "") + (S.mode !== "fsa" ? "（当前非读写模式，扫描树可能为空）" : "") +
+        '</div>点下方「📂 设置 CLI 根目录」指向部署根（如 D:\\project\\test\\slang）后「🔄 CLI 直读重试」即可。</div>';
+      rootEl.innerHTML = '<div id="modal-mask"><div class="modal" style="max-width:560px;text-align:left"><h4>添加插件（本地检测 ' + items.length + ' 个）</h4>' +
+        '<p style="margin-bottom:10px">下列为本地检测到的插件（检测源：' + (S.cliPlugins ? "CLI 直读固定结构" : "扫描树") + (S.cliPlugins ? " ∪ 扫描树" : "") + '），点「＋ 加入 plugins」直接写入——name / abi / prefix / lib / capabilities 等自动从 plugin.jsonc 预填，无需手输。</p>' +
+        (items.length ? '<div style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px">' +
+          items.map(l => {
+            const has = l.id in cfgd;
+            return '<div class="pm-item"><span class="nm">' + esc(l.id) + '</span>' +
+              '<span class="t">' + esc(l.path) + '</span>' +
+              (has ? '<span class="pill ok" style="margin-left:auto">已配置</span>'
+                   : '<span style="margin-left:auto;flex-shrink:0"><button class="btn tiny" data-padd2="' + esc(l.id) + '" data-paddrel="' + esc(l.path) + '">＋ 加入 plugins</button></span>') +
+              '</div>';
+          }).join("") + '</div>'
+          : diagHtml) +
+        '<div class="mrow"><button class="btn" id="paRoot">📂 设置 CLI 根目录</button><button class="btn" id="paDirect">🔄 CLI 直读重试</button><button class="btn" id="paManual" title="不读 plugin.jsonc，手动新建空插件（id=newplugin）">⌨ 手动新建</button><button class="btn" id="paClose">关闭</button></div></div></div>';
+      const closeM = () => { rootEl.innerHTML = ""; };
+      rootEl.querySelectorAll("[data-padd2]").forEach(b2 => {
+        b2.onclick = async () => {
+          const cliEntry = (S.cliPlugins || []).find(x => x.id === b2.dataset.padd2);
+          if (await plugAddFromLocal(p, b2.dataset.padd2, b2.dataset.paddrel, cliEntry ? cliEntry.text : undefined)) {
+            b2.disabled = true; b2.textContent = "✓ 已加入";
+            const row = b2.closest(".pm-item");
+            if (row) { const pillEl = document.createElement("span"); pillEl.className = "pill ok"; pillEl.style.marginLeft = "auto"; pillEl.textContent = "已配置"; row.appendChild(pillEl); }
+          }
+        };
+      });
+      $("#paManual").onclick = () => {
+        const o = plugEnsure(p);
+        let nid = "newplugin", n = 2;
+        while (nid in o) nid = "newplugin" + (n++);
+        o[nid] = { name: "", enabled: true, abi: 1 };
+        markDirty(p); closeM(); renderProject();
+        toast("已手动新建：" + nid, "ok");
+      };
+      $("#paRoot").onclick = async () => {
+        closeM();
+        await setCliRoot();
+        S.cliPlugins = null;
+        renderProject(); switchTab("plug");
+        /* 根目录就绪后自动重开弹窗，直读结果直接可见 */
+        const nb = document.querySelector("#pane-plug [data-padd]");
+        if (nb) nb.click();
+      };
+      $("#paDirect").onclick = async () => {
+        if (!S.cli.online) { toast("本地命令服务离线：先双击 slpm-server.exe 启动", "warn"); return; }
+        toast("正在经 CLI 直读 plugin/*/plugin.jsonc…", "ok");
+        const list = await localPluginsScanCli();
+        if (list) {
+          S.cliPlugins = list; closeM();
+          toast("CLI 直读完成：" + list.length + " 个本地插件", "ok");
+          renderProject(); switchTab("plug");
+          const nb = document.querySelector("#pane-plug [data-padd]");
+          if (nb) nb.click();
+        } else {
+          toast("CLI 直读未命中：请确认 CLI 根目录指向部署根（<根>\\plugin 不存在或为空）", "err");
+        }
+      };
+      $("#paClose").onclick = closeM;
+      rootEl.querySelector("#modal-mask").addEventListener("click", e2 => { if (e2.target.id === "modal-mask") closeM(); });
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-plgadd]").forEach(btn => {
+    btn.onclick = async () => {
+      const cliEntry = (S.cliPlugins || []).find(x => x.id === btn.dataset.plgadd);
+      await plugAddFromLocal(p, btn.dataset.plgadd, btn.dataset.plgrel, cliEntry ? cliEntry.text : undefined);
+    };
+  });
+  /* 插件简单字段：name / version / path / abi / prefix / enabled / onUnavailable */
+  document.querySelectorAll("#pane-plug [data-pf]").forEach(inp => {
+    inp.onchange = () => {
+      const e = pluginAt(+inp.dataset.pli); if (!e) return;
+      const k = inp.dataset.pf;
+      if (inp.type === "checkbox") e.pl[k] = inp.checked;
+      else if (inp.type === "number") e.pl[k] = Number(inp.value || 0);
+      else if (inp.tagName === "SELECT") { if (inp.value === "") delete e.pl[k]; else e.pl[k] = inp.value; }
+      else { const t = inp.value; if (t) e.pl[k] = t; else delete e.pl[k]; }
+      markDirty(p);
+    };
+  });
+  /* lib 双形态 */
+  document.querySelectorAll("#pane-plug [data-plibfm]").forEach(sel => {
+    sel.onchange = () => {
+      const e = pluginAt(+sel.dataset.plibfm); if (!e) return;
+      if (sel.value === "obj") { if (plugLibForm(e.pl.lib) !== "obj") e.pl.lib = { dir: "lib", select: "auto", delay: "activate", files: ["*"] }; }
+      else e.pl.lib = typeof e.pl.lib === "string" ? e.pl.lib : "";
+      markDirty(p); renderProject();
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-plib]").forEach(inp => {
+    inp.onchange = () => { const e = pluginAt(+inp.dataset.plib); if (!e) return; e.pl.lib = inp.value; markDirty(p); };
+  });
+  document.querySelectorAll("#pane-plug [data-plibk]").forEach(inp => {
+    inp.onchange = () => {
+      const e = pluginAt(+inp.dataset.pli); if (!e) return;
+      if (plugLibForm(e.pl.lib) !== "obj") e.pl.lib = {};
+      const lib = e.pl.lib, k = inp.dataset.plibk;
+      if (k === "files") { const arr = inp.value.split(",").map(s => s.trim()).filter(Boolean); if (arr.length) lib.files = arr; else delete lib.files; }
+      else if (inp.value) lib[k] = inp.value;
+      else delete lib[k];
+      markDirty(p);
+    };
+  });
+  /* 插件级 platform 短写（JSON） */
+  document.querySelectorAll("#pane-plug [data-pplat]").forEach(ta => {
+    ta.onchange = () => {
+      const e = pluginAt(+ta.dataset.pplat); if (!e) return;
+      const txt = ta.value.trim();
+      if (!txt) delete e.pl.platform;
+      else { try { e.pl.platform = parseJsonc(txt); } catch (err) { toast("JSON 解析失败（platform）：" + err.message, "err"); return; } }
+      markDirty(p);
+    };
+  });
+  /* capabilities 行 */
+  document.querySelectorAll("#pane-plug [data-capt]").forEach(sel => {
+    sel.onchange = () => { const e = pluginAt(+sel.dataset.pli); if (!e) return; e.pl.capabilities[+sel.dataset.capt].type = sel.value; markDirty(p); };
+  });
+  document.querySelectorAll("#pane-plug [data-capn]").forEach(inp => {
+    inp.onchange = () => { const e = pluginAt(+inp.dataset.pli); if (!e) return; const c = e.pl.capabilities[+inp.dataset.capn]; if (inp.value) c.name = inp.value; else delete c.name; markDirty(p); };
+  });
+  document.querySelectorAll("#pane-plug [data-capdel]").forEach(btn => {
+    btn.onclick = () => {
+      const e = pluginAt(+btn.dataset.pli); if (!e) return;
+      e.pl.capabilities.splice(+btn.dataset.capdel, 1);
+      if (!e.pl.capabilities.length) delete e.pl.capabilities;
+      markDirty(p); renderProject();
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-capadd]").forEach(btn => {
+    btn.onclick = () => {
+      const e = pluginAt(+btn.dataset.capadd); if (!e) return;
+      if (!Array.isArray(e.pl.capabilities)) e.pl.capabilities = [];
+      e.pl.capabilities.push({ type: "signLabel", name: "" });
+      markDirty(p); renderProject();
+    };
+  });
+  /* references / sources 逗号清单 */
+  document.querySelectorAll("#pane-plug [data-plist]").forEach(inp => {
+    inp.onchange = () => {
+      const e = pluginAt(+inp.dataset.pli); if (!e) return;
+      const k = inp.dataset.plist;
+      const arr = inp.value.split(",").map(s => s.trim()).filter(Boolean);
+      if (arr.length) e.pl[k] = arr; else delete e.pl[k];
+      markDirty(p);
+    };
+  });
+  /* platform 简单字段 / require JSON / 数组兼容形态 */
+  document.querySelectorAll("#pane-plug [data-prf]").forEach(inp => {
+    inp.onchange = () => {
+      if (Array.isArray(p.config.platform)) { toast("platform 为数组兼容形态，请整段 JSON 编辑", "warn"); return; }
+      if (!platObj()) p.config.platform = {};
+      const pf = p.config.platform, k = inp.dataset.prf;
+      if (k === "targets") { const arr = inp.value.split(",").map(s => s.trim()).filter(Boolean); if (arr.length) pf.targets = arr; else delete pf.targets; }
+      else { if (inp.value) pf[k] = inp.value; else delete pf[k]; }
+      markDirty(p);
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-prq]").forEach(ta => {
+    ta.onchange = () => {
+      if (Array.isArray(p.config.platform)) { toast("platform 为数组兼容形态，请整段 JSON 编辑", "warn"); return; }
+      if (!platObj()) p.config.platform = {};
+      const txt = ta.value.trim();
+      if (!txt) delete p.config.platform.require;
+      else { try { p.config.platform.require = parseJsonc(txt); } catch (err) { toast("JSON 解析失败（require）：" + err.message, "err"); return; } }
+      markDirty(p);
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-praw]").forEach(ta => {
+    ta.onchange = () => {
+      try { const v = parseJsonc(ta.value); if (!Array.isArray(v)) { toast("数组形态应为首层数组", "err"); return; } p.config.platform = v; }
+      catch (err) { toast("JSON 解析失败（platform）：" + err.message, "err"); return; }
+      markDirty(p);
+    };
+  });
+  /* variants 行 */
+  document.querySelectorAll("#pane-plug [data-vrt]").forEach(inp => {
+    inp.onchange = () => { const pf = platObj(); if (!pf || !pf.variants) return; const v = pf.variants[+inp.dataset.vrt]; if (inp.value) v.target = inp.value; else delete v.target; markDirty(p); };
+  });
+  document.querySelectorAll("#pane-plug [data-vra]").forEach(inp => {
+    inp.onchange = () => { const pf = platObj(); if (!pf || !pf.variants) return; const v = pf.variants[+inp.dataset.vra]; if (inp.value) v.aot = inp.value; else delete v.aot; markDirty(p); };
+  });
+  document.querySelectorAll("#pane-plug [data-vrq]").forEach(ta => {
+    ta.onchange = () => {
+      const pf = platObj(); if (!pf || !pf.variants) return;
+      const v = pf.variants[+ta.dataset.vrq], txt = ta.value.trim();
+      if (!txt) delete v.require;
+      else { try { v.require = parseJsonc(txt); } catch (err) { toast("JSON 解析失败（variants.require）：" + err.message, "err"); return; } }
+      markDirty(p);
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-vrdel]").forEach(btn => {
+    btn.onclick = () => { const pf = platObj(); if (!pf || !pf.variants) return; pf.variants.splice(+btn.dataset.vrdel, 1); if (!pf.variants.length) delete pf.variants; markDirty(p); renderProject(); };
+  });
+  document.querySelectorAll("#pane-plug [data-vradd]").forEach(btn => {
+    btn.onclick = () => {
+      if (Array.isArray(p.config.platform)) { toast("platform 为数组兼容形态，请整段 JSON 编辑", "warn"); return; }
+      if (!platObj()) p.config.platform = {};
+      const pf = p.config.platform;
+      if (!Array.isArray(pf.variants)) pf.variants = [];
+      pf.variants.push({ target: "", aot: "" });
+      markDirty(p); renderProject();
+    };
+  });
+  /* override 行 */
+  const ovObj = () => { const pf = platObj(); return (pf && pf.override && typeof pf.override === "object" && !Array.isArray(pf.override)) ? pf.override : null; };
+  document.querySelectorAll("#pane-plug [data-povk]").forEach(inp => {
+    inp.onchange = () => {
+      const ov = ovObj(); if (!ov) return;
+      const old = Object.keys(ov)[+inp.dataset.povk];
+      const nk = inp.value.trim();
+      if (!nk || nk === old) { if (!nk) inp.value = old; return; }
+      if (nk in ov) { toast("key 已存在：" + nk, "warn"); inp.value = old; return; }
+      const neo = {};
+      Object.entries(ov).forEach(([k, v]) => { neo[k === old ? nk : k] = v; });
+      p.config.platform.override = neo;
+      markDirty(p); renderProject();
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-povt]").forEach(sel => {
+    sel.onchange = () => {
+      const ov = ovObj(); if (!ov) return;
+      const k = Object.keys(ov)[+sel.dataset.povt], v = ov[k];
+      ov[k] = sel.value === "bool" ? (v === true || v === "true")
+        : (sel.value === "number" ? (Number(v) || 0) : String(v));
+      markDirty(p); renderProject();
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-povv]").forEach(inp => {
+    inp.onchange = () => {
+      const ov = ovObj(); if (!ov) return;
+      const k = Object.keys(ov)[+inp.dataset.povv];
+      const t = inp.closest("tr").querySelector("[data-povt]").value;
+      if (t === "bool") ov[k] = inp.value.trim() === "true";
+      else if (t === "number") { const n = Number(inp.value); if (isNaN(n)) { toast("不是数字：" + inp.value, "err"); return; } ov[k] = n; }
+      else ov[k] = inp.value;
+      markDirty(p);
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-povdel]").forEach(btn => {
+    btn.onclick = () => {
+      const ov = ovObj(); if (!ov) return;
+      delete ov[Object.keys(ov)[+btn.dataset.povdel]];
+      if (!Object.keys(ov).length) delete p.config.platform.override;
+      markDirty(p); renderProject();
+    };
+  });
+  document.querySelectorAll("#pane-plug [data-povadd]").forEach(btn => {
+    btn.onclick = () => {
+      if (Array.isArray(p.config.platform)) { toast("platform 为数组兼容形态，请整段 JSON 编辑", "warn"); return; }
+      if (!platObj()) p.config.platform = {};
+      const pf = p.config.platform;
+      if (!pf.override || typeof pf.override !== "object" || Array.isArray(pf.override)) pf.override = {};
+      let k = "new.key", n = 2;
+      while (k in pf.override) k = "new.key" + (n++);
+      pf.override[k] = "";
+      markDirty(p); renderProject();
+    };
+  });
+}
 function renderConfigTab(p) {
   const formHtml = FORM_SECTIONS.map(sec => formCardHtml(p, sec)).join("");
-  const gimp = (p.config.global && p.config.global.imports || []).join(", ");
-  const sprm = (p.config.spm && p.config.spm.registry) || "";
-  const gObj = p.config.global || {};
-  const refsSummary = (p.config.references || []).map(r => JSON.stringify(r)).join(",\n    ");
-  const rootJson = ROOT_JSON_SECS.map(([k, label]) => {
-    const v = p.config[k];
-    return '<label class="fld wide"><span>' + esc(label) + '</span><textarea class="rawbox" rows="4" spellcheck="false" data-type="rootjson" data-k="' + k + '">' + esc(v === undefined ? "" : JSON.stringify(v, null, 2)) + '</textarea></label>';
-  }).join("");
   const raw = p.rawJsonc != null ? p.rawJsonc : cfgToText(p.config);
   $("#pane-config").innerHTML =
     '<div class="cfg-layout">' +
       '<div>' + formHtml +
-        '<div class="grid2">' +
-          '<div class="card"><h3>global · imports</h3><label class="fld"><span>命名空间导入（逗号分隔）</span><input type="text" id="cfgImports" value="' + esc(gimp) + '" placeholder="Std.Console, …"></label></div>' +
-          '<div class="card"><h3>spm · registry</h3><label class="fld"><span>spm registry（可选）</span><input type="text" id="cfgRegistry" value="' + esc(sprm) + '" placeholder="https://…"></label></div>' +
-        '</div>' +
-        '<div class="card"><h3>顶层数组 / 复杂段（JSON 编辑）</h3><div class="form-grid">' + rootJson + '</div>' +
-          '<p style="font-size:12px;color:var(--dim);margin-top:8px">struct 结构树已独立为「<b>结构声明</b>」标签页（可视化拖拽编辑，含启用开关）；export / publish 已独立为「<b>导出发布</b>」标签页。</p></div>' +
-        '<div class="card"><h3>references / compileFiles</h3><p style="font-size:12.5px;color:var(--muted);line-height:1.7">这两个分段的条目式编辑请使用专门的标签页：<b>「编译文件」</b>管理 compileFiles.files（支持逐条存在性检查），<b>「库与模块」</b>管理 references（支持官方库预设与本地模块点选关联）。当前 ' +
-        'references：' + (refsSummary ? '<code style="font-family:var(--mono);color:#9ec3ff">' + esc(refsSummary) + '</code>' : "无") +
-        '；compileFiles：<b>' + ((p.config.compileFiles && p.config.compileFiles.files || []).length) + '</b> 条。</p></div>' +
       '</div>' +
       '<div>' +
         '<div class="card"><h3>raw · jsonc 源码 <button class="btn small" id="cfgApply">↥ 应用源码修改</button></h3>' +
@@ -2359,30 +3562,10 @@ function renderConfigTab(p) {
     '</div>';
   /* 表单绑定（共享 bindFormFields：data-sec 输入 / chip 点选 / 版本组合 / 目录选择） */
   bindFormFields(p, "#pane-config");
-  /* global · data/macro/replace 键值编辑已迁至「全局数据」独立标签页（renderGlobalTab） */
-  document.querySelectorAll("#pane-config [data-type='rootjson']").forEach(ta => {
-    ta.onchange = () => {
-      const k = ta.dataset.k, txt = ta.value.trim();
-      if (!txt) { delete p.config[k]; }
-      else {
-        try { p.config[k] = parseJsonc(txt); }
-        catch (e) { toast("JSON 解析失败（" + k + "）：" + e.message, "err"); return; }
-      }
-      markDirty(p);
-    };
-  });
+  /* global · data/macro/replace 键值编辑已迁至「全局数据」独立标签页（renderGlobalTab）；顶层段已独立为「原生扩展」标签页（renderRootTab） */
   /* 版本组合控件绑定已并入 bindFormFields */
   const bindExtra = (id, fn) => { const e2 = $(id); if (e2) e2.onchange = fn; };
-  bindExtra("#cfgImports", () => {
-    const g = getConfig(p, "global");
-    const arr = $("#cfgImports").value.split(",").map(s2 => s2.trim()).filter(Boolean);
-    g.imports = arr; markDirty(p);
-  });
-  bindExtra("#cfgRegistry", () => {
-    const v = $("#cfgRegistry").value.trim();
-    if (v) getConfig(p, "spm").registry = v; else delete p.config.spm;
-    markDirty(p);
-  });
+  /* spm · registry 已迁至「库与模块」标签页（#refRegistry，renderRefsTab 绑定） */
   $("#cfgApply").onclick = () => {
     try {
       p.config = parseJsonc($("#cfgRaw").value);
@@ -2749,7 +3932,7 @@ async function createProject() {
   }
 }
 async function scanRoot2() {
-  S.flat.clear(); S.projects = [];
+  S.flat.clear(); S.projects = []; S.scanTruncated = false;
   await walkFsa("", S.root, 0);
   await scanAndBuild();
 }
@@ -2853,6 +4036,7 @@ function setupDnd() {
  * ============================================================ */
 const BRIDGE_BASES = ["http://127.0.0.1:7788", "http://localhost:7788"];
 S.cli = { online: false, base: null, bridge: null, slangPath: null, spmPath: null, rootPath: localStorage.getItem("slang-pm-rootpath") || "" };
+S.cli.dockTab = "cli";   /* 底部终端当前标签：'cli' | 'rt' */
 function cliBase() { return S.cli.base || BRIDGE_BASES[0]; }
 async function probeCli(silent) {
   for (const b of BRIDGE_BASES) {
@@ -2892,6 +4076,49 @@ function dockPrint(text, cls) {
   else o.insertAdjacentText("beforeend", text);
   o.scrollTop = o.scrollHeight;
 }
+/* 输出终端：只承载运行时数据（程序 println / 运行结果） */
+function rtPrint(text, cls) {
+  document.body.classList.add("dock-open");
+  $("#cliToggle").textContent = "收起 ▾";
+  const o = $("#rtOut");
+  const empty = o.querySelector(".cli-empty");
+  if (empty) empty.remove();
+  if (cls) o.insertAdjacentHTML("beforeend", '<span class="' + cls + '">' + esc(text) + '</span>');
+  else o.insertAdjacentText("beforeend", text);
+  o.scrollTop = o.scrollHeight;
+  if (S.cli.dockTab !== "rt") { const b = document.querySelector('.dtab[data-dt="rt"]'); if (b) b.classList.add("has-new"); }
+}
+function switchDockTab(t) {
+  S.cli.dockTab = t;
+  document.querySelectorAll(".dtab").forEach(b => {
+    b.classList.toggle("active", b.dataset.dt === t);
+    if (b.dataset.dt === t) b.classList.remove("has-new");
+  });
+  $("#cliOut").classList.toggle("hidden", t !== "cli");
+  $("#rtOut").classList.toggle("hidden", t !== "rt");
+}
+document.querySelectorAll(".dtab").forEach(b => b.onclick = () => switchDockTab(b.dataset.dt));
+/* 编译/CLI 过程日志判定：命中的行留在 CLI 终端，其余（程序 println / 运行数据）进输出终端 */
+function isCliNoise(ln) {
+  const s = ln.trim();
+  if (!s) return true;
+  return /^\[\d{2}:\d{2}:\d{2} \d{3}\]/.test(s) ||                                   /* 带时间戳的 Front/VM 过程日志 */
+    /^\[(Info|Error|Warning|Debug|Fatal)\]/.test(s) ||                               /* 无时间戳标签日志 */
+    /^\[(Completed|Failed|Skipped|Pending)\]/.test(s) ||                             /* 编译过程汇总行 */
+    /^(Compile completed|Compile failed|Front compile|SLang Virtual Machine|Link |运行 .* 结束)/.test(s) ||
+    /^\[(OK|FAIL|exit|pid)\]/.test(s);                                               /* 产物 / 退出 / 进程标记 */
+}
+/* 运行 Job 的 stdout 流式分流：按行喂入，不完整行留缓冲，下次回询续接 */
+function feedJobStdout(job, chunk) {
+  const buf = (job.buf || "") + chunk;
+  const lines = buf.split("\n");
+  job.buf = lines.pop();
+  for (const ln of lines) {
+    if (isCliNoise(ln)) { dockPrint(ln + "\n"); continue; }
+    if (!job.rtShown) { job.rtShown = true; switchDockTab("rt"); }
+    rtPrint(ln + "\n");
+  }
+}
 /* 服务端文件/目录存在性校验（根目录、工程定位、产物探测共用） */
 async function remoteExists(path) {
   try {
@@ -2915,7 +4142,8 @@ function normRootPath(v) {
 }
 function isAbsWinPath(s) { return /^[A-Za-z]:\\/.test(s) || /^\\\\[^\\]+\\[^\\]+/.test(s); }
 
-/* 取 CLI 根目录（工作目录基准）。force=true 时弹窗重设；值会被规范化并经服务端 /exists 校验 */
+/* 取 CLI 根目录（工作目录基准）。force=true 时弹窗重设；值会被规范化并经服务端 /exists 校验。
+   注意：这是「工程扫描目录所在的根目录」，不是 slang.exe 的位置（后者在环境检测里校准） */
 async function requireRootPath(force) {
   if (!force && S.cli.rootPath) {
     if (S.cli.rootPathOk) return S.cli.rootPath;
@@ -2924,15 +4152,23 @@ async function requireRootPath(force) {
     S.cli.rootPath = "";
     try { localStorage.removeItem("slang-pm-rootpath"); } catch (e) {}
   }
-  const cur = S.cli.rootPath || (S.rootName && /^[A-Za-z]:/.test(S.rootName) ? S.rootName : "") || "";
-  const v = await askModal("设置 CLI 根目录（命令工作目录）",
-    "CLI 命令在该绝对路径下执行；需与「扫描目录」一致，或为其上级目录。示例：D:\\project\\test\\slang", cur);
+  /* 智能预填：优先历史成功根目录，其次 slang.exe 所在目录（服务指向部署包时根目录常与之一致） */
+  const guess = [];
+  const addGuess = (d) => { if (d && isAbsWinPath(d) && guess.indexOf(d) < 0) guess.push(d); };
+  rootHistory().forEach(addGuess);
+  if (S.cli.slangPath) { addGuess(S.cli.slangPath.replace(/[\\/][^\\/]+$/, "")); }
+  const cur = S.cli.rootPath || guess[0] || (S.rootName && /^[A-Za-z]:/.test(S.rootName) ? S.rootName : "") || "";
+  const v = await askModal("设置 CLI 根目录（工程所在根目录，非 slang.exe 位置）",
+    "填「扫描目录」的绝对路径或其上级（工程 .sp 在它下面），不是 slang.exe 的安装位置。" +
+    "示例：工程在 D:\\project\\test\\slang\\webproj\\MyApp1 时填 D:\\project\\test\\slang" +
+    (guess.length > 1 ? "；候选：" + guess.slice(0, 3).join(" / ") : ""), cur);
   if (v === null) return force ? (S.cli.rootPath || null) : null;
   const n = normRootPath(v);
   if (!n || !isAbsWinPath(n)) { toast("根目录必须是绝对路径，例如 D:\\project\\test\\slang", "err"); return null; }
   if (!(await remoteExists(n + "\\."))) { toast("目录不存在：" + n, "err"); return null; }
   S.cli.rootPath = n; S.cli.rootPathOk = true;
   try { localStorage.setItem("slang-pm-rootpath", n); } catch (e) {}
+  addRootHistory(n);
   return n;
 }
 async function setCliRoot() {
@@ -2942,25 +4178,69 @@ async function setCliRoot() {
 
 /* 定位工程真实目录：扫描树里的 spRel 相对「扫描目录」，而 CLI 根目录是另一套绝对路径——
    这里按 root+dir / root / root+扫描目录名+dir 依次用服务端 /exists 校验，返回可直接执行的 {dir, sp} */
+
+/* 历史成功根目录（最近 3 个，localStorage 持久化）：定位成功时记录；
+   根目录被改错/残留旧值时，resolveProj 自动逐个尝试历史根目录并切换，免手动重设 */
+function rootHistory() {
+  try { const h = JSON.parse(localStorage.getItem("slang-pm-roothist") || "[]"); return Array.isArray(h) ? h : []; } catch (e) { return []; }
+}
+function addRootHistory(r) {
+  try {
+    const h = rootHistory().filter(x => x !== r);
+    h.unshift(r);
+    localStorage.setItem("slang-pm-roothist", JSON.stringify(h.slice(0, 3)));
+  } catch (e) {}
+}
+
 async function resolveProj(p, retried) {
   const root = await requireRootPath();
   if (!root) return null;
   const spName = p.spRel.split("/").pop();
   const sub = p.dir ? "\\" + p.dir.split("/").join("\\") : "";
-  const dirs = [];
-  const add = (d) => { if (d && dirs.indexOf(d) < 0) dirs.push(d); };
-  add(root + sub);
-  add(root);
-  if (S.rootName && !/[/\\:]/.test(S.rootName)) { add(root + "\\" + S.rootName + sub); add(root + "\\" + S.rootName); }
+  const dirsFor = (r) => {
+    const ds = [];
+    const add = (d) => { if (d && ds.indexOf(d) < 0) ds.push(d); };
+    add(r + sub);
+    add(r);
+    if (S.rootName && !/[/\\:]/.test(S.rootName)) { add(r + "\\" + S.rootName + sub); add(r + "\\" + S.rootName); }
+    return ds;
+  };
+  const dirs = dirsFor(root);
   for (const d of dirs) {
-    if (await remoteExists(d + "\\" + spName)) return { dir: d, sp: spName, root };
+    if (await remoteExists(d + "\\" + spName)) { addRootHistory(root); return { dir: d, sp: spName, root }; }
   }
-  /* 首次失败：直接引导改根目录并重试一次（预填扫描目录名，浏览器不暴露扫描目录绝对路径） */
+  /* 二次防线：历史成功根目录 + slang.exe 所在目录及其上级（服务指向部署包时根目录常与之一致）逐个自动尝试，命中即切换 */
+  const probes = rootHistory().slice();
+  if (S.cli.slangPath) {
+    const d1 = S.cli.slangPath.replace(/[\\/][^\\/]+$/, "");
+    const d2 = d1.replace(/[\\/][^\\/]+$/, "");
+    if (isAbsWinPath(d1) && probes.indexOf(d1) < 0) probes.push(d1);
+    if (isAbsWinPath(d2) && probes.indexOf(d2) < 0) probes.push(d2);
+  }
+  for (const r2 of probes) {
+    if (r2 === root || !isAbsWinPath(r2) || !(await remoteExists(r2 + "\\."))) continue;
+    for (const d of dirsFor(r2)) {
+      if (await remoteExists(d + "\\" + spName)) {
+        S.cli.rootPath = r2; S.cli.rootPathOk = true;
+        try { localStorage.setItem("slang-pm-rootpath", r2); } catch (e) {}
+        addRootHistory(r2);
+        dockPrint("[根目录自动校正] 历史成功根目录 " + r2 + " 下定位到 " + p.spRel + "，已自动切换\n", "okc");
+        toast("根目录已自动校正为 " + r2, "ok");
+        return { dir: d, sp: spName, root: r2 };
+      }
+    }
+  }
+  /* 首次失败：引导改根目录并重试一次。同一根目录值本会话只弹一次重设框，避免每次点「编译并运行」都被弹窗打断 */
   if (!retried) {
     dockPrint("[定位失败] CLI 根目录 " + root + " 下找不到 " + p.spRel + " —— 请把根目录改为扫描目录的绝对路径" +
       (S.rootName ? "（扫描目录名：" + S.rootName + "）" : "") + "\n", "err");
-    const r = await requireRootPath(true);
-    if (r && r !== root) return resolveProj(p, true);
+    if (S.rootPromptFor !== root) {
+      S.rootPromptFor = root;
+      const r = await requireRootPath(true);
+      if (r && r !== root) return resolveProj(p, true);
+    } else {
+      dockPrint("[提示] 根目录 " + root + " 本会话已确认过但定位仍失败：多为扫描目录与根目录不同源——请重新点选扫描目录，或点「📂 设置 CLI 根目录」换工程所在根目录\n", "warnc");
+    }
   }
   dockPrint("[定位失败] 在 CLI 根目录 " + root + " 下找不到 " + p.spRel + "\n已尝试：\n" +
     dirs.map(d => "  ✗ " + d + "\\" + spName).join("\n") +
@@ -3119,14 +4399,14 @@ async function cliProjectAction(kind, p) {
   if (!t) return;
   /* 运行/调试 = 异步长驻进程：立即返回 pid，输出流式回传，可 ⏹ 终止 */
   if (kind === "run") {
-    const pid = await cliStart(["slang", t.sp, ...optArgs(p), ...entryArgs(p)], "运行 " + p.name, { cwd: t.dir });
-    if (pid) toast("已启动运行（pid " + pid + "），输出实时显示在 CLI 终端", "ok");
+    const pid = await cliStart(["slang", t.sp, ...optArgs(p), ...entryArgs(p)], "运行 " + p.name, { cwd: t.dir, rt: true });
+    if (pid) toast("已启动运行（pid " + pid + "），编译日志在 CLI 终端，程序输出在「输出终端」", "ok");
     return;
   }
   if (kind === "debug") {
     /* 一体化调试：slang <工程> --export-mode output --debug-server=9900
        （编译 + SLDP 服务一步到位；实测裸工程须带 --export-mode output|temp 调试旗标才生效，进程长驻等待 DAP 附加，⏹ 可终止） */
-    const pid = await cliStart(["slang", t.sp, ...optArgs(p), ...entryArgs(p), "--export-mode", "output", "--debug-server=9900"], "调试 " + p.name, { cwd: t.dir });
+    const pid = await cliStart(["slang", t.sp, ...optArgs(p), ...entryArgs(p), "--export-mode", "output", "--debug-server=9900"], "调试 " + p.name, { cwd: t.dir, rt: true });
     if (pid) {
       dockPrint("[调试] 编译完成后 SLDP 服务监听 127.0.0.1:9900（VSCode DAP 附加用），点 ⏹ 终止会话\n", "okc");
       toast("调试已启动（pid " + pid + "）：9900 端口等待 DAP 附加", "ok");
@@ -3187,7 +4467,7 @@ async function cliStart(argv, label, opts) {
     d = await r.json();
   } catch (e) { dockPrint("[服务通信失败] " + e.message + "\n[提示] 若服务已在运行仍报此错，多为浏览器拦截了 file:// 页面访问本机 127.0.0.1（Edge/Chrome 的本地网络限制）——请确认 slpm-server.exe 为最新版本（预检带 Access-Control-Allow-Private-Network 头），或改用系统 Chrome/Edge 最新版重试\n", "err"); return null; }
   if (d.error) { dockPrint("[错误] " + d.error + "\n", "err"); toast(d.error, "err"); return null; }
-  S.cli.jobs[d.pid] = { label, lastOut: 0, lastErr: 0, t0: Date.now() };
+  S.cli.jobs[d.pid] = { label, lastOut: 0, lastErr: 0, t0: Date.now(), rt: !!opts.rt, buf: "", rtShown: false };
   dockPrint("[pid " + d.pid + "] 已启动，运行中…\n", "okc");
   startJobPolling();
   updateKillBtn();
@@ -3209,10 +4489,17 @@ async function pollJobs() {
     } catch (e) { continue; }
     if (d.error) { dockPrint("[pid " + pid + " 回询失败] " + d.error + "\n", "err"); delete S.cli.jobs[pid]; updateKillBtn(); continue; }
     const so = d.stdout || "";
-    if (so) dockPrint(so);
+    if (so) { if (job.rt) feedJobStdout(job, so); else dockPrint(so); }
     const se = d.stderr || "";
     if (se) dockPrint(se, "err");
     if (!d.running) {
+      if (job.rt && job.buf) {
+        const rest = job.buf; job.buf = "";
+        if (rest.trim() && !isCliNoise(rest)) {
+          if (!job.rtShown) { job.rtShown = true; switchDockTab("rt"); }
+          rtPrint(rest + "\n");
+        } else if (rest.trim()) dockPrint(rest + "\n");
+      }
       dockPrint("[exit " + d.exitCode + "] " + job.label + " 结束，耗时 " + (Date.now() - job.t0) + "ms\n", d.exitCode === 0 ? "okc" : "err");
       toast(job.label + " 结束（exit " + d.exitCode + "）", d.exitCode === 0 ? "ok" : "warn");
       delete S.cli.jobs[pid];
@@ -3280,7 +4567,11 @@ $("#btnRescan2").onclick = () => $("#btnRescan").click();
 $("#btnCollapse").onclick = () => { S.expanded.clear(); renderTree(); };
 $("#btnExpand").onclick = () => { S.flat.forEach((v, p) => { if (v.kind === "dir") S.expanded.add(p); }); renderTree(); };
 $("#cliBadge").onclick = () => probeCli(false);
-$("#cliClear").onclick = () => { $("#cliOut").innerHTML = '<span class="cli-empty">已清空</span>'; };
+$("#btnEnvCheck").onclick = () => openEnvModal();
+$("#cliClear").onclick = () => {
+  if (S.cli.dockTab === "rt") $("#rtOut").innerHTML = '<span class="cli-empty">已清空</span>';
+  else $("#cliOut").innerHTML = '<span class="cli-empty">已清空</span>';
+};
 $("#cliKill").onclick = () => cliKill();
 function toggleDock() {
   const open = document.body.classList.toggle("dock-open");

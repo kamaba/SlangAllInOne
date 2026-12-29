@@ -53,19 +53,24 @@
     { "path": "./lib/Core.module.slb" },
     { "path": "./lib/Std.module.slb" },
     { "path": "./lib/Math.module.slb" },
-    // spm 模式（2026-11-12，§4.9 module 检查机制）：装载前检查工程
-    // modules\<名>\ 是否正确（清单 version 与声明一致 + 本地 zip md5 一致），
-    // 不正确/未装 → <lang>\modules\<名>.zip（md5 校验）强制重装纠正；
-    // zip 缺失走 official 渠道 registry 检索。模块版本取自各模块 jsonc
-    // export 段（SLangQT 0.1.0 / SLangRender 1.0.0）。
-    { "type": "module", "name": "SLangQT", "channel": "official", "version": "0.1.0" },
-    { "type": "module", "name": "SLangRender", "channel": "official", "version": "1.0.0" },
+    // 2026-12-29 便携化：SLangQT/SLangRender 从 spm official 渠道改为
+    // out/export 标准 path 引用（与 GLPipeProbe、上方 SLangAudio/SLangImage
+    // 同款模式）。原因：official 渠道依赖工程 modules\ 本地副本或 registry
+    // 配置（全局 spm.json 无 registry，此前靠不入库软链充当副本，干净
+    // checkout 无法编译）；spm 模块校验链的验收由 QTTest + package/dist
+    // 的 verify-spm-install/module-load 脚本覆盖。Windows 侧 out/export
+    // 为同布局构建产物（GLPipeProbe 自 11-12 起即此模式）。
+    { "path": "../../../out/export/SLangQT/SLangQT.module.slb", "name": "SLangQT" },
+    { "path": "../../../out/export/SLangRender/SLangRender.module.json", "name": "SLangRender" },
     // SLangAudio 模块（out/export/SLangAudio：module.json + slb +
     // sl_audio_lib.dll；路径引用同 ImageTest 的 SLangImage 模式）：
     // probe / 整段解码（AudioClip）/ 流式（AudioStream）/ 播放（waveOut）
     { "path": "../../../out/export/SLangAudio/SLangAudio.module.json" },
     // SLangWebUI 模块（Phase W WebUI 窗口 + WebGL 帧流；webui_lib.dll 随模块目录）
-    { "path": "../../../SLangCore/Lib/SLang/WebUI/export/SLangWebUI/SLangWebUI.module.json" },
+    // 2026-12-29 便携化：改指标准导出根 out/export/SLangWebUI（与上方
+    // SLangAudio/SLangImage 同款模式；原源码树内 WebUI/export 路径需本地
+    // 软链接线，干净 checkout 不可用，见审计 §8.4）
+    { "path": "../../../out/export/SLangWebUI/SLangWebUI.module.json" },
     // SLangImage 模块（Phase W 原生 JPEG 编码：libEncodeMem 直通帧指针）
     { "path": "../../../out/export/SLangImage/SLangImage.module.json" }
   ],

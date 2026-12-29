@@ -462,7 +462,14 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
   库仅被渲染/绘制路径装载，P0-2 MySQL（31+26 PASS、ServerTest
   281 OK）与 P0-3 HttpWebTest（81/0）结论不受本次改动影响。
 
-### 8.4 mac 下编译运行 RenderTest 的本地引用接法（不入库）
+### 8.4 mac 下编译运行 RenderTest 的本地引用接法（**2026-12-29 已便携化，本节接法作废**）
+
+> 2026-12-29 便携化后 RenderTest.jsonc 引用全部自洽：`lib/` 实体入库
+> （Core/Math/Std 三个 slb，`git add -f` 过 .gitignore，QTTest/lib 先例）；
+> SLangQT/SLangRender/SLangWebUI 全部改 `out/export` 标准 path 引用
+> （原 spm official 渠道在无 registry 配置的干净环境会 `ModuleCheckFail`
+> 中止编译，此前靠不入库软链充当"工程 modules 本地副本"）；WebUI 源码树
+> 软链已删除。修后编译零 Error、17 相位全绿（见 §8.6）。下文仅存档历史接法。
 
 - 本机 Front CLI（`simple_language/source/bin/Release/net8.0/
   SimpleLanguageFront.dll`，0.0.75）此版本**导出阶段需显式 `-e ir`**，
@@ -488,8 +495,6 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
   `package/mac-debug/bin/csimple_lang --force-run run
   export/RenderTest/RenderTest.slb [basicdraw]`；`basicdraw` 参数只跑
   RenderTestBasicDraw 双后端快测。
-
-### 8.5 遗留与发布
 
 ### 8.5 遗留与发布
 

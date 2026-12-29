@@ -134,6 +134,11 @@ static GLuint       s_ubo_prev = 0;    /* v3.6 PerDrawPrev UBO（绑定点 2）*
 static GlMesh      s_meshes[4];
 static GlMesh      s_custom[SLR_CUSTOM_MESHES];   /* 动态网格（mesh id = 4+slot）*/
 static GLuint       s_desc_tex[SLR_DESC_TEX_SLOTS];   /* 描述符槽表（free_shared 前向引用）*/
+/* N2a shadow 深度 pass 窗口标志：shadow_begin 置 1，主渲染写色入口
+ * （begin_scene/camera_begin）清 0——gl_set_state(0) 在窗口内须保留
+ * 深度写入（stage_shadow_pass 在 shadow_begin 后逐级联调 set_state(0)，
+ * 否则画宗算法根修的关深度会把 shadow map 写空；Windows GL 同样受益）*/
+static int          s_shadow_pass = 0;
 
 /* doc/13 §2.1 诊断：draw_sky_cube 的 glGetError / prog 句柄编码
  *（printf 跨 VM 不可靠，状态通道 slr_sky_draw_diag 读取）*/
@@ -1038,6 +1043,7 @@ static void gl_shadow_target_destroy(SlrRhiTarget* t)
 static void gl_shadow_begin(SlrRhiTarget* t, int w, int h)
 {
     (void)t;
+    s_shadow_pass = 1;   /* N2a：set_state(0) 窗口内保持深度写入（见声明处注释）*/
     p_glBindFramebuffer(GL_FRAMEBUFFER, t->fbo);
     p_glViewport(0, 0, w, h);
     p_glDepthMask(GL_TRUE);
@@ -1108,6 +1114,7 @@ static void* gl_texture_create_cube(int w, int h, const unsigned char* faces6)
 /* ===================================================================== */
 static void gl_begin_scene(SlrRhiTarget* t, int w, int h, const float* clear)
 {
+    s_shadow_pass = 0;   /* N2a：离开 shadow 窗口，主渲染恢复画宗算法状态 */
     p_glBindFramebuffer(GL_FRAMEBUFFER, t->fbo);
     p_glViewport(0, 0, w, h);
     /* DepthMask 必须先于清屏打开：glClear(DEPTH) 受深度写掩码限制，
@@ -1127,6 +1134,7 @@ static void gl_camera_begin(SlrRhiTarget* t, int x, int y, int w, int h,
                             int target_h, int clear_flags, const float* clear)
 {
     (void)target_h;   /* GL 视口原点即左下，无需换算 */
+    s_shadow_pass = 0;   /* N2a：shadow pass 之后最先的写色入口，离开窗口 */
     p_glBindFramebuffer(GL_FRAMEBUFFER, t->fbo);
     /* N2a：shadow pass（阶段 4.5）关掉的 ColorMask 在此恢复——
      * camera_begin 每相机必调，是 shadow pass 之后最先的写色入口 */
@@ -1163,6 +1171,16 @@ static void gl_set_state(int transparent)
     else
     {
         p_glDisable(GL_BLEND);
+        if (s_shadow_pass)
+        {
+            /* N2a shadow 深度 pass：深度必须写（D3D11/GLES 的 opaque
+             * 深度态语义对齐）；画宗算法关深度只作用于主渲染窗口 */
+            p_glEnable(GL_DEPTH_TEST);
+            p_glDepthFunc(GL_LESS);
+            p_glDepthMask(GL_TRUE);
+        }
+        else
+        {
         /* 2026-11-19 根修：本引擎 ortho 管线的投影 z 行为 (0,0,-1,0) 且
          * 顶点 z 恒为 0（bake 顶点无 z 分量、物体 z 在模型平移里但被顶
          * 点 z=0 归零）→ 所有物体 gl_Position.z=0、深度全同（0.5），
@@ -1170,6 +1188,7 @@ static void gl_set_state(int transparent)
          * 失的根因）。2D 画家算法设计下层级 = 绘制序，关闭深度测试。 */
         p_glDisable(GL_DEPTH_TEST);
         p_glDepthMask(GL_FALSE);
+        }
     }
 }
 

@@ -364,7 +364,12 @@ public class RenderTestWebUI
         }
 
         # 图片贴图（相对路径按运行进程 CWD，失败回退绝对路径）
+        # mac 便携回退：CWD=测试目录时夹具在同目录（audioFixture 同款多级回退）
         SLang.RenderTexture imgTex = SLang.RenderTexture.loadFile( "SlangAllInOne/SLangCore/test/RenderTest/test_image.png" )
+        if imgTex == null
+        {
+            imgTex = SLang.RenderTexture.loadFile( "test_image.png" )
+        }
         if imgTex == null
         {
             imgTex = SLang.RenderTexture.loadFile( "D:/project/lang/SlangAllInOne/SLangCore/test/RenderTest/test_image.png" )

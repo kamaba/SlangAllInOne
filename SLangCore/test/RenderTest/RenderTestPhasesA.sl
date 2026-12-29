@@ -411,7 +411,12 @@ public class RenderTestPhasesA
 
         Int32 texBefore = pipe.stat( SLang.RenderPipeline.STAT_TEXTURE_COUNT )
         # 相对路径依赖运行进程 CWD（package 目录），失败则回退绝对路径
+        # mac 便携回退：CWD=测试目录时夹具在同目录（audioFixture 同款多级回退）
         SLang.RenderTexture imgTex = SLang.RenderTexture.loadFile( "SlangAllInOne/SLangCore/test/RenderTest/test_image.png" )
+        if imgTex == null
+        {
+            imgTex = SLang.RenderTexture.loadFile( "test_image.png" )
+        }
         if imgTex == null
         {
             imgTex = SLang.RenderTexture.loadFile( "D:/project/lang/SlangAllInOne/SLangCore/test/RenderTest/test_image.png" )

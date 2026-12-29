@@ -356,10 +356,15 @@ Zip/GZip 走 C VM 系统调用层。mac 测试覆盖（全绿）：
   `70c83f97…`、单包 `3ed6a1b4…`）；合包内 `SLangRender/lib/macos/
   sl_render_lib.dll` = 360,656 B（12-29 修复版）。
 - **仍归 P5-1/P5-2/P5-3 的**：`/api/packages` 注册表单包版本历史
-  （服务端 `/admin/package` 500，线上单包仍为 11 月 Windows 版，兜底=
-  合包与 remark 直链）；GitHub Release 侧 SHA256SUMS 资产刷新（当日
-  github.com 443 大面积故障，HTTP/1.1 强制通道间歇可用，R 仓 push
-  `4129e05` 已完成）；nginx pkg/dmg 放行与 Apple 公证不变。
+  （服务端 `/admin/package` 500，线上单包注册表项仍为 11 月 Windows 版，
+  兜底=合包与 remark 直链）；nginx pkg/dmg 放行与 Apple 公证不变。
+- **GitHub Release 资产刷新（2026-12-29 晚完成）**：SHA256SUMS 资产
+  替换为 12-29 版（302→1449 B，公网下载与本地 diff 一致，17 行含合包
+  与九单包哈希）；合包 `slang_modules_mac_0.0.76_arm64.zip` 新增为
+  第 5 资产（65,202,353 B；官网为主、GitHub 为镜像）；release body
+  补记 12-29 更新说明。github.com 443 故障期 `api.github.com`/
+  `uploads.github.com` 仍正常（api 走 20.205.243.168 边缘），资产
+  操作全程经 API 通道（DELETE/PATCH + uploads POST）完成。
 
 ## 8. P1 SLangRender Mac 后端移植（2026-12-28）
 

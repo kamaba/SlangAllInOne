@@ -277,3 +277,4 @@ SLangCore/test/**/*.module.slb
 # ImageTest 本地重建的原生桥（源码在 SLangCore/Lib/SLang/Image/cvm_image_lib）
 /SLangCore/test/Other/ImageTest/sl_image_lib.dll
 /SLangCore/test/Other/ImageTest/sl_image_lib.dylib
+/SLangProjectManager/slpm_server.obj

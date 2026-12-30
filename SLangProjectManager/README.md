@@ -55,7 +55,7 @@
 | `slpm-server.exe` | **★ 本地命令服务（C99 应用入口）**：双击启动监听 `http://127.0.0.1:7788`（控制台窗口即执行日志），或注册为 Windows 服务后台长跑 |
 | `安装服务.ps1` | **一键注册 Windows 服务**（自动提权弹 UAC）：服务名 `SLangPMService`，开机自动启动、延迟自启，`--service` 模式跑 SCM 协议；日志写 `slpm-server.log`（超 1MB 自动归零） |
 | `卸载服务.ps1` | 停止并删除服务（自动提权） |
-| `slpm_server.c` | 上面服务的 C99 源码（WinSock + 自研最小 JSON 解析器 + Job 对象整树超时击杀；W 系 API 全程 UTF-8/UTF-16） |
+| `slpm_server.c` | **★ 跨平台单文件 C99 源码**（2026-12-30 合并 Win32/Linux 两版）：共享主干用 `#if defined(_WIN32)` 分支自动按平台编译，无需 CMake；WinSock/BSD socket 双后端 + 自研最小 JSON 解析器 + Job 对象/进程组整树超时击杀 + 宽字符 shim 层（`x_fopen/x_stat/x_unlink/x_mkdir` 双平台包装） |
 | `构建slpm服务器.ps1` | 一键编译脚本（自动定位 VS cl 工具链：`cl /utf-8 /O2 /W4`，链接 ws2_32） |
 | `cli-bridge.ps1` | 备用桥接（Windows 自带 PowerShell 脚本，协议与 slpm-server 完全一致；端口冲突时二选一启动） |
 | `启动CLI桥接.ps1` | 一键启动/复用 PowerShell 备用桥接（检测端口，已运行则提示） |
@@ -494,3 +494,99 @@ CLI 安全边界：仅监听 127.0.0.1 回环；`/run` 仅接受 `argv[0] ∈ {s
   - resolveProj 二次防线扩展：除历史根目录外，自动探测 slang.exe 所在目录及其上级（服务指向部署包时根目录常与之一致），命中即自动切换。
   - 同一根目录值的重设弹窗每会话只弹一次（S.rootPromptFor 去重）；再次失败改为终端输出引导（重新点选扫描目录或换根目录），不再打断操作。
 - E2E：e2e_roothist 4/4、e2e_envtab 8/8 复跑通过；35 套现行回归全部 exit 0；`node --check` 通过。
+
+### 新增：slpm-server 静态文件伺服（官网 /pm → 本地工程管理链路，2026-12-29）
+
+- 背景：官网（localhost:4321）导航「工程管理」→ `/pm` 检测页探测 `127.0.0.1:7788/health` 在线后自动跳转 `http://127.0.0.1:7788/工程管理.html`——但 `slpm_server.c` 的 GET 分派里只有 `/health`，其余一律 `resp_err("not found")`（32 字节 JSON），跳转必然失败。该静态伺服此前从未存在过。
+- 改动（`slpm_server.c`）：
+  - 新增 GET 兜底分支 → `h_static`：URL 路径 `%XX` 解码（支持中文文件名）；仅允许**单层文件名**（禁 `..`、子目录、绝对路径），`/` 与空路径默认回「工程管理.html」；按扩展名白名单回 Content-Type（.html/.htm/.md/.png/.ico/.js/.css/.json/.ps1），响应带 ACAO:* 与 Access-Control-Allow-Private-Network（与 JSON 端点一致）。
+  - **编码坑**：文件名 `%XX` 解码后是 UTF-8 字节，宽化必须走现成 `utf8_to_wide`（CP_UTF8）；首版用 `_snwprintf(L"%hs")` 按 ANSI 代码页转换导致中文文件名 fopen 全失败（表象仍是 not found），已修。
+- 构建坑：`构建slpm服务器.ps1` 是 UTF-8 无 BOM，Windows PowerShell 5.1 按 GBK 读会 ParserError——必须用 pwsh 7 执行；重建前先杀旧 slpm-server 进程（exe 被占用 + 端口占用）。
+- 验证：`GET /工程管理.html` → 200 / 290845 字节 / text/html（含最新页面）；`GET /` → 同页；/health 正常；playwright 全链路（4321 首页 → 点导航「工程管理」→ /pm 探测 → 自动跳转 7788 → 页面加载、S.cli.online=true）通过。截图 pmchain_1440.png。
+
+### 新增：服务未启动引导弹窗 + probeCli 状态修正（2026-12-29）
+
+- 用户要求：工程管理页没发现 server 启动时要弹框提醒；用户没有这个服务时告知去官网下载并跑起服务，或走安装包模式。
+- 改动：
+  - 新增 `openSrvGuideModal()`：标题「本地命令服务未启动」，正文说明影响范围（编译/运行/调试/发布不可用，浏览/编辑不受影响）+ 两条启动路（① 双击同目录 slpm-server.exe 或管理员运行 安装服务.ps1 注册 Windows 服务开机自启；② 官网 simple-lang.top/download 下载发布包解压即用或安装包模式安装）+ 三按钮（🔄 重新检测——在线即自动关窗 / 🩺 打开环境检测 / ⬇ 下载发布包·安装包）。
+  - 触发点：boot 探测离线时弹一次（每页加载最多一回）；顶栏「CLI ○ 离线」徽标点按探测仍离线时也弹。
+  - **顺手修 probeCli 陈旧在线 bug**：原实现只在「从未连上过」时才置离线（`if (!S.cli.base)`），服务停掉后徽标永远显示在线、弹窗永不触发；改为以本轮探测结果为准（全部基地址失败 → base 清空 + 离线）。
+- E2E：新增 e2e_srvguide.js 5 项（boot 离线弹窗含三条路要素 / 离线重检不误关窗 / 在线重检自动关窗 / 在线加载不弹 / 离线点徽标弹窗）5/5 全过；36 套现行回归全部 exit 0；`node --check` 通过。截图 srvguide_1440.png。
+
+## Linux 版命令服务（单文件合并版，2026-12-30）
+
+🔥 **2026-12-30 起 Win32 与 Linux 两版源码合并为单文件 `slpm_server.c`**（2698 行）：共享主干以 char*/UTF-8 为基座，平台差异收敛在头部 shim 层与 `#if defined(_WIN32)` 分支（约 30 处），**不需要 CMake**。合并前的分平台旧源文件归档（`legacy/`）已于合并验证完成后删除。HTTP 协议与端点两平台完全一致（`/health /run /start /poll /kill /detect /config /copy /exists /list /read /write /token /lsdir /tree` + GET 静态文件），页面侧零改动。平台差异对照：
+
+| Windows 分支 | POSIX 分支 |
+|----------|----------|
+| WinSock 阻塞 accept（`sock_t`=SOCKET） | BSD socket，`SO_REUSEADDR`，忽略 `SIGPIPE`（`sock_t`=int） |
+| CreateProcess + Job 对象整树击杀（`spawn_common`/`run_command` char* API 内部转宽字符） | `fork`+`execv`，子进程 `setpgid(0,0)` 独立进程组，超时/终止 `kill(-pgid, SIGKILL)` |
+| 宽字符 UTF-16↔UTF-8 转换（`utf8_to_wide`/`wide_to_utf8`） | 全程 UTF-8 原生（文件名/内容零转换） |
+| `%TEMP%` `slpm_out/err_*.log` 重定向 | `$TMPDIR`（默认 /tmp）`slpm_out_N.log` / `slpm_err_N.log` |
+| SCM Windows 服务模式（`--service`）+ `rand_s` 动态 token | systemd 单元（见下）+ `/dev/urandom` 动态 token |
+| `GetTempPathW`/`CreateFileW` 共享读 | `/proc/self/exe` 定位 base 目录，同款白名单扩展名 |
+| `_wmkdir`/`FindFirstFileW` dirent shim | `opendir/readdir` 直用 |
+
+### 编译（单文件两套命令）
+
+```bash
+# Linux / macOS
+gcc -O2 -Wall -Wextra -std=c99 slpm_server.c -o slpm-server
+
+# Windows（VS DevShell；advapi32 为 SCM 服务 API 必链）
+cl /nologo /utf-8 /O2 /W4 /D_CRT_SECURE_NO_WARNINGS slpm_server.c /Fe:slpm-server.exe /link ws2_32.lib advapi32.lib
+
+# 安装（exe 同目录放 工程管理.html，"/" 默认回它）
+sudo mkdir -p /opt/slpm-server
+sudo cp slpm-server 工程管理.html /opt/slpm-server/
+```
+
+systemd 单元 `/etc/systemd/system/slpm-server.service`（User=ubuntu，Restart=on-failure），
+`systemctl enable --now slpm-server` 后监听 `127.0.0.1:7788`。
+
+### 已验证（服务器 110.40.210.34，Ubuntu 26.04 / gcc 15.2，零警告）
+
+- `/health`：自动探测到 `/opt/slang/slang`（候选：`<base>/../slang` → `/opt/slang`）
+- `/run`：`["slang","MyApp"]` + cwd=webproj → 编译+VM 运行一体化，exit 0，stdout 完整回传（约 400ms）
+- `/start /poll /kill`：异步 pid、增量输出、进程组终止均正常
+- GET `/`：正确伺服 `工程管理.html`（293KB）
+- 踩坑记录：清理旧实例不要用 `pkill -f slpm-server`（会误杀含该串的当前脚本自身），用 `fuser -k 7788/tcp`
+- 踩坑记录：sudo cp 覆盖运行中的二进制会因 ETXTBSY 静默失败（`2>/dev/null` 还会吞错）——必须 stop → cp → start
+
+### 单文件合并版验证（2026-12-30）
+
+- Windows：MSVC `/W4` 零警告（slpm-server.exe 281,600 B）；本地 7799 测试实例冒烟全过——`/health`（自动探测 dev 版 slang/spm）、`/token` 32 位、`/lsdir` HOME、模拟远程（X-Real-IP）无 token 401 拒绝、带 token 访问 `C:/`、`/tree` 30000 条截断提示。
+- Linux：`gcc -O2 -Wall -Wextra -std=c99` 零警告；合并版已替换 `/opt/slpm-server/slpm-server` 并 systemctl 重启（`stop → cp → start`）；外网 `https://simple-lang.top/slpm` 经 nginx 反代 `/health`、`/lsdir`、`/tree`（2595 文件）token 授权链路全过，slangPath 仍探测到 `/opt/slang/slang`。
+- 合并工程文件（ authored 平台块 + 组装脚本）：`%TEMP%\slpm_merge\`（01_header / 02_paths / 03_spawn / 04_async / 05_tail + merge.js，行号切片基于合并前 Linux 版 `slpm_server_linux_archived.c`，该归档已删除）。
+
+## 远程服务器连接（网页版 🌐 远程，2026-12-30）
+
+网页版新增「🌐 远程」：输入目标地址 + 授权 token 连接远程 slpm-server，连接后所有操作（工程树 / 配置编辑 / 代码编辑保存 / 编译 / 运行 / 调试 / 发布 / 新建工程 / 模板写盘）与本地完全一致，仅数据源从本机磁盘换成远程端点（`/read` `/write` `/tree` `/lsdir`）。
+
+### token 规则（server 端，Windows / Linux 版一致）
+
+- 配置文件 `slpm-server.jsonc`（exe 同目录，四键：`listen` / `port` / `token` / `root`）里配置了固定 token → 一直可用；
+- 未配置 → 首次启动动态生成 32 位 hex 随机 token，持久化到同目录 `slpm-token.txt`（重启沿用；删除该文件即重新生成）；
+- token 可在服务器本机查询：`curl http://127.0.0.1:7788/token`（仅 loopback）；
+- 授权边界：非回环来源的 POST 必须带 `X-Slpm-Token`（或 `Authorization: Bearer`）；`/health` 与 GET 静态页豁免；401 响应带 CORS 头（浏览器能读到错误体）；
+- 生效来源判定：TCP 回环才信任 `X-Real-IP`（nginx 反代透传真实客户端 IP），直接连接的非回环客户端伪造该头无效。
+
+### 网页侧流程
+
+1. 点顶栏「🌐 远程」→ 填地址（支持 `IP[:端口]` 与带路径的完整地址如 `https://simple-lang.top/slpm`）+ token → 连接；
+2. 连接时先 GET `/health` 探测，再用需授权的 `/lsdir` 做 token 实际校验（`/health` 免授权，不验 token）；
+3. 远程服务器配置了 `root` → 直接用 `/tree` 整树扫描显示该目录（深度 12 / 30000 条上限，截断有提示）；未配置 → 弹「定位远程工作根目录」逐级导航（`/lsdir`），选定后写回服务器配置持久化再扫描；
+4. 连接缓存 `localStorage["slang-pm-remote"]={base,token}`，刷新页面自动恢复远程连接；远程根目录缓存键 `slang-pm-remote-rootpath`；
+5. 「🌐 已连远程」状态下可断开（回本地模式）、换服务器、重新定位根目录；本地 FSA「打开工程文件夹」在远程模式下被守卫阻止，防两套数据源混用。
+
+### 服务器开放远程访问
+
+- 配置文件改 `"listen": "0.0.0.0"` 并重启服务（Windows 版编译命令需追加 `advapi32.lib`）；
+- 云服务器推荐 nginx 反代而非直放端口（例：`location /slpm/ { proxy_pass http://127.0.0.1:7788/; proxy_set_header X-Real-IP $remote_addr; ... }`，server 端仅回环连接才信任该头）；
+- token 务必只发给可信使用者：远程 token 即可执行任意 slang/spm 命令与读写工作目录内文件。
+
+### 已验证（2026-12-30）
+
+- Linux 版（simple-lang.top/slpm，nginx 反代）：外网错 token → 401；正确 token → 连接直显 7 工程 / 2595 文件；`slang MyApp` 编译+运行 exit 0（Hello from MyApp!）；刷新自动恢复连接；远程 jsonc 读取（含 BOM）解析正常。
+- 修复记录：`/read` 曾双重转义（Linux 版 `sb_json_str` 套在整体转义缓冲外），页面 `parseJsonc` 增加 UTF-8 BOM 剥离。
+- 修复记录（2026-12-30 补）：`openCode` 读取链补 `e.remote` 分支——远程树中点击 `.sl` / `.sp` 文件此前报「无法读取该文件」（远程条目无本地 text 缓存且主读取链漏判 remote）；现统一走 POST `/read` 拉取并缓存（`e.text`），保存仍走 `/write`；「不在扫描树」的 CLI 兜底块同步补远程分支（路径统一正斜杠，原实现按 Windows 反斜杠拼接远程路径必错）。`.jsonc` 点击仍走配置页（`readFileEntry` 原本已支持 remote）。已验证：连 slpm219 后树点 `Object.sl` / `Core.sp` → 编辑器显示远程内容并各开标签，`Core.jsonc` → 配置页正常。

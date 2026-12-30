@@ -344,6 +344,7 @@ body.dock-open .content{padding-bottom:256px}
   <div class="top-actions">
     <button class="btn small" id="cliDockBtn" title="显示/收起底部 CLI 终端面板">⌨ 终端</button>
     <button class="btn small" id="cliBadge" title="本地 CLI 桥接状态，点击重新检测">CLI ○ 检测中</button>
+    <button class="btn small" id="btnRemote" title="连接远程服务器（IP + 授权 token；远程目录已配置则直接显示，未配置可在网页里定位）">🌐 远程</button>
     <span id="modeBadge" class="mode-badge hidden"></span>
     <span id="rootChip" class="root-chip hidden"></span>
     <button class="btn small" id="btnEnvCheck" title="全局环境检测：本地命令服务 / slang 工具链 / CLI 根目录 / 浏览器能力（不依赖当前工程）">🩺 环境检测</button>
@@ -556,7 +557,7 @@ function stripJsonc(src) {
   return res;
 }
 function parseJsonc(text) {
-  return JSON.parse(stripJsonc(text));
+  return JSON.parse(stripJsonc(String(text || "").replace(/^\uFEFF/, "")));  /* 容忍 UTF-8 BOM */
 }
 /* 规范键序输出 jsonc */
 const CFG_ORDER = ["project", "source", "compile", "compileFiles", "compileFilter", "global", "dllImports", "vmDlls", "lib", "references", "struct", "export", "spm", "publish"];
@@ -614,12 +615,14 @@ function setMode(mode, rootName) {
   b.classList.remove("hidden");
   if (mode === "fsa") { b.textContent = "● 读写模式（File System Access）"; b.className = "mode-badge rw"; }
   else if (mode === "input") { b.textContent = "● 只读模式（浏览器降级）"; b.className = "mode-badge ro"; }
+  else if (mode === "remote") { b.textContent = "● 远程模式（" + (rootName || "远程服务器") + "）"; b.className = "mode-badge rw"; }
   else { b.textContent = "● 内置示例"; b.className = "mode-badge ro"; }
   if (rootName) { c.textContent = "📁 " + rootName; c.classList.remove("hidden"); }
   else c.classList.add("hidden");
   $("#btnOpen").textContent = mode === "fsa" ? "📂 重新选择文件夹" : "📂 打开工程文件夹";
 }
 async function openFolder() {
+  if (S.remote.on) { toast("当前为远程模式：如需切换本地，请先在「🌐 远程」里断开", "warn"); return; }
   try {
     if (!window.showDirectoryPicker) { openFolderInput(); return; }
     let h;
@@ -748,6 +751,7 @@ async function readFileEntry(p, rel) {
   if (!e || e.kind !== "file") return null;
   try {
     if (e.text != null) return e.text;
+    if (e.remote) { e.text = await remoteReadAbs(remoteJoin(rel)); return e.text; }  /* 远程：走服务端 /read */
     if (e.file) return await e.file.text();
     if (e.handle) return await (await e.handle.getFile()).text();
   } catch (e2) { return null; }
@@ -1143,9 +1147,9 @@ const LIB_EXTS = ["dll", "lib", "a", "so", "dylib"];
    根目录已设置但未校验时先 /exists 验证（不弹模态，失败返回 null 由弹窗内提示） */
 const LIB_PATH_EXCLUDED_RE = /(^|\/)plugin(\/|$)/i;   /* 路径中含 plugin 目录段即排除 */
 async function cliListLibFiles(p) {
-  if (!S.cli.online || S.mode !== "fsa" || !S.cli.rootPath) return null;
+  if (!S.cli.online || (S.mode !== "fsa" && S.mode !== "remote") || !S.cli.rootPath) return null;
   if (!S.cli.rootPathOk) {
-    if (!(await remoteExists(S.cli.rootPath + "\\."))) return null;
+    if (!(await remoteExists(pathJoin(S.cli.rootPath, ".")))) return null;
     S.cli.rootPathOk = true;
   }
   const t = await resolveProj(p);
@@ -1158,7 +1162,7 @@ async function cliListLibFiles(p) {
       if (!r || !r.ok || !r.files) continue;
       for (const relPosix of r.files) {
         if (LIB_PATH_EXCLUDED_RE.test(relPosix)) continue;   /* plugin 目录除外 */
-        const abs = d + "\\" + relPosix.split("/").join("\\");
+        const abs = pathJoin(d, relPosix);
         if (!LIB_FILE_RE.test(abs)) continue;   /* 过滤短扩展名误匹配 */
         out.push({ abs, relPosix, rel2proj: absToRelProj(t.dir, abs) });
       }
@@ -1166,10 +1170,10 @@ async function cliListLibFiles(p) {
   }
   return out.length ? out : null;
 }
-/* 绝对路径 → 相对工程目录的 posix 相对路径（./ 或 ../ 前缀） */
+/* 绝对路径 → 相对工程目录的 posix 相对路径（./ 或 ../ 前缀；\ 与 / 皆可入参） */
 function absToRelProj(tDir, absPath) {
-  const tp = tDir.replace(/\\+$/, "").split("\\");
-  const ap = absPath.split("\\");
+  const tp = tDir.replace(/[\\/]+$/, "").split(/[\\/]/);
+  const ap = absPath.split(/[\\/]/);
   const tl = tp.map(s => s.toLowerCase()), al = ap.map(s => s.toLowerCase());
   let i = 0;
   while (i < tl.length && i < al.length && tl[i] === al[i]) i++;
@@ -1184,7 +1188,7 @@ function pickLibFile(p) {
     return (dirParts.length - i ? "../".repeat(dirParts.length - i) : "./") + f.slice(i).join("/");
   };
   /* 两个检测源合并：扫描树 ∪ CLI 直读（按相对工程路径去重，CLI 直读优先） */
-  let cliItems = [], cliDone = !(S.cli.online && S.mode === "fsa");
+  let cliItems = [], cliDone = !(S.cli.online && (S.mode === "fsa" || S.mode === "remote"));
   const allItems = () => {
     const map = new Map();
     const push = it => { const kk = normPath(it.rel); if (!map.has(kk)) map.set(kk, it); };
@@ -1281,6 +1285,11 @@ async function saveJsonc(p) {
       toast("已保存：" + p.jsoncRel, "ok");
       renderAll();
     } catch (e) { toast("保存失败：" + e.message, "err"); }
+  } else if (S.mode === "remote" && S.cli.online) {
+    /* 远程模式：整份 .jsonc 经服务端 /write 写回 */
+    const res = await writeJsoncToDisk(p);
+    if (res.ok) { toast("已保存到远程：" + p.jsoncRel, "ok"); renderAll(); }
+    else toast("保存失败：" + (res.err || "未知错误"), "err");
   } else {
     downloadText(p.name + ".jsonc", text);
     p.dirty = false; $("#pvDirty").classList.add("hidden");
@@ -1618,9 +1627,11 @@ async function writeJsoncToDisk(p) {
     const t = await resolveProj(p);
     if (t) {
       try {
-        const r = await fetch(cliBase() + "/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: t.dir + "\\" + name, content: text }) });
+        const r = await fetch(cliBase() + "/write", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ path: pathJoin(t.dir, name), content: text }) });
         const d = await r.json();
         if (d && d.ok) {
+          p.jsoncRel = p.dir ? p.dir + "/" + name : name;
+          if (!S.flat.get(p.jsoncRel)) S.flat.set(p.jsoncRel, { kind: "file", remote: S.mode === "remote" });
           p.rawJsonc = text; p.dirty = false; $("#pvDirty").classList.add("hidden");
           runChecks(p);
           return { ok: true };
@@ -1659,7 +1670,7 @@ async function projectSlListRemote(p) {
   const t = await resolveProj(p);
   if (!t) return null;
   try {
-    const r = await fetch(cliBase() + "/list", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: t.dir, ext: ".sl" }) });
+    const r = await fetch(cliBase() + "/list", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ path: t.dir, ext: ".sl" }) });
     const d = await r.json();
     if (d && d.ok && d.files) { dockPrint("[扫描] " + t.dir + " 下 .sl × " + d.count + "\n", "okc"); return d.files; }
     dockPrint("[扫描失败] " + (d.error || "未知错误") + "\n", "err");
@@ -1739,6 +1750,18 @@ function renderFilesTab(p) {
         const segs = rel.split("/"); const fname = segs.pop();
         const fh = await writeFileIn(p.dirHandle, segs.join("/"), fname, text);
         S.flat.set(absRel, { kind: "file", handle: fh });
+      } catch (e) { toast("创建失败：" + e.message, "err"); return; }
+      const res = await addCompileFileToDisk(p, rel);
+      if (res.ok) toast("已创建并写入 .jsonc ✓：" + rel, "ok");
+      else if (res.dup) toast("已创建：" + rel + "（已在编译清单中）", "ok");
+      else if (res.err) toast("文件已创建，但写回 .jsonc 失败：" + res.err, "err");
+      else toast("已创建：" + rel + "（清单已加内存，未能写盘，请手动保存 .jsonc）", "warn");
+      renderAll(); switchTab("files");
+    } else if (S.mode === "remote" && S.cli.online) {
+      /* 远程模式：模板经 /write 落盘 + 清单写回 */
+      try {
+        await remoteWriteAbs(remoteJoin(absRel), text);
+        S.flat.set(absRel, { kind: "file", remote: true });
       } catch (e) { toast("创建失败：" + e.message, "err"); return; }
       const res = await addCompileFileToDisk(p, rel);
       if (res.ok) toast("已创建并写入 .jsonc ✓：" + rel, "ok");
@@ -2992,7 +3015,7 @@ function localPluginsScan() {
 async function quietPost(ep, payload) {
   if (!S.cli.online) return null;
   try {
-    const r = await fetch(cliBase() + ep, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    const r = await fetch(cliBase() + ep, { method: "POST", headers: apiHeaders(), body: JSON.stringify(payload) });
     return await r.json();
   } catch (e) { return null; }
 }
@@ -3003,10 +3026,10 @@ async function localPluginsScanCli() {
   if (!S.cli.rootPath) return null;
   /* 根目录已设置但本会话未校验过：先用 /exists 验证，通过即标记，不再直接放弃 */
   if (!S.cli.rootPathOk) {
-    if (!(await remoteExists(S.cli.rootPath + "\\."))) return null;
+    if (!(await remoteExists(pathJoin(S.cli.rootPath, ".")))) return null;
     S.cli.rootPathOk = true;
   }
-  const pdir = S.cli.rootPath + "\\plugin";
+  const pdir = pathJoin(S.cli.rootPath, "plugin");
   const d = await quietPost("/list", { path: pdir, ext: "plugin.jsonc" });
   if (!d || !d.ok || !d.files || !d.files.length) return null;
   const out = [];
@@ -3014,8 +3037,9 @@ async function localPluginsScanCli() {
     const m = /^([^\/]+)\/plugin\.jsonc$/i.exec(rel);   /* 只认固定结构 <id>/plugin.jsonc */
     if (!m) continue;
     const id = m[1];
-    const rr = await quietPost("/read", { path: pdir + "\\" + id + "\\plugin.jsonc" });
-    out.push({ id, path: "plugin/" + rel, abs: pdir + "\\" + id + "\\plugin.jsonc", text: rr && rr.ok ? rr.text : null });
+    const pfile = pathJoin(pathJoin(pdir, id), "plugin.jsonc");
+    const rr = await quietPost("/read", { path: pfile });
+    out.push({ id, path: "plugin/" + rel, abs: pfile, text: rr && rr.ok ? rr.text : null });
   }
   return out.length ? out.sort((a, b) => a.id.localeCompare(b.id)) : null;
 }
@@ -3556,7 +3580,7 @@ function renderConfigTab(p) {
           '<button class="btn" id="cfgRegen">↺ 从表单重新生成</button>' +
           '<button class="btn" id="cfgCopy">📋 复制</button>' +
           '<button class="btn" id="cfgDl">⬇ 下载</button>' +
-          '<span class="note">保存 ' + (S.mode === "fsa" ? "直接写回磁盘文件" : "当前为只读模式，保存改为下载") + '</span>' +
+          '<span class="note">保存 ' + (S.mode === "fsa" ? "直接写回磁盘文件" : S.mode === "remote" ? "写回远程服务器文件" : "当前为只读模式，保存改为下载") + '</span>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -3598,14 +3622,25 @@ S.editor = { rel: null, text: "", orig: "", dirty: false };  /* 始终指向当�
 async function openCode(rel) {
   let e = S.flat.get(rel);
   /* 只读/CLI 场景：文件可能来自服务端 /list 扫描（不在扫描树），经 /read 取内容入扫描树再打开 */
-  if ((!e || e.kind !== "file") && S.cli.online) {
+  if ((!e || e.kind !== "file") && S.remote.on) {
+    /* 远程模式：路径统一正斜杠，经服务端 /read 拉取 */
+    const p = curProj();
+    if (p) {
+      const absRel = p.dir && !rel.startsWith(p.dir + "/") ? p.dir + "/" + rel : rel;
+      try {
+        const t = await remoteReadAbs(remoteJoin(absRel));
+        S.flat.set(absRel, { kind: "file", remote: true, text: t });
+        e = S.flat.get(absRel); rel = absRel;
+      } catch (err) { toast("读取失败：" + ((err && err.message) || err), "err"); return; }
+    }
+  } else if ((!e || e.kind !== "file") && S.cli.online) {
     const p = curProj();
     if (p) {
       const absRel = p.dir && !rel.startsWith(p.dir + "/") ? p.dir + "/" + rel : rel;
       const t = await resolveProj(p);
       if (t) {
         try {
-          const r = await fetch(cliBase() + "/read", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path: t.dir + "\\" + rel.split("/").join("\\") }) });
+          const r = await fetch(cliBase() + "/read", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ path: t.dir + "\\" + rel.split("/").join("\\") }) });
           const d = await r.json();
           if (d && d.ok && typeof d.text === "string") {
             S.flat.set(absRel, { kind: "file", text: d.text });
@@ -3626,6 +3661,7 @@ async function openCode(rel) {
     let text = null;
     try {
       if (e.text != null) text = e.text;
+      else if (e.remote) { text = await remoteReadAbs(remoteJoin(rel)); e.text = text; }  /* 远程条目：POST /read 拉取内容并缓存 */
       else if (e.file) text = await e.file.text();
       else if (e.handle) text = await (await e.handle.getFile()).text();
     } catch (err) { toast("读取失败：" + ((err && err.message) || err), "err"); return; }
@@ -3682,6 +3718,23 @@ async function saveCode() {
   const ed = S.editor;
   if (!ed.rel) return;
   const e = S.flat.get(ed.rel);
+  if (S.mode === "remote" && e && e.remote) {
+    /* 远程模式：经服务端 /write 写盘 */
+    try {
+      await remoteWriteAbs(remoteJoin(ed.rel), ed.text);
+      ed.orig = ed.text; ed.dirty = false; e.text = ed.text;
+      /* 保存的是工程 jsonc → 同步内存配置并重查 */
+      const p = S.projects.find(pp => pp.jsoncRel === ed.rel);
+      if (p) {
+        try { p.config = parseJsonc(ed.text); p.rawJsonc = ed.text; p.cfgError = null; p.dirty = false; }
+        catch (err) { toast("jsonc 解析失败：" + err.message, "err"); }
+        runChecks(p);
+      }
+      toast("已保存到远程：" + ed.rel, "ok");
+      renderAll(); renderCodeTabs();
+    } catch (err) { toast("保存失败：" + ((err && err.message) || err), "err"); }
+    return;
+  }
   if (S.mode === "fsa" && e && e.handle) {
     try {
       const w = await e.handle.createWritable();
@@ -3725,7 +3778,7 @@ function renderCodeTab() {
     '<div class="editor-wrap"><div class="gutter" id="gutter">' + esc(nums) + '</div>' +
     '<textarea id="codeTa" wrap="off" spellcheck="false">' + esc(ed.text) + '</textarea></div>' +
     '<div class="ed-bar"><span class="note">Tab 缩进 2 空格 · 共 ' + ed.text.split("\n").length + ' 行 · 保存' +
-    (S.mode === "fsa" ? "直接写回磁盘文件" : "将下载到本地（当前模式只读）") + '</span></div>';
+    (S.mode === "fsa" ? "直接写回磁盘文件" : S.mode === "remote" ? "写回远程服务器文件" : "将下载到本地（当前模式只读）") + '</span></div>';
   const ta = $("#codeTa"), gu = $("#gutter");
   const renum = () => { const n = ta.value.split("\n").length; let s = ""; for (let i = 1; i <= n; i++) s += i + "\n"; gu.textContent = s; };
   gu.scrollTop = ta.scrollTop;
@@ -3800,7 +3853,7 @@ function renderNewTab() {
     '<label class="fld bool"><input type="checkbox" data-new="' + id + '"' + (val ? " checked" : "") + '><span>' + esc(label) + '</span></label>';
   $("#newView").innerHTML =
     '<div class="proj-head"><h2>✨ 新建工程</h2><span class="dir">' +
-    (S.mode === "fsa" ? "将写入所选文件夹：" + esc(S.rootName) + "/&lt;工程名&gt;/" : S.mode === "input" ? "只读模式：生成结果以下载方式交付" : "内置示例：生成结果以下载方式交付") +
+    (S.mode === "fsa" ? "将写入所选文件夹：" + esc(S.rootName) + "/&lt;工程名&gt;/" : S.mode === "remote" ? "将写入远程目录：" + esc(S.remote.host) + ":" + esc(S.remote.root || "（未定位）") + "/&lt;工程名&gt;/" : S.mode === "input" ? "只读模式：生成结果以下载方式交付" : "内置示例：生成结果以下载方式交付") +
     '</span></div>' +
     '<div class="grid2">' +
       '<div>' +
@@ -3924,6 +3977,19 @@ async function createProject() {
       if (pi >= 0) selectProject(pi);
       toast("工程已创建：" + n + "（.jsonc + .sp + " + srcFile + "）", "ok");
     } catch (e) { toast("创建失败：" + e.message, "err"); }
+  } else if (S.mode === "remote" && S.remote.root) {
+    /* 远程模式：三个文件经服务端 /write 落盘（服务端自动建父目录），随后整树重扫 */
+    try {
+      const base = p => remoteJoin(n + "/" + p);
+      await remoteWriteAbs(base(n + ".jsonc"), jsonc);
+      await remoteWriteAbs(base(n + ".sp"), sp);
+      await remoteWriteAbs(base(srcFile), sl);
+      dockPrint("[远程新建] " + remoteJoin(n) + "（.jsonc + .sp + " + srcFile + "）\n", "okc");
+      await connectRemoteRoot(S.remote.root);
+      const pi = S.projects.findIndex(p => p.dir === n);
+      if (pi >= 0) selectProject(pi);
+      toast("远程工程已创建：" + n, "ok");
+    } catch (e) { toast("创建失败：" + e.message, "err"); }
   } else {
     downloadText(n + ".jsonc", jsonc);
     downloadText(n + ".sp", sp);
@@ -4037,8 +4103,57 @@ function setupDnd() {
 const BRIDGE_BASES = ["http://127.0.0.1:7788", "http://localhost:7788"];
 S.cli = { online: false, base: null, bridge: null, slangPath: null, spmPath: null, rootPath: localStorage.getItem("slang-pm-rootpath") || "" };
 S.cli.dockTab = "cli";   /* 底部终端当前标签：'cli' | 'rt' */
-function cliBase() { return S.cli.base || BRIDGE_BASES[0]; }
+/* ---------- 远程服务器连接（IP + 授权 token） ----------
+   S.remote.on 时所有桥接请求走远程 base，POST 带 X-Slpm-Token 头；
+   文件读写在远程模式下走服务端 /read /write /tree /lsdir（S.flat 条目带 remote:true） */
+S.remote = { on: false, base: null, token: "", host: "", root: null };
+function apiHeaders(extra) {
+  const h = Object.assign({ "Content-Type": "application/json" }, extra || {});
+  if (S.remote.on && S.remote.token) h["X-Slpm-Token"] = S.remote.token;
+  return h;
+}
+async function bridgePost(ep, body) {
+  const r = await fetch(cliBase() + ep, { method: "POST", headers: apiHeaders(), body: JSON.stringify(body || {}) });
+  return await r.json();
+}
+async function remoteReadAbs(abs) { const d = await bridgePost("/read", { path: abs }); if (!d || !d.ok) throw new Error((d && d.error) || "读取失败"); return d.text; }
+async function remoteWriteAbs(abs, text) { const d = await bridgePost("/write", { path: abs, content: text }); if (!d || !d.ok) throw new Error((d && d.error) || "写盘失败"); return d; }
+/* 远程绝对路径拼接：rel 统一 / 分隔（S.flat 键规范） */
+function remoteJoin(rel) {
+  const r = (S.remote.root || "").replace(/[\\/]+$/, "");
+  return rel ? r + "/" + String(rel).replace(/\\/g, "/") : r;
+}
+/* 跨平台路径拼接：Windows 根用 \，POSIX 根用 /（远程 Linux 根以 / 开头） */
+function pathJoin(root, sub) {
+  if (!root) return sub || "";
+  const win = /^[A-Za-z]:/.test(root);
+  const sep = win ? "\\" : "/";
+  const r = root.replace(/[\\/]+$/, "");
+  if (!sub) return win && /^[A-Za-z]:$/.test(r) ? r + sep : r;
+  return r + sep + String(sub).replace(/[\\/]+/g, sep);
+}
+function isAbsPath(s) { return S.remote.on ? (/^\//.test(s) || /^[A-Za-z]:/.test(s)) : isAbsWinPath(s); }
+function cliBase() { return S.remote.on ? S.remote.base : (S.cli.base || BRIDGE_BASES[0]); }
 async function probeCli(silent) {
+  if (S.remote.on) {
+    /* 远程模式：只探测远程 base（带 token） */
+    let d = null;
+    try { d = await (await fetch(S.remote.base + "/health", { headers: apiHeaders() })).json(); } catch (e) { /* 离线 */ }
+    if (d && d.ok) {
+      S.cli.base = S.remote.base; S.cli.online = true;
+      S.cli.bridge = d.bridge || "unknown"; S.cli.slangPath = d.slangPath; S.cli.spmPath = d.spmPath;
+      S.remote.root = d.root || S.remote.root;
+    } else { S.cli.base = null; S.cli.online = false; }
+    const b = $("#cliBadge");
+    b.textContent = S.cli.online ? "CLI ● 在线·远程" : "CLI ○ 离线";
+    b.className = "btn small " + (S.cli.online ? "" : "danger");
+    b.title = S.cli.online ? "远程 " + S.remote.host + " · slang = " + S.cli.slangPath : "远程连接失效，点「🌐 远程」重连";
+    if (!silent) toast(S.cli.online ? "远程命令服务已连接：" + S.cli.slangPath : "远程连接失效：" + S.remote.host, S.cli.online ? "ok" : "err");
+    updateDiagCli();
+    if (S.view === "proj" && S.tab === "overview") { const p = curProj(); if (p) renderOverview(p); }
+    return;
+  }
+  let hit = null;
   for (const b of BRIDGE_BASES) {
     try {
       const ctl = new AbortController();
@@ -4046,10 +4161,12 @@ async function probeCli(silent) {
       const r = await fetch(b + "/health", { signal: ctl.signal });
       clearTimeout(t);
       const d = await r.json();
-      if (d.ok) { S.cli.base = b; S.cli.online = true; S.cli.bridge = d.bridge || "unknown"; S.cli.slangPath = d.slangPath; S.cli.spmPath = d.spmPath; break; }
+      if (d.ok) { hit = b; S.cli.bridge = d.bridge || "unknown"; S.cli.slangPath = d.slangPath; S.cli.spmPath = d.spmPath; break; }
     } catch (e) { /* 尝试下一个基地址 */ }
   }
-  if (!S.cli.base) S.cli.online = false;
+  /* 以本轮探测结果为准：曾在线但服务已停时也要落到离线（否则徽标永远在线、离线弹窗永不触发） */
+  if (hit) { S.cli.base = hit; S.cli.online = true; }
+  else { S.cli.base = null; S.cli.online = false; }
   const b = $("#cliBadge");
   b.textContent = S.cli.online ? "CLI ● 在线" : "CLI ○ 离线";
   b.className = "btn small " + (S.cli.online ? "" : "danger");
@@ -4061,10 +4178,31 @@ async function probeCli(silent) {
 function updateDiagCli() {
   const el = $("#diagCli");
   if (!el) return;
+  if (S.remote.on) {
+    el.textContent = "CLI 集成：✓ 远程模式（" + S.remote.host + "） · slang = " + (S.cli.slangPath || "?") + (S.cli.online ? " ✓ 已连接" : " ✗ 连接失效");
+    return;
+  }
   const isWin = /Windows/i.test(navigator.userAgent);
   const bridgeName = S.cli.bridge === "slang-pm-c99" ? "C99 命令服务 slpm-server.exe" : "PowerShell 桥接";
-  el.textContent = "CLI 集成：" + (isWin ? "✓ Windows（本地宿主无需安装：优先用 C99 命令服务，PowerShell 桥接兜底）" : "✗ 非 Windows 环境，CLI 集成不可用") +
+  el.textContent = "CLI 集成：" + (isWin ? "✓ Windows（本地宿主无需安装：优先用 C99 命令服务，PowerShell 桥接兜底）" : "✗ 非 Windows 环境，本地 CLI 集成不可用（可点「🌐 远程」连接远程服务器）") +
     " · " + bridgeName + (S.cli.online ? " ✓ 已连接" : " ✗ 未启动（双击 slpm-server.exe 或「启动CLI桥接.ps1」即可）");
+}
+/* 本地命令服务未启动引导弹窗：boot 探测离线弹一次（每页加载最多一回），顶栏 CLI 徽标离线态点击也打开。
+   引导三条路：双击 slpm-server.exe / 安装服务.ps1 注册服务 / 官网下载发布包或安装包模式 */
+function openSrvGuideModal() {
+  showHtmlModal("本地命令服务未启动",
+    '<div class="card"><h3>⚠ 服务离线：编译 / 运行 / 调试 / 发布暂不可用</h3>' +
+    '<p>这些 CLI 功能依赖本机桥接服务 <b>slpm-server.exe</b>（监听 127.0.0.1:7788）。不启动也可以浏览与编辑工程配置，只是命令无法执行。</p>' +
+    '<h3>怎么启动（任选其一）</h3>' +
+    '<p><b>① 已有本工具</b>：双击本页同目录下的 <code>slpm-server.exe</code>，保持窗口开着即可；或以管理员身份运行同目录的 <code>安装服务.ps1</code> 注册为 Windows 服务——开机自启、后台常驻，无需再手动开窗口。</p>' +
+    '<p><b>② 没有这个工具 / 换了电脑</b>：去官网 <a href="https://www.simple-lang.top/download" target="_blank" rel="noopener">simple-lang.top 下载页</a> 获取——发布包解压即用（内含 slpm-server.exe）；安装包模式安装后服务自动就绪。</p>' +
+    '<p style="color:var(--dim)">启动后点「🔄 重新检测」，服务响应即自动恢复在线。</p></div>' +
+    '<div class="mrow" style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">' +
+    '<button class="btn" id="srvGuideRetry">🔄 重新检测</button>' +
+    '<button class="btn" id="srvGuideEnv">🩺 打开环境检测</button>' +
+    '<a class="btn primary" href="https://www.simple-lang.top/download" target="_blank" rel="noopener" style="text-decoration:none">⬇ 下载发布包 / 安装包</a></div>');
+  $("#srvGuideRetry").onclick = async () => { toast("正在探测本地命令服务…", "ok"); await probeCli(false); if (S.cli.online) $("#modal-root").innerHTML = ""; else openSrvGuideModal(); };
+  $("#srvGuideEnv").onclick = () => openEnvModal();
 }
 function dockPrint(text, cls) {
   document.body.classList.add("dock-open");
@@ -4122,7 +4260,7 @@ function feedJobStdout(job, chunk) {
 /* 服务端文件/目录存在性校验（根目录、工程定位、产物探测共用） */
 async function remoteExists(path) {
   try {
-    const r = await fetch(cliBase() + "/exists", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ path }) });
+    const r = await fetch(cliBase() + "/exists", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ path }) });
     const d = await r.json();
     return !!d.exists;
   } catch (e) { return false; }
@@ -4136,6 +4274,12 @@ function normRootPath(v) {
     try { s = decodeURIComponent(s); } catch (e) {}
     if (!/^[A-Za-z]:/.test(s) && s[0] === "/") s = s.slice(1);
   }
+  if (S.remote.on) {
+    /* 远程（Linux/POSIX）：统一正斜杠，保留前导 /，去尾分隔符 */
+    s = s.replace(/\\/g, "/").replace(/\/+$/, "");
+    if (s && s[0] !== "/") s = "/" + s;
+    return s;
+  }
   s = s.replace(/\//g, "\\").replace(/\\+$/, "");
   if (s.length === 2 && s[1] === ":") s += "\\";
   return s;
@@ -4147,27 +4291,27 @@ function isAbsWinPath(s) { return /^[A-Za-z]:\\/.test(s) || /^\\\\[^\\]+\\[^\\]+
 async function requireRootPath(force) {
   if (!force && S.cli.rootPath) {
     if (S.cli.rootPathOk) return S.cli.rootPath;
-    if (await remoteExists(S.cli.rootPath + "\\.")) { S.cli.rootPathOk = true; return S.cli.rootPath; }
+    if (await remoteExists(pathJoin(S.cli.rootPath, "."))) { S.cli.rootPathOk = true; return S.cli.rootPath; }
     dockPrint("[根目录失效] " + S.cli.rootPath + " 不存在，请重新设置\n", "err");
     S.cli.rootPath = "";
     try { localStorage.removeItem("slang-pm-rootpath"); } catch (e) {}
   }
-  /* 智能预填：优先历史成功根目录，其次 slang.exe 所在目录（服务指向部署包时根目录常与之一致） */
+  /* 智能预填：优先历史成功根目录，其次 slang 所在目录（服务指向部署包时根目录常与之一致） */
   const guess = [];
-  const addGuess = (d) => { if (d && isAbsWinPath(d) && guess.indexOf(d) < 0) guess.push(d); };
+  const addGuess = (d) => { if (d && isAbsPath(d) && guess.indexOf(d) < 0) guess.push(d); };
   rootHistory().forEach(addGuess);
   if (S.cli.slangPath) { addGuess(S.cli.slangPath.replace(/[\\/][^\\/]+$/, "")); }
-  const cur = S.cli.rootPath || guess[0] || (S.rootName && /^[A-Za-z]:/.test(S.rootName) ? S.rootName : "") || "";
-  const v = await askModal("设置 CLI 根目录（工程所在根目录，非 slang.exe 位置）",
-    "填「扫描目录」的绝对路径或其上级（工程 .sp 在它下面），不是 slang.exe 的安装位置。" +
-    "示例：工程在 D:\\project\\test\\slang\\webproj\\MyApp1 时填 D:\\project\\test\\slang" +
+  const cur = S.cli.rootPath || guess[0] || (S.rootName && isAbsPath(S.rootName) ? S.rootName : "") || "";
+  const v = await askModal("设置 CLI 根目录（工程所在根目录，非 slang 位置）",
+    "填「扫描目录」的绝对路径或其上级（工程 .sp 在它下面），不是 slang 的安装位置。" +
+    (S.remote.on ? "远程模式示例：/home/ubuntu/project/slang" : "示例：工程在 D:\\project\\test\\slang\\webproj\\MyApp1 时填 D:\\project\\test\\slang") +
     (guess.length > 1 ? "；候选：" + guess.slice(0, 3).join(" / ") : ""), cur);
   if (v === null) return force ? (S.cli.rootPath || null) : null;
   const n = normRootPath(v);
-  if (!n || !isAbsWinPath(n)) { toast("根目录必须是绝对路径，例如 D:\\project\\test\\slang", "err"); return null; }
-  if (!(await remoteExists(n + "\\."))) { toast("目录不存在：" + n, "err"); return null; }
+  if (!n || !isAbsPath(n)) { toast("根目录必须是绝对路径" + (S.remote.on ? "，例如 /home/ubuntu/project/slang" : "，例如 D:\\project\\test\\slang"), "err"); return null; }
+  if (!(await remoteExists(pathJoin(n, ".")))) { toast("目录不存在：" + n, "err"); return null; }
   S.cli.rootPath = n; S.cli.rootPathOk = true;
-  try { localStorage.setItem("slang-pm-rootpath", n); } catch (e) {}
+  try { localStorage.setItem(S.remote.on ? "slang-pm-remote-rootpath" : "slang-pm-rootpath", n); } catch (e) {}
   addRootHistory(n);
   return n;
 }
@@ -4196,33 +4340,32 @@ async function resolveProj(p, retried) {
   const root = await requireRootPath();
   if (!root) return null;
   const spName = p.spRel.split("/").pop();
-  const sub = p.dir ? "\\" + p.dir.split("/").join("\\") : "";
   const dirsFor = (r) => {
     const ds = [];
     const add = (d) => { if (d && ds.indexOf(d) < 0) ds.push(d); };
-    add(r + sub);
+    add(p.dir ? pathJoin(r, p.dir) : r);
     add(r);
-    if (S.rootName && !/[/\\:]/.test(S.rootName)) { add(r + "\\" + S.rootName + sub); add(r + "\\" + S.rootName); }
+    if (S.rootName && !/[/\\:]/.test(S.rootName)) { add(pathJoin(pathJoin(r, S.rootName), p.dir || "")); add(pathJoin(r, S.rootName)); }
     return ds;
   };
   const dirs = dirsFor(root);
   for (const d of dirs) {
-    if (await remoteExists(d + "\\" + spName)) { addRootHistory(root); return { dir: d, sp: spName, root }; }
+    if (await remoteExists(pathJoin(d, spName))) { addRootHistory(root); return { dir: d, sp: spName, root }; }
   }
-  /* 二次防线：历史成功根目录 + slang.exe 所在目录及其上级（服务指向部署包时根目录常与之一致）逐个自动尝试，命中即切换 */
+  /* 二次防线：历史成功根目录 + slang 所在目录及其上级（服务指向部署包时根目录常与之一致）逐个自动尝试，命中即切换 */
   const probes = rootHistory().slice();
   if (S.cli.slangPath) {
     const d1 = S.cli.slangPath.replace(/[\\/][^\\/]+$/, "");
     const d2 = d1.replace(/[\\/][^\\/]+$/, "");
-    if (isAbsWinPath(d1) && probes.indexOf(d1) < 0) probes.push(d1);
-    if (isAbsWinPath(d2) && probes.indexOf(d2) < 0) probes.push(d2);
+    if (isAbsPath(d1) && probes.indexOf(d1) < 0) probes.push(d1);
+    if (isAbsPath(d2) && probes.indexOf(d2) < 0) probes.push(d2);
   }
   for (const r2 of probes) {
-    if (r2 === root || !isAbsWinPath(r2) || !(await remoteExists(r2 + "\\."))) continue;
+    if (r2 === root || !isAbsPath(r2) || !(await remoteExists(pathJoin(r2, ".")))) continue;
     for (const d of dirsFor(r2)) {
-      if (await remoteExists(d + "\\" + spName)) {
+      if (await remoteExists(pathJoin(d, spName))) {
         S.cli.rootPath = r2; S.cli.rootPathOk = true;
-        try { localStorage.setItem("slang-pm-rootpath", r2); } catch (e) {}
+        try { localStorage.setItem(S.remote.on ? "slang-pm-remote-rootpath" : "slang-pm-rootpath", r2); } catch (e) {}
         addRootHistory(r2);
         dockPrint("[根目录自动校正] 历史成功根目录 " + r2 + " 下定位到 " + p.spRel + "，已自动切换\n", "okc");
         toast("根目录已自动校正为 " + r2, "ok");
@@ -4243,7 +4386,7 @@ async function resolveProj(p, retried) {
     }
   }
   dockPrint("[定位失败] 在 CLI 根目录 " + root + " 下找不到 " + p.spRel + "\n已尝试：\n" +
-    dirs.map(d => "  ✗ " + d + "\\" + spName).join("\n") +
+    dirs.map(d => "  ✗ " + pathJoin(d, spName)).join("\n") +
     "\n[提示] CLI 根目录需与扫描目录一致（或为其上级）；点「📂 设置 CLI 根目录」修改。\n", "err");
   toast("CLI 根目录与扫描目录不一致，找不到 " + p.spRel, "err");
   return null;
@@ -4260,7 +4403,7 @@ async function runCli(argv, opts) {
   cc.textContent = cmdLine; cc.classList.remove("cli-empty");
   let d;
   try {
-    const r = await fetch(cliBase() + "/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ argv, cwd, timeoutSec: opts.timeoutSec || 90 }) });
+    const r = await fetch(cliBase() + "/run", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ argv, cwd, timeoutSec: opts.timeoutSec || 90 }) });
     d = await r.json();
   } catch (e) { dockPrint("[桥接通信失败] " + e.message + "\n", "err"); return null; }
   if (d.error) { dockPrint("[错误] " + d.error + "\n", "err"); toast(d.error, "err"); return d; }
@@ -4270,6 +4413,7 @@ async function runCli(argv, opts) {
   return d;
 }
 async function rescanNow() {
+  if (S.mode === "remote" && S.remote.root) { await connectRemoteRoot(S.remote.root); return; }
   if (S.mode === "fsa" && S.root) await scanRoot2();
   else await scanAndBuild();
   renderTree(); renderScanStats();
@@ -4358,7 +4502,7 @@ async function fixEnvironment(p) {
 async function cliDetectSlangCore(cwd) {
   let d;
   try {
-    const r = await fetch(cliBase() + "/detect", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roots: [cwd] }) });
+    const r = await fetch(cliBase() + "/detect", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ roots: [cwd] }) });
     d = await r.json();
   } catch (e) { dockPrint("[探测失败] " + e.message + "\n", "err"); return null; }
   dockPrint("🔎 slang.exe 位置探测：\n");
@@ -4366,7 +4510,7 @@ async function cliDetectSlangCore(cwd) {
   if (d.found) {
     if (d.found !== S.cli.slangPath) {
       try {
-        const r2 = await fetch(cliBase() + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slangPath: d.found }) });
+        const r2 = await fetch(cliBase() + "/config", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ slangPath: d.found }) });
         const d2 = await r2.json();
         if (d2.ok) { S.cli.slangPath = d2.slangPath; S.cli.spmPath = d2.spmPath; $("#cliBadge").title = "slang = " + d2.slangPath; }
       } catch (e) {}
@@ -4420,11 +4564,11 @@ async function cliProjectAction(kind, p) {
        故 exe/both 时临时把会话 slang 切到 dev 版发布，完成后还原；无 dev 版时降级继续并提示。 */
     const mode = ((p.config.publish || {}).mode) || "exe";
     let swapped = null;
-    if ((mode === "exe" || mode === "both") && S.cli.slangPath && !/cli-release\\slang\.exe$/i.test(S.cli.slangPath)) {
+    if ((mode === "exe" || mode === "both") && !S.remote.on && S.cli.slangPath && !/cli-release\\slang\.exe$/i.test(S.cli.slangPath)) {
       const DEV = "D:\\project\\lang\\SlangAllInOne\\out\\cli-release\\slang.exe";
       if (await remoteExists(DEV)) {
         try { swapped = (await (await fetch(cliBase() + "/health")).json()).slangPath; } catch (e) {}
-        const r = await (await fetch(cliBase() + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slangPath: DEV }) })).json();
+        const r = await (await fetch(cliBase() + "/config", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ slangPath: DEV }) })).json();
         if (!r || !r.ok) swapped = null;
         else dockPrint("[发布] exe/both 形态需要 Linux 宿主模板（部署版无 dev 树），本次用 dev slang 发布，完成后还原会话 slang\n", "warnc");
       } else {
@@ -4433,7 +4577,7 @@ async function cliProjectAction(kind, p) {
     }
     const d = await runCli(["slang", "publish", t.sp, ...optArgs(p)], { timeoutSec: 300, cwd: t.dir });
     if (swapped) {
-      try { await fetch(cliBase() + "/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slangPath: swapped }) }); } catch (e) {}
+      try { await fetch(cliBase() + "/config", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ slangPath: swapped }) }); } catch (e) {}
     }
     const out = document.querySelector("#cliOut").innerText;
     const okArtifacts = /\[OK\]\s+(exe|slb|linux):/.test(out);
@@ -4463,7 +4607,7 @@ async function cliStart(argv, label, opts) {
   cc.textContent = cmdLine; cc.classList.remove("cli-empty");
   let d;
   try {
-    const r = await fetch(cliBase() + "/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ argv, cwd }) });
+    const r = await fetch(cliBase() + "/start", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ argv, cwd }) });
     d = await r.json();
   } catch (e) { dockPrint("[服务通信失败] " + e.message + "\n[提示] 若服务已在运行仍报此错，多为浏览器拦截了 file:// 页面访问本机 127.0.0.1（Edge/Chrome 的本地网络限制）——请确认 slpm-server.exe 为最新版本（预检带 Access-Control-Allow-Private-Network 头），或改用系统 Chrome/Edge 最新版重试\n", "err"); return null; }
   if (d.error) { dockPrint("[错误] " + d.error + "\n", "err"); toast(d.error, "err"); return null; }
@@ -4484,7 +4628,7 @@ async function pollJobs() {
     const job = S.cli.jobs[pid];
     let d;
     try {
-      const r = await fetch(cliBase() + "/poll", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pid: +pid }) });
+      const r = await fetch(cliBase() + "/poll", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ pid: +pid }) });
       d = await r.json();
     } catch (e) { continue; }
     if (d.error) { dockPrint("[pid " + pid + " 回询失败] " + d.error + "\n", "err"); delete S.cli.jobs[pid]; updateKillBtn(); continue; }
@@ -4511,7 +4655,7 @@ async function cliKill() {
   const pids = Object.keys(S.cli.jobs);
   if (!pids.length) { toast("当前没有正在运行的进程", "warn"); return; }
   for (const pid of pids) {
-    try { await fetch(cliBase() + "/kill", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pid: +pid }) }); } catch (e) {}
+    try { await fetch(cliBase() + "/kill", { method: "POST", headers: apiHeaders(), body: JSON.stringify({ pid: +pid }) }); } catch (e) {}
     dockPrint("[pid " + pid + "] 已发送终止指令（Job 整树击杀）\n", "cmdline");
   }
   toast("已终止 " + pids.length + " 个进程", "ok");
@@ -4539,12 +4683,192 @@ function renderQuickbar(p) {
 }
 
 /* ============================================================
+ * 远程服务器连接（🌐 远程：地址 + 授权 token）
+ * token 来源：服务器配置文件固定 token（一直可用），或首启动态生成
+ * （持久化 slpm-server 同目录 slpm-token.txt，仅本机 /token 可查）。
+ * 授权边界（服务端）：非本机 POST 必须 X-Slpm-Token；/health 与静态页豁免。
+ * ============================================================ */
+function remoteSaved() { try { return JSON.parse(localStorage.getItem("slang-pm-remote") || "null") || null; } catch (e) { return null; } }
+function saveRemoteCred(base, token) { try { localStorage.setItem("slang-pm-remote", JSON.stringify({ base, token })); } catch (e) {} }
+
+async function connectRemote(addr, token) {
+  let base = String(addr || "").trim();
+  if (!base) { toast("请填写服务器地址（如 110.40.210.34 或 https://simple-lang.top/slpm）", "warn"); return false; }
+  if (!/^https?:\/\//i.test(base)) base = "http://" + base;
+  base = base.replace(/\/+$/, "");
+  S.remote.token = String(token || "").trim();
+  let d = null, err = "";
+  try { d = await (await fetch(base + "/health", { headers: apiHeaders() })).json(); }
+  catch (e) { err = e.message; }
+  if (!d || !d.ok) { toast("连接失败：" + (err || (d && d.error) || "无响应（检查地址/端口，或 nginx 反代前缀）"), "err"); return false; }
+  const tok = S.remote.token;
+  if (d.auth && !tok) { toast("该服务器已启用 token 授权：请填入 token 后重试（token 由服务器管理员提供）", "err"); return false; }
+  /* 先落远程状态（token 探测要经 cliBase 走远程），校验失败再回滚 */
+  S.remote.on = true;
+  S.remote.base = base;
+  S.remote.host = base.replace(/^https?:\/\//, "");
+  if (d.auth && tok) {
+    /* token 实际校验：/health 免授权（探测可达性），需授权的 /lsdir 才验 token */
+    const t = await bridgePost("/lsdir", { path: "" });
+    if (!t || !t.ok) {
+      S.remote.on = false; S.remote.base = null; S.remote.host = ""; S.remote.token = "";
+      toast("token 校验失败：服务器拒绝了该 token（可在服务器本机 curl http://127.0.0.1:7788/token 查询当前 token）", "err");
+      return false;
+    }
+  }
+  saveRemoteCred(base, tok);
+  await probeCli(true);
+  dockPrint("[远程] 已连接 " + S.remote.host + "（slang = " + S.cli.slangPath + "）\n", "okc");
+  const btnR = $("#btnRemote");
+  btnR.textContent = "🌐 已连远程";
+  btnR.classList.add("primary");
+  if (d.root) {
+    /* 服务器配置了默认工作根目录 → 直接扫描显示，无需定位 */
+    await connectRemoteRoot(d.root);
+  } else {
+    /* 未配置根目录 → 网页里远程定位 */
+    toast("已连接远程：" + S.remote.host + "（服务器未配置默认目录，请在弹窗中定位）", "ok");
+    openRemoteLocator();
+  }
+  return true;
+}
+
+/* 以 root 为根做远程整树扫描（/tree → S.flat → scanAndBuild），此后页面全部功能与本地一致 */
+async function connectRemoteRoot(root) {
+  dockPrint("[远程] 扫描根目录 " + root + " …\n", "cmdline");
+  const d = await bridgePost("/tree", { path: root });
+  if (!d || !d.ok) { toast("远程扫描失败：" + ((d && d.error) || "无响应"), "err"); return; }
+  S.remote.root = d.root || root;
+  S.cli.rootPath = S.remote.root; S.cli.rootPathOk = true;
+  try { localStorage.setItem("slang-pm-remote-rootpath", S.remote.root); } catch (e) {}
+  addRootHistory(S.remote.root);
+  S.flat.clear(); S.projects = []; S.sel = -1; S.expanded.clear(); S.scanTruncated = !!d.truncated;
+  for (const en of (d.entries || [])) {
+    const rel = String(en.p).replace(/\\/g, "/");
+    S.flat.set(rel, { kind: en.t === "d" ? "dir" : "file", remote: true });
+  }
+  S.root = null;
+  setMode("remote", S.remote.host);
+  await scanAndBuild();
+  switchView("proj");
+  if (S.projects.length) selectProject(0);
+  else toast("该目录下没有找到 SLang 工程（未发现 .sp 文件）", "warn");
+  toast("远程扫描完成：" + S.projects.length + " 个工程，" + countFiles() + " 个文件" + (S.scanTruncated ? "（⚠ 命中上限截断，树不完整）" : ""), S.scanTruncated ? "warn" : "ok");
+  $("#modal-root").innerHTML = "";
+}
+
+async function disconnectRemote() {
+  S.remote.on = false; S.remote.base = null; S.remote.root = null; S.remote.token = "";
+  S.cli.jobs = {}; updateKillBtn();
+  S.cli.rootPath = localStorage.getItem("slang-pm-rootpath") || "";
+  S.cli.rootPathOk = false;
+  S.mode = null; S.root = null;
+  S.flat.clear(); S.projects = []; S.sel = -1; S.expanded.clear();
+  setModeBadgeHidden();
+  $("#btnRemote").textContent = "🌐 远程";
+  $("#btnRemote").classList.remove("primary");
+  switchView("welcome");
+  await probeCli(true);
+  toast("已断开远程，回到本地模式", "ok");
+}
+function setModeBadgeHidden() { const b = $("#modeBadge"), c = $("#rootChip"); b.classList.add("hidden"); c.classList.add("hidden"); }
+
+/* 连接管理弹窗：未连接 = 地址+token 表单；已连接 = 状态 + 断开/换服务器/重新定位 */
+function openRemoteModal() {
+  const saved = remoteSaved();
+  if (S.remote.on) {
+    showHtmlModal("🌐 远程服务器",
+      '<div class="card"><h3>✓ 已连接</h3>' +
+      '<p><b>地址</b>：' + esc(S.remote.base) + '<br><b>slang</b>：' + esc(S.cli.slangPath || "?") + '<br><b>工作根目录</b>：' + esc(S.remote.root || "（未定位）") + '</p>' +
+      '<p style="color:var(--dim)">本机访问命令服务免授权；远程访问需 token（服务器 slpm-server.jsonc 固定 token，或首启动态生成并持久化于 slpm-token.txt，仅本机 /token 可查）。</p></div>' +
+      '<div class="mrow" style="display:flex;gap:8px;justify-content:flex-end">' +
+      '<button class="btn" id="rmRelocate">📂 重新定位根目录</button>' +
+      '<button class="btn" id="rmSwitch">🔁 切换服务器</button>' +
+      '<button class="btn danger" id="rmDisc">⏏ 断开远程</button></div>');
+    $("#rmRelocate").onclick = () => openRemoteLocator();
+    $("#rmSwitch").onclick = () => connectRemoteModalForm();
+    $("#rmDisc").onclick = async () => { $("#modal-root").innerHTML = ""; await disconnectRemote(); };
+    return;
+  }
+  connectRemoteModalForm(saved);
+}
+function connectRemoteModalForm(saved) {
+  saved = saved || remoteSaved() || {};
+  showHtmlModal("🌐 连接远程服务器",
+    '<div class="card"><h3>连接远程命令服务（slpm-server）</h3>' +
+    '<p style="margin-bottom:10px">填服务器地址（<code>IP[:端口]</code> 或带路径的完整地址，如 <code>110.40.210.34</code>、<code>https://simple-lang.top/slpm</code>）与授权 token。' +
+    '远程服务器需部署 slpm-server 并在配置里开启远程监听（listen=0.0.0.0）或经 nginx 反代。</p>' +
+    '<div class="form-grid" style="grid-template-columns:1fr">' +
+    '<label class="fld"><span>服务器地址</span><input id="rmAddr" type="text" placeholder="110.40.210.34 或 https://simple-lang.top/slpm" value="' + esc(saved.base || "") + '"></label>' +
+    '<label class="fld"><span>授权 token</span><input id="rmToken" type="text" placeholder="服务器 slpm-token.txt / 配置文件固定 token" value="' + esc(saved.token || "") + '"></label>' +
+    '</div>' +
+    '<p style="color:var(--dim);font-size:12px">token 规则：服务器配置文件（slpm-server.jsonc 的 token 键）配置了固定 token 则一直可用；未配置则首次启动动态生成 32 位随机 hex，持久化到同目录 slpm-token.txt（重启沿用，删除该文件即重新生成）。token 可在服务器上执行 <code>curl http://127.0.0.1:7788/token</code> 查询。</p></div>' +
+    '<div class="mrow" style="display:flex;gap:8px;justify-content:flex-end">' +
+    '<button class="btn primary" id="rmGo">🔗 连接</button></div>');
+  const go = async () => {
+    const addr = $("#rmAddr").value, tok = $("#rmToken").value;
+    $("#modal-root").innerHTML = "";
+    const ok = await connectRemote(addr, tok);
+    if (!ok) openRemoteModal();
+  };
+  $("#rmGo").onclick = go;
+  $("#rmToken").onkeydown = e => { if (e.key === "Enter") go(); };
+}
+
+/* 远程目录定位（服务器未配置 root 时）：/lsdir 逐级导航 → 选定后写回服务器配置并扫描 */
+function openRemoteLocator(startPath) {
+  const cur = { path: startPath || "" };
+  showHtmlModal("📂 定位远程工作根目录",
+    '<div class="card"><h3>选择远程根目录（工程 .sp 所在目录或其上级）</h3>' +
+    '<p id="rlCrumb" style="font-family:var(--mono);font-size:12px;color:var(--muted)">…</p>' +
+    '<div id="rlList" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:120px"></div>' +
+    '<p style="color:var(--dim);font-size:12px">选定后会写回服务器配置（slpm-server.jsonc 的 root 键），下次连接直接显示该目录。</p></div>' +
+    '<div class="mrow" style="display:flex;gap:8px;justify-content:flex-end">' +
+    '<button class="btn" id="rlUp">⬆ 上一级</button>' +
+    '<button class="btn primary" id="rlPick">✓ 选定此目录</button></div>');
+  const render = (d) => {
+    cur.path = d.path;
+    $("#rlCrumb").textContent = d.path;
+    const items = (d.dirs || []).map(n =>
+      '<div class="pm-item" data-d="' + esc(n) + '" style="cursor:pointer"><span>📁 ' + esc(n) + '</span><span class="t" style="margin-left:auto">目录</span></div>').join("");
+    const sps = (d.sps && d.sps.length) ? '<div style="padding:4px 8px;color:var(--dim);font-size:12px">本级工程：' + d.sps.map(esc).join("、") + '</div>' : "";
+    $("#rlList").innerHTML = (items || '<div class="empty">（无子目录）</div>') + sps;
+    $("#rlList").querySelectorAll("[data-d]").forEach(el => {
+      el.onclick = () => nav(cur.path ? cur.path.replace(/[\\/]+$/, "") + "/" + el.dataset.d : el.dataset.d);
+    });
+  };
+  const nav = async (p) => {
+    const d = await bridgePost("/lsdir", { path: p });
+    if (!d || !d.ok) { toast((d && d.error) || "目录读取失败", "err"); return; }
+    render(d);
+  };
+  $("#rlUp").onclick = () => {
+    if (!cur.path) return;
+    const parts = cur.path.replace(/[\\/]+$/, "").split("/").filter(Boolean);
+    parts.pop();
+    nav(parts.length ? parts.join("/") : "");
+  };
+  $("#rlPick").onclick = async () => {
+    if (!cur.path) { toast("已在起始目录：再进入一层或直接「选定此目录」以当前目录为准", "warn"); }
+    const d = await bridgePost("/config", { root: cur.path || null });
+    if (!d || !d.ok) { toast("写回服务器配置失败：" + ((d && d.error) || "?"), "err"); return; }
+    await connectRemoteRoot(d.root || cur.path);
+  };
+  nav(cur.path);
+}
+
+
+/* ============================================================
  * 顶栏事件 / 启动
  * ============================================================ */
 $("#btnOpen").onclick = openFolder;
 $("#btnOpen2").onclick = openFolder;
 $("#btnDemo").onclick = loadDemo;
 $("#btnRescan").onclick = async () => {
+  if (S.mode === "remote" && S.remote.root) {
+    await connectRemoteRoot(S.remote.root);
+    return;
+  }
   if (S.mode === "fsa" && S.root) {
     try {
       let st = await S.root.queryPermission({ mode: "readwrite" });
@@ -4566,7 +4890,8 @@ $("#btnRescan").onclick = async () => {
 $("#btnRescan2").onclick = () => $("#btnRescan").click();
 $("#btnCollapse").onclick = () => { S.expanded.clear(); renderTree(); };
 $("#btnExpand").onclick = () => { S.flat.forEach((v, p) => { if (v.kind === "dir") S.expanded.add(p); }); renderTree(); };
-$("#cliBadge").onclick = () => probeCli(false);
+$("#cliBadge").onclick = async () => { await probeCli(false); if (!S.cli.online && !S.remote.on) openSrvGuideModal(); };
+$("#btnRemote").onclick = () => openRemoteModal();
 $("#btnEnvCheck").onclick = () => openEnvModal();
 $("#cliClear").onclick = () => {
   if (S.cli.dockTab === "rt") $("#rtOut").innerHTML = '<span class="cli-empty">已清空</span>';
@@ -4592,7 +4917,20 @@ $("#btnResume").onclick = async () => {
 };
 (async function init() {
   setupDnd();
-  probeCli(true);
+  /* 远程连接自动恢复：上次成功连接的 地址+token（含服务器配置的 root 直显/网页定位） */
+  const rs = remoteSaved();
+  if (rs && rs.base) {
+    const ok = await connectRemote(rs.base, rs.token || "");
+    if (ok) {
+      const btnR = $("#btnRemote");
+      btnR.textContent = "🌐 已连远程";
+      btnR.classList.add("primary");
+      return;
+    }
+    await probeCli(true);
+  } else {
+    probeCli(true).then(() => { if (!S.cli.online) openSrvGuideModal(); });   /* 服务未启动：弹窗引导（每页加载最多一回） */
+  }
   /* 环境诊断：让用户看到当前浏览器支持什么 */
   try {
     const idbOk = await (async () => { try { await idbSet("__t", 1); return true; } catch (e) { return false; } })();

@@ -1,0 +1,55 @@
+{
+  "project":
+  {
+    "name": "FuseMicro",
+    "desc": "FuseMicro - P3 const-fold fusion microbenchmark",
+    "mainVersion": 0,
+    "subVersion": 0,
+    "buildVersion": 1,
+    "buildSubVersion": 0
+  },
+  "source": { "root": "." },
+  "compile": {
+    "optimize": false,
+    "target": "x64",
+    "debug": true,
+    "isUseForceSemiColonInLineEnd": true,
+    "isForceUseClassKey": false,
+    "isSupportDoublePlus": false,
+    "requireSameNumericTypes": false
+  },
+  "compileFiles": {
+    "files": [
+      { "path": "FuseMicro.sl", "group": "core", "tag": "probe", "ignore": false, "priority": 0 }
+    ]
+  },
+  "compileFilter": { "isAllGroup": true, "isAllTag": true },
+  "global": {
+    "imports": [ "Std" ],
+    "replace": { "DEBUG": "true" },
+    "data": { }
+  },
+  "references": [
+    { "path": "./lib/Core.module.slb" },
+    { "path": "./lib/Std.module.slb" }
+  ],
+  "struct": [ ],
+  "export": {
+    "moduleName": "FuseMicro",
+    "outputDir": "..\\..\\..\\out\\export",
+    "versionMain": 0,
+    "versionSub": 0,
+    "versionPatch": 1,
+    "includeMetadata": true,
+    "debugText": {
+      "outputDir": "",
+      "code": true,
+      "token": true,
+      "node": true,
+      "file": true,
+      "meta": true,
+      "ir": true
+    }
+  },
+  "publish": { "mode": "both", "outputDir": "publish" }
+}
